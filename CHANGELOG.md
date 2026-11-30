@@ -8,6 +8,8 @@ Appending only (scheme 0.N.x, appending = x): new public items, `hold`/`hold_wit
 
 ### Unreleased
 
+- Pin wave 23 (pins and lock only, no code, no version change; worker C1): `fs-settings-rpc`: `fs-components` (crate `fs-settings`) `rev 1e20720c` (was `ca9e0b20`; breaking for Rust callers of `fields` dateTime = two inputs; none here), all other fs pins unchanged. Written with AI help (Claude Sonnet 5.5, worker).
+- Auf Deutsch: Pin-Welle 23 (nur Pins und Lock, kein Code, keine Versionsänderung; worker C1): `fs-settings-rpc`: `fs-components` (Crate `fs-settings`) `rev 1e20720c` (war `ca9e0b20`; Bruch für Rust-Aufrufer von `fields` dateTime = zwei Eingaben; hier keine), alle anderen fs-Pins unverändert. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
 - Pin wave 22 (R1; only pins and lock, no code, no version change): `fs-interfaces`/`fs-module` `rev f75c6e38` (`Param.label` + `DeclaredCommand.question`, appended only; was `360cbd94`); CI pin fs-release `704cdb32` (was `7659dcc1`). The lock moves only the two source lines. `cargo tree -d` shows no fs-* twice. Written by a worker with the help of Claude (Anthropic).
 - Auf Deutsch: Pin-Welle 22 (R1; nur Pins und Lock, kein Code, keine Versionsänderung): `fs-interfaces`/`fs-module` `rev f75c6e38` (`Param.label` + `DeclaredCommand.question`, nur angehängt; war `360cbd94`); CI-Pin fs-release `704cdb32` (war `7659dcc1`). Das Lock bewegt nur die beiden source-Zeilen. `cargo tree -d` zeigt kein fs-* doppelt. Geschrieben von einem worker mit Hilfe von Claude (Anthropic).
 
