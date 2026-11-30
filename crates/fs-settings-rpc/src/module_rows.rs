@@ -5,7 +5,7 @@
 
 use fs_interfaces::module::{RecordView, Refusal, Value as Field};
 use fs_settings::{Coded, Declaration, Effective, Kind, SettingCode, Value};
-use fs_types::{BasicValue, Language};
+use fs_types::{BasicValue, Language, TimeZoneName};
 
 /// The form this module serves.
 pub const FORM: &str = "fields-in-groups";
@@ -41,6 +41,7 @@ pub(crate) fn text_of(v: &Value) -> String {
         Value::Whole(n) => n.to_string(),
         Value::Choice(s) | Value::Text(s) => s.clone(),
         Value::Language(l) => l.canonical(),
+        Value::Zone(z) => z.canonical(),
     }
 }
 
@@ -51,6 +52,7 @@ pub(crate) fn value_of(kind: &Kind, text: &str) -> Option<Value> {
         Kind::Whole { .. } => text.parse().ok().map(Value::Whole),
         Kind::Choice { .. } => Some(Value::Choice(text.to_owned())),
         Kind::Language => Language::parse(text).ok().map(Value::Language),
+        Kind::Zone => TimeZoneName::parse(text).ok().map(Value::Zone),
         Kind::Text { .. } => Some(Value::Text(text.to_owned())),
         _ => None,
     }
