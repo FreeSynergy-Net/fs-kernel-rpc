@@ -8,6 +8,9 @@ Appending only (scheme 0.N.x, appending = x): new public items, `hold`/`hold_wit
 
 ### Unreleased
 
+- Pin wave 17 (only pins and lock, no code, no version change): `fs-interfaces` and `fs-module` `rev 4d2e804f` (was `1eb7daae`; also in fs-settings-rpc) and `fs-settings` (crate of repo fs-components, used by `fs-settings-rpc`) `rev b2ab7e03` (was `0c784b56`). The lock moves `fs-interfaces`, `fs-module`, `fs-settings` and `fs-components-words` to the new sources. `cargo tree -d` shows no fs-* twice, no `[patch]`. Written with the help of Claude (Anthropic).
+- Auf Deutsch: Pin-Welle 17 (nur Pins und Lock, kein Code, keine Versionsänderung): `fs-interfaces` und `fs-module` `rev 4d2e804f` (war `1eb7daae`; auch in fs-settings-rpc) und `fs-settings` (Crate des Repos fs-components, genutzt von `fs-settings-rpc`) `rev b2ab7e03` (war `0c784b56`). Das Lock setzt `fs-interfaces`, `fs-module`, `fs-settings` und `fs-components-words` auf die neuen Quellen. `cargo tree -d` zeigt kein fs-* doppelt, kein `[patch]`. Geschrieben mit Hilfe von Claude (Anthropic).
+
 - Pin wave 16 (only pins and lock, no code, no version change): `fs-settings` (crate of repo fs-components, used by `fs-settings-rpc`) `rev 0c784b56` (was `4a923bbc`), so the graph holds one fs-components rev together with fs-starter pin-16 (fs-forms `88136c0d`). Written with the help of Claude (Anthropic).
 - Auf Deutsch: Pin-Welle 16 (nur Pins und Lock, kein Code, keine Versionsänderung): `fs-settings` (Crate des Repos fs-components, genutzt von `fs-settings-rpc`) `rev 0c784b56` (war `4a923bbc`), damit der Graph zusammen mit fs-starter Pin 16 (fs-forms `88136c0d`) genau eine fs-components-rev hat. Geschrieben mit Hilfe von Claude (Anthropic).
 
