@@ -660,7 +660,7 @@ dependencies = [
 [[package]]
 name = "fs-interfaces"
 version = "0.3.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-interfaces?rev=360cbd94bf4ec4d768e63d555346e86b566bc41d#360cbd94bf4ec4d768e63d555346e86b566bc41d"
+source = "git+https://github.com/FreeSynergy-Net/fs-interfaces?rev=f75c6e38ba0ae4e0877c20acded0c87c4d766c0b#f75c6e38ba0ae4e0877c20acded0c87c4d766c0b"
 dependencies = [
  "capnp",
  "fs-types",
@@ -686,7 +686,7 @@ dependencies = [
 [[package]]
 name = "fs-module"
 version = "0.3.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-interfaces?rev=360cbd94bf4ec4d768e63d555346e86b566bc41d#360cbd94bf4ec4d768e63d555346e86b566bc41d"
+source = "git+https://github.com/FreeSynergy-Net/fs-interfaces?rev=f75c6e38ba0ae4e0877c20acded0c87c4d766c0b#f75c6e38ba0ae4e0877c20acded0c87c4d766c0b"
 dependencies = [
  "capnp",
  "capnp-rpc",

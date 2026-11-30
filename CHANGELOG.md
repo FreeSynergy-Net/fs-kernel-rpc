@@ -8,6 +8,9 @@ Appending only (scheme 0.N.x, appending = x): new public items, `hold`/`hold_wit
 
 ### Unreleased
 
+- Pin wave 22 (R1; only pins and lock, no code, no version change): `fs-interfaces`/`fs-module` `rev f75c6e38` (`Param.label` + `DeclaredCommand.question`, appended only; was `360cbd94`); CI pin fs-release `704cdb32` (was `7659dcc1`). The lock moves only the two source lines. `cargo tree -d` shows no fs-* twice. Written by a worker with the help of Claude (Anthropic).
+- Auf Deutsch: Pin-Welle 22 (R1; nur Pins und Lock, kein Code, keine Versionsänderung): `fs-interfaces`/`fs-module` `rev f75c6e38` (`Param.label` + `DeclaredCommand.question`, nur angehängt; war `360cbd94`); CI-Pin fs-release `704cdb32` (war `7659dcc1`). Das Lock bewegt nur die beiden source-Zeilen. `cargo tree -d` zeigt kein fs-* doppelt. Geschrieben von einem worker mit Hilfe von Claude (Anthropic).
+
 - Pin wave 21 (pins, lock, one match fix, no version change): `fs-types` `rev cf1b18d7` (0.0.8; was `722d3ce0`), `fs-interfaces`/`fs-module` `rev 360cbd94`, `fs-objects` `rev c566bf1d`, `fs-components` (`fs-settings`, `fs-components-words`) `rev ca9e0b20`; CI pin fs-release `7659dcc1`. The new `fs_settings::Value::Zone`/`Kind::Zone` are handled in `fs-settings-rpc/src/module_rows.rs` (text and parse via `TimeZoneName`). `cargo tree -d` shows no fs-* twice. Written by a worker with the help of Claude (Anthropic).
 - Auf Deutsch: Pin-Welle 21 (Pins, Lock, eine match-Korrektur, keine Versionsänderung): `fs-types` `rev cf1b18d7` (0.0.8; war `722d3ce0`), `fs-interfaces`/`fs-module` `rev 360cbd94`, `fs-objects` `rev c566bf1d`, `fs-components` (`fs-settings`, `fs-components-words`) `rev ca9e0b20`; CI-Pin fs-release `7659dcc1`. Das neue `fs_settings::Value::Zone`/`Kind::Zone` wird in `fs-settings-rpc/src/module_rows.rs` behandelt (Text und Parse über `TimeZoneName`). `cargo tree -d` zeigt kein fs-* doppelt. Geschrieben von einem worker mit Hilfe von Claude (Anthropic).
 
