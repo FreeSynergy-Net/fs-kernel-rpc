@@ -12,6 +12,7 @@ use std::io;
 use capnp::capability::Client;
 
 /// Who is on the other end: what the system says about the process that opened the connection.
+/// Pattern: Value object - equal by what it holds (id, name, pid), no identity of its own, never changed after the transport made it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Caller {
     id: String,
@@ -55,7 +56,7 @@ impl Caller {
     /// what the peer says. Pattern: Value object - the pid is a fact of the connection, read once, never set from outside.
     ///
     /// `None` where the system does not say it: always on Windows (until the named pipe client's process id is read there)
-    /// and when the kernel reports none. `None` means "unknown", so whoever decides by the pid (the vault looks at the
+    /// and when the kernel reports none or 0 (a peer in a pid namespace this process cannot see). `None` means "unknown", so whoever decides by the pid (the vault looks at the
     /// program on the other end) must refuse: fail closed. The pid is true at `connect`; a pid can be reused later.
     #[must_use]
     pub const fn pid(&self) -> Option<u32> {
