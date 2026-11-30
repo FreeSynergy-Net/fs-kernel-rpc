@@ -660,7 +660,7 @@ dependencies = [
 [[package]]
 name = "fs-interfaces"
 version = "0.3.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-interfaces?rev=4d2e804faf125f67d2c6738c5c208971dab04556#4d2e804faf125f67d2c6738c5c208971dab04556"
+source = "git+https://github.com/FreeSynergy-Net/fs-interfaces?rev=a249f1748c2be9cf9b7d736852c8d0c0ffc62029#a249f1748c2be9cf9b7d736852c8d0c0ffc62029"
 dependencies = [
  "capnp",
  "fs-types",
@@ -686,13 +686,14 @@ dependencies = [
 [[package]]
 name = "fs-module"
 version = "0.3.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-interfaces?rev=4d2e804faf125f67d2c6738c5c208971dab04556#4d2e804faf125f67d2c6738c5c208971dab04556"
+source = "git+https://github.com/FreeSynergy-Net/fs-interfaces?rev=a249f1748c2be9cf9b7d736852c8d0c0ffc62029#a249f1748c2be9cf9b7d736852c8d0c0ffc62029"
 dependencies = [
  "capnp",
  "capnp-rpc",
  "fs-interfaces",
  "fs-jscalendar",
  "fs-types",
+ "serde_json",
  "tokio",
 ]
 

@@ -19,6 +19,7 @@ fn param(name: &str, required: bool) -> Param {
     Param {
         name: name.into(),
         required,
+        ..Default::default()
     }
 }
 
@@ -67,11 +68,13 @@ impl FormSourceFixture for SettingsFixture {
                 key: "value.set".into(),
                 kind: CommandKind::Record,
                 params: set,
+                ..Default::default()
             },
             DeclaredCommand {
                 key: "value.reset".into(),
                 kind: CommandKind::Record,
                 params: optional.to_vec(),
+                ..Default::default()
             },
         ]
     }
