@@ -8,6 +8,9 @@ Appending only (scheme 0.N.x, appending = x): new public items, `hold`/`hold_wit
 
 ### Unreleased
 
+- Pin wave 16 (only pins and lock, no code, no version change): `fs-settings` (crate of repo fs-components, used by `fs-settings-rpc`) `rev 0c784b56` (was `4a923bbc`), so the graph holds one fs-components rev together with fs-starter pin-16 (fs-forms `88136c0d`). Written with the help of Claude (Anthropic).
+- Auf Deutsch: Pin-Welle 16 (nur Pins und Lock, kein Code, keine Versionsänderung): `fs-settings` (Crate des Repos fs-components, genutzt von `fs-settings-rpc`) `rev 0c784b56` (war `4a923bbc`), damit der Graph zusammen mit fs-starter Pin 16 (fs-forms `88136c0d`) genau eine fs-components-rev hat. Geschrieben mit Hilfe von Claude (Anthropic).
+
 - Pin wave 15 (only pins and lock, no code): `fs-interfaces` and `fs-module` `rev 1eb7daae` (was `92dbb53e`; new capabilities `person.profile.create`, `person.profile.update`, `person.profile.delete` on the capability list; also in fs-settings-rpc). `cargo tree -d` shows no fs-* twice, no `[patch]`. Written with the help of Claude (Anthropic).
 - Auf Deutsch: Pin-Welle 15 (nur Pins und Lock, kein Code): `fs-interfaces` und `fs-module` `rev 1eb7daae` (war `92dbb53e`; neue Fähigkeiten `person.profile.create`, `person.profile.update`, `person.profile.delete` auf der Fähigkeitenliste; auch in fs-settings-rpc). `cargo tree -d` zeigt kein fs-* doppelt, kein `[patch]`. Geschrieben mit Hilfe von Claude (Anthropic).
 

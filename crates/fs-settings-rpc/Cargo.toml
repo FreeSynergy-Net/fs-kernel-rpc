@@ -14,7 +14,7 @@ conformance = ["fs-settings/conformance"]
 [dependencies]
 fs-rpc = { path = "../fs-rpc", version = "0.1.4" }
 # Pins by `rev`, each straight from the owner's repository: one source per library (fs-settings = crate of repo fs-components).
-fs-settings = { git = "https://github.com/FreeSynergy-Net/fs-components", rev = "4a923bbc843f07534376213a04ee9e2806070611", version = "0.1.0" }
+fs-settings = { git = "https://github.com/FreeSynergy-Net/fs-components", rev = "0c784b560ba033f8e04c70c0930793cdbf80c237", version = "0.1.0" }
 fs-types = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "722d3ce0156711d40cb278f2e835e865d9448290", version = "0.0.7" }
 # `settings_capnp` (contract settings 0.2) and `common_capnp` come from fs-interfaces; no schema copy in this crate.
 fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-interfaces", rev = "1eb7daae7a1edb9e3f70fba7267d91cf8955a34f", version = "0.3.0" }
