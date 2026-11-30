@@ -19,6 +19,8 @@ fn every_connection_of_this_user_has_the_same_caller_whatever_the_client_claims(
     let uid = rustix::process::geteuid().as_raw().to_string();
     for (caller, claim) in &seen {
         assert_eq!(caller.id(), uid, "claim {claim:?}");
+        // The client lives in this process: the kernel names this very process, whatever the client claims.
+        assert_eq!(caller.pid(), Some(std::process::id()), "claim {claim:?}");
         assert_eq!(caller.name(), Some(my_name().as_str()), "claim {claim:?}");
     }
     assert_eq!(

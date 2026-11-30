@@ -14,10 +14,10 @@ conformance = ["fs-settings/conformance"]
 [dependencies]
 fs-rpc = { path = "../fs-rpc", version = "0.1.4" }
 # Pins by `rev`, each straight from the owner's repository: one source per library (fs-settings = crate of repo fs-components).
-fs-settings = { git = "https://github.com/FreeSynergy-Net/fs-components", rev = "1e20720cf1967e0c52602019fe00af000290c2f4", version = "0.1.0" }
-fs-types = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "cf1b18d76ea6271cc54f5c0bb6f0520806df27cb", version = "0.0.8" }
+fs-settings = { git = "https://github.com/FreeSynergy-Net/fs-components", rev = "d7fa0848820d20d9c221096dac4dba2c76de8f1b", version = "0.1.0" }
+fs-types = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "ddd9e136b316d79dd2f8d0de7964fcbc24f195e0", version = "0.0.8" }
 # `settings_capnp` (contract settings 0.2) and `common_capnp` come from fs-interfaces; no schema copy in this crate.
-fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-interfaces", rev = "f75c6e38ba0ae4e0877c20acded0c87c4d766c0b", version = "0.3.0" }
+fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-interfaces", rev = "10ff5d40aeab45ff4737b173babd98d38c4fd3ae", version = "0.3.0" }
 capnp = "0.27"
 capnp-rpc = "0.27"
 tokio = { version = "1", features = ["rt", "net", "sync", "macros", "time"] }
@@ -28,9 +28,9 @@ rustix = { version = "1", features = ["process"] }
 
 [dev-dependencies]
 # The frame of the suites (repo fs-types).
-fs-conformance = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "cf1b18d76ea6271cc54f5c0bb6f0520806df27cb", version = "0.0.8" }
+fs-conformance = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "ddd9e136b316d79dd2f8d0de7964fcbc24f195e0", version = "0.0.8" }
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "net", "sync", "macros", "time", "rt-multi-thread"] }
 # The suite of the contract `module_v1` and the sample persons for tests/module_core.rs; the SAME source and rev as fs-interfaces (one fs-* in the lock).
-fs-module = { git = "https://github.com/FreeSynergy-Net/fs-interfaces", rev = "f75c6e38ba0ae4e0877c20acded0c87c4d766c0b", version = "0.3.0" }
-fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-interfaces", rev = "f75c6e38ba0ae4e0877c20acded0c87c4d766c0b", version = "0.3.0", features = ["fake"] }
+fs-module = { git = "https://github.com/FreeSynergy-Net/fs-interfaces", rev = "10ff5d40aeab45ff4737b173babd98d38c4fd3ae", version = "0.3.0" }
+fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-interfaces", rev = "10ff5d40aeab45ff4737b173babd98d38c4fd3ae", version = "0.3.0", features = ["fake"] }

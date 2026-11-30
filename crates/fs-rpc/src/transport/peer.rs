@@ -16,6 +16,7 @@ use capnp::capability::Client;
 pub struct Caller {
     id: String,
     name: Option<String>,
+    pid: Option<u32>,
 }
 
 impl Caller {
@@ -25,7 +26,17 @@ impl Caller {
         Self {
             id: id.into(),
             name,
+            pid: None,
         }
+    }
+
+    /// The same caller with the process id the system measured on the connection. Only the transport of this crate calls
+    /// it (not public): a caller, a program or a client cannot say its own pid.
+    #[cfg(unix)]
+    #[must_use]
+    pub(crate) fn with_pid(mut self, pid: Option<u32>) -> Self {
+        self.pid = pid;
+        self
     }
 
     /// The system's id of the user: the decimal user id (`1000`) on Unix, the SID (`S-1-5-21-...`) on Windows.
@@ -38,6 +49,17 @@ impl Caller {
     #[must_use]
     pub fn name(&self) -> Option<&str> {
         self.name.as_deref()
+    }
+
+    /// The process id of the peer, as the operating system measured it on THIS connection (`SO_PEERCRED` on Unix); never
+    /// what the peer says. Pattern: Value object - the pid is a fact of the connection, read once, never set from outside.
+    ///
+    /// `None` where the system does not say it: always on Windows (until the named pipe client's process id is read there)
+    /// and when the kernel reports none. `None` means "unknown", so whoever decides by the pid (the vault looks at the
+    /// program on the other end) must refuse: fail closed. The pid is true at `connect`; a pid can be reused later.
+    #[must_use]
+    pub const fn pid(&self) -> Option<u32> {
+        self.pid
     }
 }
 

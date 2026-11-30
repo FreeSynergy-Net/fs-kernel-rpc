@@ -104,4 +104,12 @@ fn a_real_stream_without_credentials_is_an_error_not_a_default_user() {
     let (a, _b) = tokio::net::UnixStream::pair().unwrap();
     let me = rustix::process::geteuid().as_raw().to_string();
     assert_eq!(a.caller().unwrap().id(), me);
+    assert_eq!(a.caller().unwrap().pid(), Some(std::process::id()));
+}
+
+/// A caller made by hand (a fake, a program's own use) has no pid: only the system's measurement on a connection gives one.
+#[test]
+fn a_made_up_caller_has_no_pid() {
+    assert_eq!(Caller::new("1000", None).pid(), None);
+    assert_eq!(user("1000").caller().unwrap().pid(), None);
 }
