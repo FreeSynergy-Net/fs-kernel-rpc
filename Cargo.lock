@@ -645,9 +645,9 @@ checksum = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
 
 [[package]]
 name = "fs-components-words"
-version = "0.1.2"
+version = "0.1.4"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "81b95e81f8b749f5c1d31554ed198a2d86b5597854530f41ff484382777a6970"
+checksum = "2baf71b9fe6d5101a08d1148ac712a97e07e6a574eac56a00212e989a4bfa245"
 
 [[package]]
 name = "fs-conformance"
@@ -661,9 +661,9 @@ dependencies = [
 
 [[package]]
 name = "fs-interfaces"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "c68b08563bfc952ff3070bdf7e05e183f6dc72bed543937fc11185c1aeadee03"
+checksum = "c9a513851eeafc8c0fdbfcba2700d9f49a342d101e56977adf6a8f65b3d6d32a"
 dependencies = [
  "capnp",
  "fs-types",
@@ -689,9 +689,9 @@ dependencies = [
 
 [[package]]
 name = "fs-module"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "6539516c091448ff2fcf483f404160226e0a720bc1395bb5d77f22f83020834b"
+checksum = "46715f30147a2c132ea24e3d7b1c5ca1a4c93c53adcecb32e3e5f140f0a69294"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -737,7 +737,7 @@ dependencies = [
 
 [[package]]
 name = "fs-rpc"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -758,9 +758,9 @@ dependencies = [
 
 [[package]]
 name = "fs-settings"
-version = "0.1.2"
+version = "0.1.4"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "36adaa9c76d1d13ce7951657aea62191a35fd7fe2f8106f0cb5be9d2da7b6b27"
+checksum = "0c35b9f722f60852c0619f780061dad8d933bb5df24ff5544b925b51d989c2c9"
 dependencies = [
  "async-trait",
  "fs-components-words",
@@ -772,7 +772,7 @@ dependencies = [
 
 [[package]]
 name = "fs-settings-rpc"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -790,7 +790,7 @@ dependencies = [
 
 [[package]]
 name = "fs-trusted-path"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "fs-trusted-path",
  "tempfile",
@@ -1071,9 +1071,9 @@ dependencies = [
 
 [[package]]
 name = "http"
-version = "1.5.0"
+version = "1.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "918d3568bebf352712bc2ef3d46a8bcf1a75b373be6539de198e9105cbbf9ce0"
+checksum = "a07dc2d082802d1782faa5b3c8ac252f3a4fc89f51e76c3f37dc2d1a5b857c05"
 dependencies = [
  "bytes",
  "itoa",

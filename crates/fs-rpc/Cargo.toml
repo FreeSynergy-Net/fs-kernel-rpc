@@ -11,7 +11,7 @@ publish = ["freesynergy"]
 [dependencies]
 # Versions from the registry `freesynergy` (ADR 0093, workflow bibliothek-fassung): taken by a range `0.N`, no `git`, no `rev`.
 fs-types = { version = "0.1", registry = "freesynergy" }
-fs-interfaces = { version = "0.4", registry = "freesynergy" }
+fs-interfaces = { version = "0.5", registry = "freesynergy" }
 fs-objects = { version = "0.1", registry = "freesynergy" }
 capnp = "0.27"
 capnp-rpc = "0.27"
@@ -27,7 +27,7 @@ rustix = { version = "1", features = ["process", "net", "param", "event", "pipe"
 
 [target.'cfg(windows)'.dependencies]
 # The Windows identity and rights basics (moved out of this crate into fs-trusted-path).
-fs-trusted-path = { path = "../fs-trusted-path", version = "0.2.1", registry = "freesynergy" }
+fs-trusted-path = { path = "../fs-trusted-path", version = "0.3.0", registry = "freesynergy" }
 # Who is on the other end of a named pipe, and who runs this; rights of the pipe and of the data folder.
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Pipes", "Win32_System_Threading",
@@ -36,6 +36,6 @@ windows-sys = { version = "0.61", features = [
 [dev-dependencies]
 tempfile = "3"
 # The fake module "only the owner may change" and the sample persons (`owner::fake`) for tests/guarded.rs.
-fs-interfaces = { version = "0.4", registry = "freesynergy", features = ["fake"] }
+fs-interfaces = { version = "0.5", registry = "freesynergy", features = ["fake"] }
 # The suite of the contract `module_v1` (run_conformance, FakeCore, FakeFixture) for tests/guarded_g8.rs; the same registry range as fs-interfaces.
-fs-module = { version = "0.4", registry = "freesynergy" }
+fs-module = { version = "0.5", registry = "freesynergy" }

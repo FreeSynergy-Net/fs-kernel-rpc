@@ -2,6 +2,11 @@
 
 Version = tag.
 
+## 0.3.0
+
+Break (scheme 0.N.x, a break = N): the public API shows types of `fs-interfaces`, and that dependency changes its semver-incompatible line (`fs-interfaces` 0.4 -> 0.5; tests: `fs-module` 0.4 -> 0.5; in 0.5 `Param` and `DeclaredCommand` are `#[non_exhaustive]` and get a `context` field). No code change in the libraries; the test fixture of `fs-settings-rpc` now builds `Param` and `DeclaredCommand` with `Param::new` / `DeclaredCommand::new` instead of struct literals. All three crates (`fs-rpc`, `fs-trusted-path`, `fs-settings-rpc`) are 0.3.0. Written by a worker with the help of Claude (Anthropic).
+- Auf Deutsch: Bruch (Schema 0.N.x, ein Bruch = N): die öffentliche API zeigt Typen aus `fs-interfaces`, und diese Abhängigkeit wechselt ihre semver-inkompatible Linie (`fs-interfaces` 0.4 -> 0.5; Tests: `fs-module` 0.4 -> 0.5; in 0.5 sind `Param` und `DeclaredCommand` `#[non_exhaustive]` und bekommen ein Feld `context`). Keine Codeänderung in den Bibliotheken; die Testhilfe von `fs-settings-rpc` baut `Param` und `DeclaredCommand` jetzt mit `Param::new` / `DeclaredCommand::new` statt mit Struct-Literalen. Alle drei Crates (`fs-rpc`, `fs-trusted-path`, `fs-settings-rpc`) sind 0.3.0. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
+
 ## 0.2.1
 
 Fix (scheme 0.N.x, appending = x; no API change): all three crates now say `publish = ["freesynergy"]` (so cargo packages interdependent crates against the registry `freesynergy`, not crates.io), and the workspace-internal path dependencies with a `version` now also name `registry = "freesynergy"` (`fs-rpc` -> `fs-trusted-path`, `fs-settings-rpc` -> `fs-rpc`). Without it the registry index entry of `fs-rpc` 0.2.0 listed the Windows dependency `fs-trusted-path` with registry crates.io, so `cargo update` failed in every consumer (`no matching package named fs-trusted-path found`; the resolution is the same on all platforms). Honest note: 0.2.0 is not resolvable from the index (`fs-trusted-path` / `fs-rpc` with registry crates.io); it stays there, a yank is not possible yet; 0.2.1 replaces it through the version range. All three crates (`fs-rpc`, `fs-trusted-path`, `fs-settings-rpc`) are 0.2.1. Written by a worker with the help of Claude (Anthropic).

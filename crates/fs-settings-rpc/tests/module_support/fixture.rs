@@ -16,11 +16,9 @@ pub struct SettingsFixture {
 }
 
 fn param(name: &str, required: bool) -> Param {
-    Param {
-        name: name.into(),
-        required,
-        ..Default::default()
-    }
+    let mut param = Param::new(name);
+    param.required = required;
+    param
 }
 
 impl FormSourceFixture for SettingsFixture {
@@ -63,20 +61,11 @@ impl FormSourceFixture for SettingsFixture {
         // The record IS the key (the rules decide by the record); `key` and `program` may only repeat what is known.
         let optional = [param("key", false), param("program", false)];
         let set = [vec![param("value", true)], optional.to_vec()].concat();
-        vec![
-            DeclaredCommand {
-                key: "value.set".into(),
-                kind: CommandKind::Record,
-                params: set,
-                ..Default::default()
-            },
-            DeclaredCommand {
-                key: "value.reset".into(),
-                kind: CommandKind::Record,
-                params: optional.to_vec(),
-                ..Default::default()
-            },
-        ]
+        let mut value_set = DeclaredCommand::new("value.set", CommandKind::Record);
+        value_set.params = set;
+        let mut value_reset = DeclaredCommand::new("value.reset", CommandKind::Record);
+        value_reset.params = optional.to_vec();
+        vec![value_set, value_reset]
     }
 
     fn samples(&self) -> Vec<Sample> {
