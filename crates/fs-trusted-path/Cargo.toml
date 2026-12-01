@@ -6,6 +6,7 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
+publish = ["freesynergy"]
 
 [target.'cfg(windows)'.dependencies]
 # Owner and rights of a path, the user of a token; one place for it (fs-rpc and fs-starter both use it).

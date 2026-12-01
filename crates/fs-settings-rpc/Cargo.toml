@@ -6,6 +6,7 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
+publish = ["freesynergy"]
 
 [features]
 # The suite `store` of fs-settings over RPC (tests only; never in the normal graph).
