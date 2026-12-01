@@ -36,7 +36,7 @@ Latest tag: `v0.0.2`.
 
 ## What is not there yet
 
-- It pins fs-types v0.0.4, fs-interfaces v0.0.29 and fs-objects v0.0.8 by tag (`fs-conformance` of the tests of `fs-settings-rpc`: fs-types v0.0.4; `fs-settings` of fs-components v0.0.32); `Cargo.lock` is made against exactly these tags (one source per library, ADR 0093).
+- It takes fs-types 0.1, fs-interfaces 0.4 and fs-objects 0.1 from the registry `freesynergy` by a version range (`fs-conformance` 0.1 in the tests of `fs-settings-rpc`; `fs-settings` 0.1); no `git`, no `rev`; the committed `Cargo.lock` holds registry sources only.
 - The limits listed in the DESIGN file of fs-interfaces (history of this code) are still to be closed before 1.0.
 
 ## Part of FreeSynergy
@@ -46,9 +46,9 @@ FreeSynergy is a family of programs that are free for everyone, forever, and tha
 ## For developers
 
 - Library crates: `fs-trusted-path` (`crates/fs-trusted-path`; the system-place check and the Windows identity/rights basics that `fs-rpc` uses), `fs-rpc` (`crates/fs-rpc`; it was the module `rpc` of fs-interfaces up to v0.0.25: `fs_interfaces::rpc::X` is now `fs_rpc::X`) and `fs-settings-rpc`. `fs-starter` (the program shell) moved to the repo `fs-starter` in 0.0.4.
-- Dependencies by git tag: `fs-types` v0.0.4, `fs-interfaces` v0.0.29, `fs-objects` v0.0.8 (only `ObjectId` and `Envelope` of the v4 layer, no feature `v5`).
+- Dependencies from the registry `freesynergy`: `fs-types` 0.1, `fs-interfaces` 0.4, `fs-objects` 0.1 (only `ObjectId` and `Envelope` of the v4 layer, no feature `v5`).
 - No code generation here: the generated Cap'n Proto modules (`common_capnp` and so on) come from fs-interfaces; there is no `build.rs` and no schema compiler.
-- Use it by git tag: `fs-rpc = { git = "https://github.com/FreeSynergy-Net/fs-rpc", tag = "v0.0.2" }`, and pin the same fs-types and fs-interfaces tags as this library does, or your lock holds two copies of the generated types. `.fs-lock-sources.toml` makes the lock check of fs-release strict.
+- Use it from the registry: `fs-rpc = { version = "0.2", registry = "freesynergy" }` once that version is published; Cargo unites the compatible versions of fs-types and fs-interfaces, so your lock holds one copy of the generated types.
 - Gates: `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings -W clippy::pedantic`, `cargo test --workspace --all-features`.
 - Licence: MIT OR Apache-2.0.
 

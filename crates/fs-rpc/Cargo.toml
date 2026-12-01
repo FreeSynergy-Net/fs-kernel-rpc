@@ -8,11 +8,10 @@ rust-version.workspace = true
 repository.workspace = true
 
 [dependencies]
-# Pins by `rev` (main heads of the owners), each straight from the owner's repository (ADR 0092, ADR 0093): fs-types is no longer reached through fs-interfaces.
-# fs-interfaces and fs-objects: by `rev` (the landed heads) until their tags exist; then switch to `tag = "v0.3.0"` (fs-interfaces) and `tag = "v0.0.11"` (fs-objects).
-fs-types = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "ddd9e136b316d79dd2f8d0de7964fcbc24f195e0", version = "0.0.8" }
-fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-interfaces", rev = "10ff5d40aeab45ff4737b173babd98d38c4fd3ae", version = "0.3.0" }
-fs-objects = { git = "https://github.com/FreeSynergy-Net/fs-objects", rev = "5da30d77614e2a0b189858e461874ec68b2ee560", version = "0.0.11" }
+# Versions from the registry `freesynergy` (ADR 0093, workflow bibliothek-fassung): taken by a range `0.N`, no `git`, no `rev`.
+fs-types = { version = "0.1", registry = "freesynergy" }
+fs-interfaces = { version = "0.4", registry = "freesynergy" }
+fs-objects = { version = "0.1", registry = "freesynergy" }
 capnp = "0.27"
 capnp-rpc = "0.27"
 tokio = { version = "1", features = ["rt", "net", "sync", "macros", "signal", "time", "io-util"] }
@@ -27,7 +26,7 @@ rustix = { version = "1", features = ["process", "net", "param", "event", "pipe"
 
 [target.'cfg(windows)'.dependencies]
 # The Windows identity and rights basics (moved out of this crate into fs-trusted-path).
-fs-trusted-path = { path = "../fs-trusted-path", version = "0.1.4" }
+fs-trusted-path = { path = "../fs-trusted-path", version = "0.2.0" }
 # Who is on the other end of a named pipe, and who runs this; rights of the pipe and of the data folder.
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Pipes", "Win32_System_Threading",
@@ -36,6 +35,6 @@ windows-sys = { version = "0.61", features = [
 [dev-dependencies]
 tempfile = "3"
 # The fake module "only the owner may change" and the sample persons (`owner::fake`) for tests/guarded.rs.
-fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-interfaces", rev = "10ff5d40aeab45ff4737b173babd98d38c4fd3ae", version = "0.3.0", features = ["fake"] }
-# The suite of the contract `module_v1` (run_conformance, FakeCore, FakeFixture) for tests/guarded_g8.rs; the SAME source and rev as fs-interfaces (one fs-* in the lock).
-fs-module = { git = "https://github.com/FreeSynergy-Net/fs-interfaces", rev = "10ff5d40aeab45ff4737b173babd98d38c4fd3ae", version = "0.3.0" }
+fs-interfaces = { version = "0.4", registry = "freesynergy", features = ["fake"] }
+# The suite of the contract `module_v1` (run_conformance, FakeCore, FakeFixture) for tests/guarded_g8.rs; the same registry range as fs-interfaces.
+fs-module = { version = "0.4", registry = "freesynergy" }
