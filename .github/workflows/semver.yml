@@ -27,14 +27,14 @@ jobs:
         uses: FreeSynergy-Net/fs-release/actions/semver-baseline@cf229b73634eeefd1034fbd1a90b19b637157107
         with:
           package: fs-trusted-path
-          version: "0.2.0"
+          version: "0.2.1"
       - name: semver fs-rpc
         uses: FreeSynergy-Net/fs-release/actions/semver-baseline@cf229b73634eeefd1034fbd1a90b19b637157107
         with:
           package: fs-rpc
-          version: "0.2.0"
+          version: "0.2.1"
       - name: semver fs-settings-rpc
         uses: FreeSynergy-Net/fs-release/actions/semver-baseline@cf229b73634eeefd1034fbd1a90b19b637157107
         with:
           package: fs-settings-rpc
-          version: "0.2.0"
+          version: "0.2.1"

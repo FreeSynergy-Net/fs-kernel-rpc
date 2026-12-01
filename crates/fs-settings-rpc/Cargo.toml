@@ -12,7 +12,7 @@ repository.workspace = true
 conformance = ["fs-settings/conformance"]
 
 [dependencies]
-fs-rpc = { path = "../fs-rpc", version = "0.2.0" }
+fs-rpc = { path = "../fs-rpc", version = "0.2.1", registry = "freesynergy" }
 # Versions from the registry `freesynergy`, taken by a range `0.N` (fs-settings = crate of repo fs-components, published as 0.1.x).
 fs-settings = { version = "0.1", registry = "freesynergy" }
 fs-types = { version = "0.1", registry = "freesynergy" }
