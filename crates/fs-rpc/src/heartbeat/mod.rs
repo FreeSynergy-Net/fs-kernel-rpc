@@ -11,6 +11,7 @@
 //! Lines on the wire (the same everywhere): `ping` is answered `alive <tick-age-ms|->` or `busy <progress> <tick-age-ms|-> <what>`; `save` runs the hook and answers `saved`,
 //! `nothing` (no hook) or `failed`.
 
+mod beating;
 mod client;
 #[cfg(not(any(unix, windows)))]
 mod client_other;
@@ -49,6 +50,7 @@ mod wire {
     };
 }
 
+pub use beating::Beating;
 pub use client::{BeatError, ask_beat, ask_save};
 #[cfg_attr(not(unix), allow(unused_imports))]
 // the callers (`ensure_single`) exist on Unix only

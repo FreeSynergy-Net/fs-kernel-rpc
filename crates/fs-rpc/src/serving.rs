@@ -21,6 +21,8 @@ pub struct Serving {
     pub identity: ServerIdentity,
     /// Limits and the optional end after a time without a connection.
     pub options: ServeOptions,
+    /// Whether the service starts its heartbeat ([`Beating`](crate::Beating)) right after binding, before `open`.
+    pub heartbeat: bool,
 }
 
 impl Serving {
@@ -30,6 +32,7 @@ impl Serving {
         Self {
             identity,
             options: ServeOptions::default(),
+            heartbeat: false,
         }
     }
 
@@ -37,6 +40,15 @@ impl Serving {
     #[must_use]
     pub fn with_idle_timeout(mut self, idle: Duration) -> Self {
         self.options = self.options.with_idle_timeout(idle);
+        self
+    }
+
+    /// The service keeps a heartbeat ([`Beating`](crate::Beating)) next to its socket: started right after the socket is bound
+    /// (before `open`, the slow part), ticked every second by the serving loop, ended with the serving. Where the system has no heartbeat
+    /// the start fails with `Unsupported`, never a silent `Ok`.
+    #[must_use]
+    pub fn with_heartbeat(mut self) -> Self {
+        self.heartbeat = true;
         self
     }
 }

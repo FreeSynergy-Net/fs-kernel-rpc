@@ -2,6 +2,11 @@
 
 Version = tag.
 
+## 0.3.1
+
+Appending (scheme 0.N.x, appending = x; additive, no break): `Serving::with_heartbeat()` and the public type `fs_rpc::Beating`. A module service now gets its heartbeat with one call: `run_until_signal_serving` starts it right after the bind and before `open`, ticks it every second on the loop that serves (a task on the `LocalSet`), and ends it with the serving, the same on Unix and Windows (a system with neither answers `Unsupported`, never a silent `Ok`). `Beating::start(socket)` is the same thing for a program without that template (it must run on a `LocalSet`); `heart()` gives the `Heartbeat` for `busy` and `on_save`. This replaces the three copies in the module services. `Serving` is `#[non_exhaustive]`, so the new field is additive. Written by a worker with the help of Claude (Anthropic).
+- Auf Deutsch: Anhängen (Schema 0.N.x, Anhängen = x; additiv, kein Bruch): `Serving::with_heartbeat()` und der öffentliche Typ `fs_rpc::Beating`. Ein module-Dienst bekommt seinen Herzschlag mit einem Aufruf: `run_until_signal_serving` startet ihn direkt nach dem Binden und vor `open`, tickt ihn jede Sekunde auf der dienenden Schleife (eine Aufgabe auf dem `LocalSet`) und beendet ihn mit dem Serving, auf Unix und Windows gleich (ein System ohne beides antwortet `Unsupported`, nie ein stilles `Ok`). `Beating::start(socket)` ist dasselbe für ein Programm ohne dieses Template (muss auf einem `LocalSet` laufen); `heart()` gibt den `Heartbeat` für `busy` und `on_save`. Das ersetzt die drei Kopien in den module-Diensten. `Serving` ist `#[non_exhaustive]`, das neue Feld ist also additiv. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
+
 ## 0.3.0
 
 Break (scheme 0.N.x, a break = N): the public API shows types of `fs-interfaces`, and that dependency changes its semver-incompatible line (`fs-interfaces` 0.4 -> 0.5; tests: `fs-module` 0.4 -> 0.5; in 0.5 `Param` and `DeclaredCommand` are `#[non_exhaustive]` and get a `context` field). No code change in the libraries; the test fixture of `fs-settings-rpc` now builds `Param` and `DeclaredCommand` with `Param::new` / `DeclaredCommand::new` instead of struct literals. All three crates (`fs-rpc`, `fs-trusted-path`, `fs-settings-rpc`) are 0.3.0. Written by a worker with the help of Claude (Anthropic).

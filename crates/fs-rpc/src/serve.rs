@@ -213,7 +213,11 @@ where
     Fut: Future<Output = io::Result<P>>,
     P: PerConnection,
 {
-    let Serving { identity, options } = serving;
+    let Serving {
+        identity,
+        options,
+        heartbeat,
+    } = serving;
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
@@ -232,6 +236,13 @@ where
         };
         tokio::pin!(stop);
         let bound = bind_socket(socket).await?;
+        // The sign of life comes first after the bind: a caller that finds the socket finds the heartbeat too. It is dropped at the end
+        // of this block, after the serving, so it goes with the service.
+        let beating = if heartbeat {
+            Some(super::heartbeat::Beating::start(socket)?)
+        } else {
+            None
+        };
         // The stop also reaches `open`: a store that hangs (a lock, a disk) must not hold the program past its stop. The
         // unfinished `open` is dropped, the socket goes with `bound` below, and the run ends without an error (exit code 0).
         let opened = tokio::select! {
@@ -249,6 +260,7 @@ where
             }
         };
         let finished = finish_underway(FINISH_TIMEOUT).await;
+        drop(beating);
         drop(bound);
         served.and(finished)
     })
