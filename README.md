@@ -36,7 +36,7 @@ Current version: 0.4.0.
 
 ## What is not there yet
 
-- It takes fs-types 0.1, fs-interfaces 0.5 and fs-objects 0.1 from the registry `freesynergy` by a version range (`fs-conformance` 0.1 in the tests of `fs-settings-rpc`; `fs-settings` 0.1); no `git`, no `rev`; the committed `Cargo.lock` holds registry sources only.
+- It takes fs-types 0.1, fs-interfaces 0.5 and fs-objects 0.1 from the registry `freesynergy` by a version range (`fs-conformance` 0.1 in the tests of `fs-settings-rpc`; `fs-settings` 0.2); no `git`, no `rev`; the committed `Cargo.lock` holds registry sources only.
 - The limits listed in the DESIGN file of fs-interfaces (history of this code) are still to be closed before 1.0.
 
 ## Part of FreeSynergy
