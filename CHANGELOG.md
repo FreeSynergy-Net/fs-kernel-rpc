@@ -2,6 +2,11 @@
 
 Version = tag.
 
+## 0.4.0
+
+Break (scheme 0.N.x, a break = N): `fs-settings-rpc` now builds against `fs-settings` 0.2 (before: 0.1); breaking for users of `fs-settings` 0.1, because `RpcSettingsStore` implements the trait `SettingsStore` of `fs-settings`, which now comes from the 0.2 line (two `fs-settings` versions in one graph do not unify). `fs-settings` 0.2.x also brings `fs-components-words` 0.2.x. No code change was needed in `fs-settings-rpc` (`cargo check -p fs-settings-rpc --all-targets --all-features` is green); `fs-rpc` and `fs-trusted-path` have no API change and only follow the workspace version, so all three crates are 0.4.0. Written by a worker with the help of Claude (Anthropic).
+- Auf Deutsch: Bruch (Schema 0.N.x, ein Bruch = N): `fs-settings-rpc` baut jetzt gegen `fs-settings` 0.2 (vorher 0.1); ein Bruch für Nutzer von `fs-settings` 0.1, weil `RpcSettingsStore` den Trait `SettingsStore` aus `fs-settings` implementiert, der jetzt aus der Linie 0.2 kommt (zwei `fs-settings`-Versionen in einem Graphen vereinen sich nicht). `fs-settings` 0.2.x bringt auch `fs-components-words` 0.2.x mit. Keine Codeänderung in `fs-settings-rpc` nötig (`cargo check -p fs-settings-rpc --all-targets --all-features` grün); `fs-rpc` und `fs-trusted-path` haben keine API-Änderung und folgen nur der Workspace-Version, alle drei Crates sind 0.4.0. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
+
 ## 0.3.1
 
 Appending (scheme 0.N.x, appending = x; additive, no break): `Serving::with_heartbeat()` and the public type `fs_rpc::Beating`. A module service now gets its heartbeat with one call: `run_until_signal_serving` starts it right after the bind and before `open`, ticks it every second on the loop that serves (a task on the `LocalSet`), and ends it with the serving, the same on Unix and Windows (a system with neither answers `Unsupported`, never a silent `Ok`). `Beating::start(socket)` is the same thing for a program without that template (it must run on a `LocalSet`); `heart()` gives the `Heartbeat` for `busy` and `on_save`. This replaces the three copies in the module services. `Serving` is `#[non_exhaustive]`, so the new field is additive. Written by a worker with the help of Claude (Anthropic).

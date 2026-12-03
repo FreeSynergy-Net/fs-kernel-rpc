@@ -645,9 +645,9 @@ checksum = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
 
 [[package]]
 name = "fs-components-words"
-version = "0.1.4"
+version = "0.2.2"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "2baf71b9fe6d5101a08d1148ac712a97e07e6a574eac56a00212e989a4bfa245"
+checksum = "deebfc9e914ed284eb1ef7b6495868f158955aa081c4058e343ba444a7cd512d"
 
 [[package]]
 name = "fs-conformance"
@@ -737,7 +737,7 @@ dependencies = [
 
 [[package]]
 name = "fs-rpc"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -758,9 +758,9 @@ dependencies = [
 
 [[package]]
 name = "fs-settings"
-version = "0.1.4"
+version = "0.2.2"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "0c35b9f722f60852c0619f780061dad8d933bb5df24ff5544b925b51d989c2c9"
+checksum = "354fb0a1075746868f4ae1382a1737fdf7d55000b26a32ff6946615e8c1bff26"
 dependencies = [
  "async-trait",
  "fs-components-words",
@@ -772,7 +772,7 @@ dependencies = [
 
 [[package]]
 name = "fs-settings-rpc"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -790,7 +790,7 @@ dependencies = [
 
 [[package]]
 name = "fs-trusted-path"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "fs-trusted-path",
  "tempfile",
