@@ -1,0 +1,107 @@
+//! The door around the table: what is asked before a proof is issued, and who a redeem comes from.
+//!
+//! Pattern: Template Method as a wrapper - the same door as the read it proves (seat, profile, the module's record form,
+//! the rules for that record), written once. Deviation: it asks the module AND the rules every time, also when the first
+//! answer already says no, so an unseen record and an unknown one take the same steps.
+
+#![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
+
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+
+use fs_interfaces::module::{Ask, ModuleCore, PageQuery, Refusal};
+use fs_interfaces::object::{PROVABLE, Proof, ProofAsk, Redeem, Sight, not_shown};
+
+use super::super::conn::Conn;
+use super::super::{Guarded, READ_COMMAND, Seat};
+use super::table::{Asker, Table};
+use crate::handled::ReadForms;
+
+/// The one table of a module and the kinds it proves, each with the form that shows ONE record of it.
+#[derive(Default)]
+pub(in super::super) struct Proofs {
+    pub(super) table: RefCell<Table>,
+    forms: RefCell<BTreeMap<String, String>>,
+}
+
+impl Proofs {
+    /// The kinds proofs are issued for.
+    pub(super) fn kinds(&self) -> Vec<String> {
+        self.forms.borrow().keys().cloned().collect()
+    }
+
+    /// The redeem of a link held by the module `held_by` over `seat`. A run seat, and no seat, are no identity.
+    pub(super) fn redeem(
+        &self,
+        held_by: &str,
+        seat: Option<&Seat>,
+        redeem: &Redeem,
+    ) -> Result<Sight, Refusal> {
+        let identity = seat.filter(|s| s.run().is_none()).map(|_| held_by);
+        self.table
+            .borrow_mut()
+            .redeem(identity, redeem)
+            .ok_or_else(not_shown)
+    }
+}
+
+impl<M: ModuleCore> Guarded<M> {
+    /// Let this module prove that an asker may see a record of `kind`: `forms.record` is the form that shows ONE record,
+    /// read with the record id as scope. The form holds records of `kind` only. A kind that is not named here is proven
+    /// to nobody (`unsupported`). Called by the composition root, before it hands out links.
+    #[must_use]
+    pub fn provable(self, kind: &str, forms: &ReadForms) -> Self {
+        self.proofs
+            .forms
+            .borrow_mut()
+            .insert(kind.to_owned(), forms.record.clone());
+        self
+    }
+}
+
+impl<M: ModuleCore> Conn<M> {
+    /// Issue a proof to the asker of this connection (rule 1). Every run seat is refused (version 1).
+    ///
+    /// # Errors
+    /// `not-shown`: no seat, a run, outside the profile, not seen or not there; `unsupported` 501: the module proves
+    /// nothing of this kind; `too-many-proofs` 429: the cap.
+    pub(super) async fn prove(&self, proofs: &Proofs, ask: ProofAsk) -> Result<Proof, Refusal> {
+        let Some(seat) = self.seat.as_deref().filter(|s| s.run().is_none()) else {
+            return Err(not_shown());
+        };
+        let ProofAsk {
+            sight, audience, ..
+        } = ask;
+        let Some(form) = proofs.forms.borrow().get(&sight.kind).cloned() else {
+            return Err(Refusal::of("unsupported", 501, "prove"));
+        };
+        if !PROVABLE.contains(&sight.word.as_str()) || audience.is_empty() {
+            return Err(not_shown());
+        }
+        let (cx, at) = (seat.context(), (self.clock)());
+        self.seat_clears(READ_COMMAND, at)
+            .await
+            .map_err(|_| not_shown())?;
+        let mut query = PageQuery::default();
+        query.form = form;
+        query.scope.clone_from(&sight.record);
+        query.limit = 1;
+        let page = self.core.page(&cx, query).await;
+        let there = page.is_ok_and(|p| p.records.iter().any(|r| r.id == sight.record));
+        // The read right of `Guarded::screen`, asked for the named record whether the module showed it or not.
+        let seen = self
+            .core
+            .rules()
+            .may(&Ask::new(&cx, READ_COMMAND, Some(&sight.record), at))
+            .is_allowed();
+        if !(there & seen) {
+            return Err(not_shown());
+        }
+        let asker = Asker {
+            actor: cx.actor,
+            person: cx.person.clone(),
+            connection: cx.link().clone(),
+        };
+        proofs.table.borrow_mut().issue(sight, audience, asker)
+    }
+}

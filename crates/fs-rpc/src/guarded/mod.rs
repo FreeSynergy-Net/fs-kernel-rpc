@@ -11,6 +11,7 @@ mod guarded_support;
 mod hub;
 mod own_words;
 mod ports;
+mod proofs;
 mod run;
 mod seat;
 #[cfg(test)]
@@ -28,6 +29,7 @@ pub use ports::{
     ActorOfConnection, AllBots, FixedPerson, LocalPerson, NoPermits, OsUserIsPerson,
     PersonOfConnection, Ports, id_usable,
 };
+pub use proofs::{Linked, Redeemer, shown};
 pub use run::{Run, START_COMMAND};
 pub use seat::Seat;
 pub use steps::WHERE_MAX_EXAMINED;

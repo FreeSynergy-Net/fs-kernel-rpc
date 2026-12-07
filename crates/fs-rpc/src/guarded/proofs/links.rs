@@ -1,0 +1,144 @@
+//! The linked links to a guarded module: owner and caller in one process.
+//!
+//! Pattern: Proxy (the in-process twin of the Remote Proxy), two objects - [`Linked`], the program's own way to the
+//! module, and [`Redeemer`], the way another module is handed, which can ONLY redeem. Deviation: a module's link is not a
+//! full `Link` to the owner in disguise: it never carries the person's rights into another module (no seat forwarding).
+
+#![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
+
+use std::rc::Rc;
+
+use fs_interfaces::module::{Applied, ModuleCore, Page, PageQuery, Refusal};
+use fs_interfaces::object::{
+    Command, Dispatch, Keyed, Link, Node, Proof, ProofAsk, Redeem, Reply, Sight, TreeAsk,
+};
+
+use super::super::conn::Conn;
+use super::super::{Guarded, Seat};
+use super::door::Proofs;
+
+fn refused<'a, T: 'a>(refusal: Refusal) -> Reply<'a, T> {
+    Box::pin(std::future::ready(Err(refusal)))
+}
+
+/// Pattern: Proxy - the program's own link: commands and pages through the SAME door as a socket connection, and
+/// proofs for its asker. It redeems nothing (it has no module identity).
+pub struct Linked<M: ModuleCore> {
+    conn: Conn<M>,
+    proofs: Rc<Proofs>,
+    key: String,
+    kinds: Vec<String>,
+}
+
+/// Pattern: Protection Proxy - the link a module is handed at its start, stamped with ITS provider key by the
+/// composition root. It redeems and does nothing else.
+pub struct Redeemer {
+    proofs: Rc<Proofs>,
+    held_by: String,
+    seat: Option<Rc<Seat>>,
+    key: String,
+}
+
+impl<M: ModuleCore> Guarded<M> {
+    /// The linked link of one connection ([`Ports::seat`](crate::Ports::seat)). The security rule of
+    /// `fs_interfaces::object::Link`: whatever fronts an unproven sender gets a link of its own. `None`: refused
+    /// everything.
+    #[must_use]
+    pub fn linked(&self, seat: Option<Rc<Seat>>) -> Linked<M> {
+        let declared = self.core.declared();
+        let mut kinds = self.proofs.kinds();
+        kinds.extend(
+            declared
+                .keys()
+                .filter_map(|key| declared.get(key))
+                .map(|facts| facts.kind.clone()),
+        );
+        kinds.sort();
+        kinds.dedup();
+        Linked {
+            conn: self.conn(seat),
+            proofs: self.proofs.clone(),
+            key: self.core.provider().to_owned(),
+            kinds,
+        }
+    }
+
+    /// The link the module `held_by` (its provider key) redeems proofs over. ONLY the composition root calls this, and
+    /// it hands the link to that module alone: the link IS the identity (rule 6). A seat of a run, or none, redeems
+    /// nothing.
+    #[must_use]
+    pub fn redeemer(&self, held_by: &str, seat: Option<Rc<Seat>>) -> Redeemer {
+        Redeemer {
+            proofs: self.proofs.clone(),
+            held_by: held_by.to_owned(),
+            seat,
+            key: self.core.provider().to_owned(),
+        }
+    }
+}
+
+impl<M: ModuleCore> Keyed for Linked<M> {
+    fn key(&self) -> &str {
+        &self.key
+    }
+}
+
+impl<M: ModuleCore> Dispatch for Linked<M> {
+    /// The proofs are dropped HERE, before the door: what is stamped, and so everything a module can store, log or
+    /// replay, never held one. Kind, activity and trail come from the declaration and the seat, as over a socket.
+    fn send(&self, command: Command) -> Reply<'_, Applied> {
+        let what = command.without_proofs().what;
+        Box::pin(self.conn.write(what, true))
+    }
+
+    fn page<'a>(&'a self, _kind: &'a str, query: PageQuery) -> Reply<'a, Page> {
+        Box::pin(self.conn.read_page(query))
+    }
+
+    fn tree(&self, _ask: TreeAsk) -> Reply<'_, Node> {
+        refused(Refusal::of("unsupported", 501, "tree"))
+    }
+
+    fn prove(&self, ask: ProofAsk) -> Reply<'_, Proof> {
+        Box::pin(self.conn.prove(&self.proofs, ask))
+    }
+}
+
+impl<M: ModuleCore> Link for Linked<M> {
+    fn kinds(&self) -> Vec<String> {
+        self.kinds.clone()
+    }
+}
+
+impl Keyed for Redeemer {
+    fn key(&self) -> &str {
+        &self.key
+    }
+}
+
+impl Dispatch for Redeemer {
+    fn send(&self, _command: Command) -> Reply<'_, Applied> {
+        refused(Refusal::forbidden("redeem-only"))
+    }
+
+    fn page<'a>(&'a self, _kind: &'a str, _query: PageQuery) -> Reply<'a, Page> {
+        refused(Refusal::forbidden("redeem-only"))
+    }
+
+    fn tree(&self, _ask: TreeAsk) -> Reply<'_, Node> {
+        refused(Refusal::forbidden("redeem-only"))
+    }
+
+    fn redeem(&self, redeem: Redeem) -> Reply<'_, Sight> {
+        let answer = self
+            .proofs
+            .redeem(&self.held_by, self.seat.as_deref(), &redeem);
+        Box::pin(std::future::ready(answer))
+    }
+}
+
+impl Link for Redeemer {
+    fn kinds(&self) -> Vec<String> {
+        self.proofs.kinds()
+    }
+}

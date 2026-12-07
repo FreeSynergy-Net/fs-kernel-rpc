@@ -20,6 +20,10 @@ tokio-util = { version = "0.7", features = ["compat", "rt"] }
 futures = "0.3"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 uuid = "1"
+# Proofs of sight (guarded/proofs): 256 bit from the system's random source, found by SHA-256 of the text.
+getrandom = "0.4"
+sha2 = "0.11"
+hex = "0.4"
 
 [target.'cfg(unix)'.dependencies]
 # Who is on the other end of a Unix socket, and who runs this; the tests send themselves signals.
@@ -36,6 +40,6 @@ windows-sys = { version = "0.61", features = [
 [dev-dependencies]
 tempfile = "3"
 # The fake module "only the owner may change" and the sample persons (`owner::fake`) for tests/guarded.rs.
-fs-interfaces = { version = "0.5.4", registry = "freesynergy", features = ["fake"] }
+fs-interfaces = { version = "0.5.4", registry = "freesynergy", features = ["fake", "conformance"] }
 # The suite of the contract `module_v1` (run_conformance, FakeCore, FakeFixture) for tests/guarded_g8.rs; the same registry range as fs-interfaces.
 fs-module = { version = "0.5.4", registry = "freesynergy" }
