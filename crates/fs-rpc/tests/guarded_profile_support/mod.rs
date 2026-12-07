@@ -4,12 +4,14 @@
 #![allow(dead_code, clippy::field_reassign_with_default, clippy::similar_names)]
 
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::Actor;
-use fs_interfaces::object::{Budget, Permit, Permits, ProfileRef, Reply, STEPS};
+use fs_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, STEPS};
 use fs_interfaces::owner::fake::person;
-use fs_rpc::{Caller, Guarded, Ports};
+use fs_rpc::{Caller, Guarded, Ports, Run};
+use fs_types::Utc;
 
 use crate::guarded_support::client::{ALICE, BOB};
 use crate::guarded_support::{Notes, Rules};
@@ -70,8 +72,24 @@ pub fn guarded(permits: &[(&str, Permit)]) -> (Guarded<Notes>, Rules) {
     )
 }
 
+/// A first run under `name`, started by the person `who` (`alice` or `bob`) at their own seat.
+pub fn start(who: &str, name: &str) -> Rc<Run> {
+    let starter = ports(&[]);
+    let by = starter
+        .seat(&Caller::new(who, None), None)
+        .expect("a person");
+    futures::executor::block_on(starter.start_run(
+        &by,
+        profile(name),
+        Frame::new("test", name),
+        Utc::from_millis(0),
+    ))
+    .expect("started")
+}
+
 pub fn seat(g: &Guarded<Notes>, id: &str, name: &str) -> form_source::Client {
-    g.connect_run(&Caller::new(id, None), profile(name))
+    let who = if id == "runbob" { "bob" } else { "alice" };
+    g.connect_run(&Caller::new(id, None), &start(who, name))
 }
 
 pub fn plain(g: &Guarded<Notes>, id: &str) -> form_source::Client {

@@ -2,9 +2,11 @@
 //! Pattern: Facade (declarations); the pattern of the parts stands in their own files.
 
 mod blob;
+mod conditions;
 mod conn;
 mod hub;
 mod ports;
+mod run;
 mod seat;
 mod steps;
 mod wire;
@@ -12,9 +14,12 @@ mod wrapper;
 
 use wrapper::Clock;
 
+pub use conditions::{ABOUT_RUN, ABOUT_SENDER, Conditions};
 pub use hub::WatchHub;
 pub use ports::{
     ActorOfConnection, AllBots, FixedPerson, LocalPerson, NoPermits, OsUserIsPerson,
     PersonOfConnection, Ports, id_usable,
 };
-pub use wrapper::{Guarded, READ_COMMAND, REVERT_COMMAND, WATCH_COMMAND};
+pub use run::{Run, START_COMMAND};
+pub use seat::Seat;
+pub use wrapper::{Guarded, READ_COMMAND, REVERT_COMMAND, RunDoor, WATCH_COMMAND};

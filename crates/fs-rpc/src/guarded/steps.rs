@@ -11,7 +11,9 @@ use fs_interfaces::module::{
     Page, PageQuery, Refusal, StepRef, Verdict,
 };
 
-use super::{READ_COMMAND, REVERT_COMMAND, WATCH_COMMAND};
+use fs_types::Utc;
+
+use super::{READ_COMMAND, REVERT_COMMAND, Seat, WATCH_COMMAND};
 use crate::page::check_answer;
 
 /// The most changes one `changes` call asks the module for.
@@ -24,10 +26,18 @@ use super::conn::Conn;
 
 impl<M: ModuleCore> Conn<M> {
     pub(super) fn context(&self) -> Result<Context, Refusal> {
-        self.cx
-            .borrow()
-            .clone()
+        self.seat
+            .as_ref()
+            .map(Seat::context)
             .ok_or_else(|| Refusal::forbidden("no-person"))
+    }
+
+    /// Step (2b) on the seat of this connection ([`Ports::clears`](super::Ports::clears)).
+    pub(super) async fn seat_clears(&self, command: &str, at: Utc) -> Result<(), Refusal> {
+        let Some(seat) = &self.seat else {
+            return Err(Refusal::forbidden("no-person"));
+        };
+        self.ports.clears(seat, command, at).await
     }
 
     /// Ask the rules. Only `is_allowed()` lets a call pass: a verdict this code does not know is a refusal.
@@ -39,7 +49,7 @@ impl<M: ModuleCore> Conn<M> {
     ) -> Result<(), Refusal> {
         let at = (self.clock)();
         // Step 2b, directly BEFORE the rules of the module: the profile of the seat can only narrow what the rules allow.
-        self.seat_clears(cx, command, at).await?;
+        self.seat_clears(command, at).await?;
         let verdict = self.core.rules().may(&Ask::new(cx, command, record, at));
         if verdict.is_allowed() {
             return Ok(());
@@ -105,7 +115,7 @@ impl<M: ModuleCore> Conn<M> {
     pub(super) async fn read_page(&self, query: PageQuery) -> Result<Page, Refusal> {
         let cx = self.context()?;
         // Step 2b for a read: ONE step per call; what a pushed `watch` event or a later page costs is not counted here.
-        self.seat_clears(&cx, READ_COMMAND, (self.clock)()).await?;
+        self.seat_clears(READ_COMMAND, (self.clock)()).await?;
         let mut query = query;
         let mut struck = false;
         for _ in 0..MAX_STRUCK_PAGES {
@@ -150,7 +160,7 @@ impl<M: ModuleCore> Conn<M> {
 
     pub(super) async fn changes(&self, query: ChangesQuery) -> Result<ChangePage, Refusal> {
         let cx = self.context()?;
-        self.seat_clears(&cx, READ_COMMAND, (self.clock)()).await?;
+        self.seat_clears(READ_COMMAND, (self.clock)()).await?;
         let mut query = query;
         // First the fixed id of the scope (unknown = exception, BEFORE the module is asked for changes), then the filter on that id.
         let id = self

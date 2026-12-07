@@ -1,99 +1,124 @@
 //! The seat of a connection and step (2b): what the profile of the run allows, asked BEFORE the rules of the module.
 //!
-//! Pattern: Template Method step (one more step in the order of `steps.rs`) + Typestate (`Asked` -> `Cleared`, from the contract) -
-//! the permit is read through the port `Permits`, counted and checked as ONE step, its conditions are asked, and the command goes on
-//! only against a `Cleared` made for exactly this command. Deviation: the conditions are not asked yet (see `ask_conditions`).
+//! Pattern: Factory Method ([`Ports::seat`]) + Template Method step ([`Ports::clears`], one more step in the order of `steps.rs`)
+//! + Typestate (`Asked` -> `Cleared`, from the contract). Deviation: none.
 //!
-//! The profile is fixed when the connection is made ([`Guarded::connect_run`](super::Guarded::connect_run)) and is never read from a
-//! call. A seat that is not a person and has no profile gets the empty permit: refused, for a listed and an unlisted command.
+//! Both are for EVERY door that serves a connection - the form door `Guarded` and a module's own contract: make the seat once
+//! when the connection is made, keep it until the connection ends, and ask `clears` before every call.
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
 use std::cell::RefCell;
+use std::rc::Rc;
 
-use fs_interfaces::module::{Actor, Caller as WhoCaller, Context, ModuleCore, Refusal};
-use fs_interfaces::object::{Answer, Asked, Command, Permit, ProfileRef, STEPS, Stamped, Used};
-use fs_types::Utc;
+use fs_interfaces::module::{
+    Actor, Caller as WhoCaller, Claimed, Connection, Context, Refusal, Value,
+};
+use fs_interfaces::object::{Command, Permit, Used};
+use fs_types::{BasicValue, Utc};
 
-use super::conn::Conn;
+use super::conditions::{ABOUT_RUN, ABOUT_SENDER};
 use super::ports::Ports;
+use super::run::Run;
 use crate::transport::Caller;
 
-impl Ports {
-    /// Pattern: Factory Method - THE seat of a connection: its [`Context`], for every door that serves one (the form door
-    /// [`Guarded`](super::Guarded) and a module's own contract). Built from the connection alone, once, by whoever makes the
-    /// connection; `run` is the profile of a seat made for a run, never something a call says. `None`: the connection has no known
-    /// person, the door refuses it everything (fail closed). This is the seat only: step (2b) is asked by `Guarded`.
+/// Pattern: RAII guard - the seat of ONE connection: its [`Context`], its run (if it belongs to one) and the living
+/// [`Connection`] the context is tied to. Dropping the seat ends the connection for everything that asks `Context::link`.
+/// Not `Clone`: one connection, one seat.
+pub struct Seat {
+    cx: RefCell<Context>,
+    run: Option<Rc<Run>>,
+    _connection: Connection,
+}
+
+impl Seat {
+    /// The context a module is handed.
     #[must_use]
-    pub fn seat(&self, caller: &Caller, run: Option<ProfileRef>) -> Option<Context> {
+    pub fn context(&self) -> Context {
+        self.cx.borrow().clone()
+    }
+
+    /// The run of this seat.
+    #[must_use]
+    pub fn run(&self) -> Option<&Rc<Run>> {
+        self.run.as_ref()
+    }
+
+    /// What the program says about itself (`introduce`): history and undo only, no right changes.
+    pub fn introduce(&self, claimed: Claimed) {
+        let with = self.context().with_claimed(claimed);
+        *self.cx.borrow_mut() = with;
+    }
+}
+
+impl Ports {
+    /// THE seat of a connection, built from the connection alone, once, by whoever makes the connection; `run` is the run the
+    /// connection was made for, never something a call says.
+    ///
+    /// A seat of a run is a BOT, whatever the system says about the process: a run is automation, so a `human only` command
+    /// stays refused for it. `None`: the connection has no known person, or the run works for somebody else (fail closed).
+    #[must_use]
+    pub fn seat(&self, caller: &Caller, run: Option<Rc<Run>>) -> Option<Seat> {
         let person = self.person.person(caller)?;
+        if run.as_ref().is_some_and(|r| *r.person() != person) {
+            return None;
+        }
         let who = WhoCaller::Connection {
             system_id: caller.id().to_owned(),
             system_name: caller.name().map(str::to_owned),
         };
-        let cx = Context::from_connection(who, self.actor.actor(caller), person);
-        Some(match run {
-            Some(profile) => cx.in_run(profile),
-            None => cx,
+        let actor = match run {
+            Some(_) => Actor::Bot,
+            None => self.actor.actor(caller),
+        };
+        let connection = Connection::new();
+        let mut cx = Context::from_connection(who, actor, person).over(&connection);
+        if let Some(run) = &run {
+            cx = cx.in_run(run.profile().clone());
+        }
+        Some(Seat {
+            cx: RefCell::new(cx),
+            run,
+            _connection: connection,
         })
     }
-}
 
-/// Pattern: Value Object (a counter) - what the run of a connection used so far. The profile itself is NOT here: it sits in the
-/// `Context` of the connection (`Context::run`, set once by `connect_run`), so the module sees it too. The counter is kept here,
-/// at the receiving end, and never sent by the run.
-#[derive(Default)]
-pub(super) struct Seat {
-    used: RefCell<Used>,
-}
-
-impl Seat {
-    /// COUNT one step and CHECK the permit in ONE call with no `await` between: two commands of one run cannot both pass at
-    /// limit - 1 (the connection is served in one `LocalSet`, so nothing runs between the two lines).
-    /// A refused command still counts its step (the count comes first, as `Budget::covers` expects): probing costs budget.
-    fn count_and_check<'p>(
-        &self,
-        permit: &'p Permit,
-        sent: &Stamped,
-    ) -> Result<Asked<'p>, Refusal> {
-        let mut used = self.used.borrow_mut();
-        used.count(STEPS, 1);
-        permit.check(sent, &used)
-    }
-}
-
-/// The answer to every condition of a permit: `Open`. `Guarded` has no maker registry and no `Dispatch` to build and ask a
-/// `ConditionSpec` yet, and `Open` counts as `No`: a permit with a condition clears nothing until conditions can be asked (fail closed).
-fn ask_conditions(asked: &Asked<'_>) -> Vec<Answer> {
-    vec![Answer::Open; asked.conditions().len()]
-}
-
-impl<M: ModuleCore> Conn<M> {
-    /// Step (2b) for the command `command`. A seat without a profile: a person is unchanged, anyone else gets the empty permit.
-    /// A seat with a profile: unknown or unreadable profile = refused; then count + check, the conditions, and the go-ahead for THIS
-    /// command ([`Cleared::is_for`](fs_interfaces::object::Cleared::is_for)).
-    pub(super) async fn seat_clears(
-        &self,
-        cx: &Context,
-        command: &str,
-        at: Utc,
-    ) -> Result<(), Refusal> {
-        let Some(profile) = &cx.run else {
+    /// Step (2b) for the command `command` on `seat`. A seat without a run: a person is unchanged, anyone else gets the empty
+    /// permit. A seat of a run: the permits of its lineage (unknown or unreadable = refused), one step charged and checked,
+    /// the conditions asked, and the go-ahead for THIS command ([`Cleared::is_for`](fs_interfaces::object::Cleared::is_for)).
+    ///
+    /// # Errors
+    /// `forbidden`: outside the profile.
+    pub async fn clears(&self, seat: &Seat, command: &str, at: Utc) -> Result<(), Refusal> {
+        let cx = seat.context();
+        let stamped = Command::new("", "", command).stamped_by_connection(cx.clone(), at);
+        let Some(run) = seat.run() else {
             if cx.actor == Actor::Person {
                 return Ok(());
             }
-            let sent = Command::new("", "", command).stamped_by_connection(cx.clone(), at);
             return Err(Permit::empty()
-                .check(&sent, &Used::default())
+                .check(&stamped, &Used::default())
                 .err()
                 .unwrap_or_else(|| Refusal::forbidden("no-profile")));
         };
-        let permit = self.ports.permits.permit(profile).await?;
-        let sent = Command::new("", "", command).stamped_by_run(cx.clone(), at, profile.clone());
-        let asked = self.seat.count_and_check(&permit, &sent)?;
-        let answers = ask_conditions(&asked);
+        let permits = run.permits(self.permits.as_ref()).await?;
+        let used = run.charge(&permits)?;
+        let Some(permit) = permits.last() else {
+            return Err(Refusal::forbidden("no-profile"));
+        };
+        let asked = permit.check(&stamped, &used)?;
+        let answers = match &self.conditions {
+            Some(conditions) => {
+                let facts = [
+                    Value::new(ABOUT_RUN, run.id()),
+                    Value::new(ABOUT_SENDER, &cx.person.id.canonical()),
+                ];
+                conditions.ask(asked.conditions(), &facts, at).await
+            }
+            None => vec![fs_interfaces::object::Answer::Open; asked.conditions().len()],
+        };
         let cleared = asked.answered(&answers)?;
-        if !cleared.is_for(&sent) {
+        if !cleared.is_for(&stamped) {
             return Err(Refusal::forbidden("outside-profile"));
         }
         Ok(())

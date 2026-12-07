@@ -8,6 +8,7 @@ use fs_interfaces::object::{Permit, Permits, ProfileRef, Reply};
 use fs_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_types::PersonRef;
 
+use super::conditions::Conditions;
 use crate::transport::Caller;
 
 /// Pattern: Strategy - the person a connection acts for, from the connection alone.
@@ -53,6 +54,9 @@ pub struct Ports {
     pub person: Box<dyn PersonOfConnection>,
     /// Where the permit of a run's profile is read (step 2b). The default is [`NoPermits`]: nothing is allowed by silence.
     pub permits: Box<dyn Permits>,
+    /// How the conditions of a permit are asked. `None` (the default): every condition is `Open`, so a permit with a
+    /// condition clears nothing.
+    pub conditions: Option<Conditions>,
 }
 
 impl Ports {
@@ -66,7 +70,15 @@ impl Ports {
             actor: Box::new(actor),
             person: Box::new(person),
             permits: Box::new(NoPermits),
+            conditions: None,
         }
+    }
+
+    /// The same ports, asking the conditions of a permit through `conditions`.
+    #[must_use]
+    pub fn with_conditions(mut self, conditions: Conditions) -> Self {
+        self.conditions = Some(conditions);
+        self
     }
 
     /// The same ports, reading the permit of a run's profile from `permits` (the store of the subject `run`).

@@ -11,7 +11,7 @@ use std::sync::Arc;
 use capnp::capability::FromClientHook;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::{Actor, ModuleCore, Refusal};
-use fs_interfaces::object::{Budget, Permit, Permits, ProfileRef, Reply, STEPS};
+use fs_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, STEPS};
 use fs_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Guarded, PerConnection, Ports};
 use fs_settings::{
@@ -19,6 +19,7 @@ use fs_settings::{
     SettingKey, Stampd, Value,
 };
 use fs_settings_rpc::SettingsCore;
+use fs_types::Utc;
 
 #[allow(unused_imports)] // not every test file uses the fixture
 pub use fixture::SettingsFixture;
@@ -126,7 +127,19 @@ impl Permits for RunPermits {
 pub fn connect<M: ModuleCore>(g: &mut Guarded<M>, who: &str) -> form_source::Client {
     let caller = Caller::new(who, None);
     if who == "bot" || who == "run" {
-        return g.connect_run(&caller, ProfileRef::named("run").expect("a name"));
+        // The owner starts the run at their own seat; the run's connection is `who`.
+        let by = g
+            .ports()
+            .seat(&Caller::new("owner", None), None)
+            .expect("the owner");
+        let run = futures::executor::block_on(g.ports().start_run(
+            &by,
+            ProfileRef::named("run").expect("a name"),
+            Frame::new("test", who),
+            Utc::from_millis(0),
+        ))
+        .expect("started");
+        return g.connect_run(&caller, &run);
     }
     FromClientHook::new(g.bootstrap(&caller).hook)
 }

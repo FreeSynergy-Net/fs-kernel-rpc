@@ -7,8 +7,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use fs_interfaces::module::Actor as Connected;
-use fs_interfaces::object::ProfileRef;
-use fs_rpc::{Caller, CallerError, PerConnection, Ports};
+use fs_rpc::{Caller, CallerError, PerConnection, Ports, Run};
 use fs_settings::{Actor, InstanceStore, ProgramName, SettingsStore};
 
 use super::SettingsService;
@@ -85,24 +84,26 @@ where
     S: SettingsStore + ?Sized + 'static,
     I: InstanceStore + ?Sized + 'static,
 {
-    /// The hub of a connection that belongs to a RUN under `profile`, made by whoever makes the connection (never from a call):
+    /// The hub of a connection that belongs to `run`, made by whoever makes the connection (never from a call):
     /// it reads like a bot and writes nothing.
     #[must_use]
-    pub fn connect_run(
-        &mut self,
-        caller: &Caller,
-        profile: ProfileRef,
-    ) -> capnp::capability::Client {
-        self.open(caller, Some(profile))
+    pub fn connect_run(&mut self, caller: &Caller, run: &Rc<Run>) -> capnp::capability::Client {
+        self.open(caller, Some(run.clone()))
     }
 
-    fn open(&self, caller: &Caller, run: Option<ProfileRef>) -> capnp::capability::Client {
+    /// The ports of this service's seats (to start a run).
+    #[must_use]
+    pub fn ports(&self) -> &Ports {
+        &self.shared.ports
+    }
+
+    fn open(&self, caller: &Caller, run: Option<Rc<Run>>) -> capnp::capability::Client {
         // A caller whose id cannot make an actor is REFUSED, with the code `caller-unknown` on every call and a line in the log (never served
         // under `unknown`, never under the name).
         let seat = crate::identity::id_usable(caller.id())
             .then(|| self.shared.ports.seat(caller, run))
             .flatten();
-        let Some(cx) = seat else {
+        let Some(seat) = seat else {
             if let Some(note) = &self.shared.svc.refused_note {
                 note(crate::problem::CALLER_UNKNOWN);
             }
@@ -111,8 +112,9 @@ where
         };
         capnp_rpc::new_client::<settings_hub::Client, _>(Hub {
             door: Rc::new(Door {
-                cx,
+                cx: seat.context(),
                 owner: self.shared.svc.owner.clone(),
+                _seat: seat,
             }),
             shared: self.shared.clone(),
             caller: caller.clone(),

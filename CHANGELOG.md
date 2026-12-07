@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+Break (PR-5, runs): `Ports::start_run` (`run.start`: a child gets `own.meet(asked)`, spends the budget of the runs above it, depth through `Trail::enter`); `Guarded::connect_run` and `SettingsCallers::connect_run` take a started `Run` instead of a profile name; `Guarded::door` serves one run; `Ports::seat` returns a `Seat` that holds the living `Connection`; `Ports::clears` is the one step (2b) for every door; `Ports::with_conditions` asks the conditions of a permit; a seat of a run is a bot. No change of a contract. Needs `fs-interfaces` with `Context::over`. Written with the help of Claude (Anthropic).
+- Auf Deutsch: Bruch (PR-5, Läufe): `run.start` mit Profil, ein Kind-Lauf bekommt die Schnittmenge und verbraucht das Budget der Läufe darüber; ein Lauf-Sitz braucht einen gestarteten `Run` und ist immer ein Bot; `Seat` hält die lebende Verbindung; `Ports::clears` ist der eine Schritt für jede Tür; Bedingungen werden gefragt, wenn der Host sie anschließt. Kein neues Vertragsfeld. Mit KI-Hilfe geschrieben (Claude).
+
 Break: every write port of `fs-settings-rpc` asks the seat of the connection (`fs_rpc::Ports::seat`, new, with `fs_rpc::own_user_id`): no bot and no run writes; only the owner writes values and profiles; instance writes go through `fs_settings::Admin` (declared keys only) with the lock right (`SettingsService::rights`). `SettingsService` has new fields `persons`, `owner`, `rights`; `SettingsCore::new` takes the owner. No change of the contract `settings`. Written with the help of Claude (Anthropic).
 - Auf Deutsch: Bruch: jeder Schreib-Port von `fs-settings-rpc` fragt den Sitz der Verbindung: kein Bot und kein Lauf schreibt; Werte und Profile schreibt nur der Eigentümer; Instanz-Schreiben geht über `Admin` (nur deklarierte keys) mit dem Sperr-Recht. Neue Felder in `SettingsService`, `SettingsCore::new` nimmt den Eigentümer. Kein neues Vertragsfeld. Mit KI-Hilfe geschrieben (Claude).
 

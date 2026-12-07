@@ -238,24 +238,12 @@ async fn the_catalog_and_the_values_cross_an_in_memory_pipe() {
 
 /// A folder under the test target (never `/tmp`, which is memory) that goes away with the test, also when it fails.
 #[cfg(unix)]
-struct Scratch(std::path::PathBuf);
-
-#[cfg(unix)]
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-#[cfg(unix)]
 #[tokio::test(flavor = "current_thread")]
 async fn the_catalog_and_the_values_cross_a_unix_socket() {
     local(async {
-        let dir = Scratch(
-            std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
-                .join(format!("catalog-roundtrip-{}", std::process::id())),
-        );
-        let path = dir.0.join("catalog.sock");
+        // A short folder: a socket path under the build folder of a deep clone is longer than the system allows (SUN_LEN).
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("catalog.sock");
         let v = values();
         let reg = registry();
         let seen = Rc::new(RefCell::new(Vec::new()));

@@ -8,7 +8,7 @@ mod support;
 
 use std::sync::Arc;
 
-use fs_interfaces::object::ProfileRef;
+use fs_interfaces::object::{Frame, ProfileRef};
 use fs_rpc::{Caller, PerConnection};
 use fs_settings::{
     Actor, Coded, InstanceStore, LockChange, MemoryStore, Place, Raw, Scope, SettingCode,
@@ -70,8 +70,16 @@ impl PerConnection for Seated {
             .id
             .map_or_else(|| real.clone(), |id| Caller::new(id, None));
         if self.sender.run {
-            let profile = ProfileRef::named("run").expect("a name");
-            return self.inner.connect_run(&caller, profile);
+            let ports = self.inner.ports();
+            let by = ports.seat(real, None).expect("the owner");
+            let run = futures::executor::block_on(ports.start_run(
+                &by,
+                ProfileRef::named("run").expect("a name"),
+                Frame::new("test", "run"),
+                fs_types::Utc::from_millis(0),
+            ))
+            .expect("started");
+            return self.inner.connect_run(&caller, &run);
         }
         self.inner.bootstrap(&caller)
     }

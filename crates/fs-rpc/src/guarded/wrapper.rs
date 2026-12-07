@@ -5,25 +5,26 @@
 //! ([`ModuleCore`], [`RightsRules`]) and cannot leave a step out, because only [`Guarded`] serves `FormSource` to the
 //! caller. Deviation: not a Template Method in the strict sense (no base class; in Rust the wrapper is generic).
 //!
+//! WHO MAKES A RUN SEAT (card S34): only the program that holds the [`Run`] - with [`Guarded::connect_run`] for a connection it
+//! makes itself, or with [`Guarded::door`], served on a listener that only the run can reach (every connection of that door is a
+//! seat of that run). `bootstrap` of the module's public socket never makes one: nothing a caller sends says "I am a run".
+//!
 //! The `Context` of a connection is built ONCE in `connect` (which `bootstrap` calls) by [`Ports::seat`] from the connection ([`Caller`], [`ActorOfConnection`],
 //! [`PersonOfConnection`]) and from nothing else: no call argument, no global, no "current user". `introduce` replaces
 //! only `claimed` (history and undo), never a right. A connection without a known person is refused everything
 //! (fail closed). A verdict is read only through `is_allowed()`; a refusal reason or a hidden reason this code does not
 //! know is a refusal or `noRight`. Everything runs in the `LocalSet` of the program (capnp-rpc).
 
-use std::cell::RefCell;
 use std::rc::Rc;
 
 use capnp::capability::Client;
 use capnp_rpc::new_client;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::{ChangeRef, ModuleCore};
-use fs_interfaces::object::ProfileRef;
 use fs_types::Utc;
 
 use super::conn::Conn;
-use super::seat::Seat;
-use super::{Ports, WatchHub};
+use super::{Ports, Run, WatchHub};
 use crate::transport::{Caller, PerConnection};
 
 /// The command key the rules are asked for a `revert` (the wrapper does not know the command of the change; card).
@@ -106,23 +107,54 @@ impl<M: ModuleCore> Guarded<M> {
         self.open(caller, None)
     }
 
-    /// Like [`connect`](Self::connect) for a connection that belongs to a RUN: `profile` is put INTO the context here, once (`Context::run`, so the module sees it too), by whoever makes the
-    /// connection (the receiving end), and never read from a call, the trail or the values of the caller (step 2b: what the run may do
-    /// is what the permit of this profile lists). The connection cannot change it.
+    /// Like [`connect`](Self::connect) for a connection that belongs to a RUN: its profile is put INTO the context here, once
+    /// (`Context::run`, so the module sees it too), by whoever makes the connection (the receiving end), and never read from a
+    /// call, the trail or the values of the caller. The connection cannot change it. All connections of one run share its budget.
     #[must_use]
-    pub fn connect_run(&self, caller: &Caller, profile: ProfileRef) -> form_source::Client {
-        self.open(caller, Some(profile))
+    pub fn connect_run(&self, caller: &Caller, run: &Rc<Run>) -> form_source::Client {
+        self.open(caller, Some(run.clone()))
     }
 
-    fn open(&self, caller: &Caller, run: Option<ProfileRef>) -> form_source::Client {
+    /// The door of ONE run: serve it on a listener only that run can reach.
+    #[must_use]
+    pub fn door(&self, run: Rc<Run>) -> RunDoor<M> {
+        RunDoor {
+            of: Guarded {
+                core: self.core.clone(),
+                ports: self.ports.clone(),
+                hub: self.hub.clone(),
+                clock: self.clock.clone(),
+            },
+            run,
+        }
+    }
+
+    /// The ports (to make a seat and to start a run).
+    #[must_use]
+    pub fn ports(&self) -> &Ports {
+        &self.ports
+    }
+
+    fn open(&self, caller: &Caller, run: Option<Rc<Run>>) -> form_source::Client {
         new_client(Conn {
             core: self.core.clone(),
             hub: self.hub.clone(),
             clock: self.clock.clone(),
-            cx: RefCell::new(self.ports.seat(caller, run)),
+            seat: self.ports.seat(caller, run),
             ports: self.ports.clone(),
-            seat: Seat::default(),
         })
+    }
+}
+
+/// Pattern: Factory per connection - every connection of this door is a seat of one run.
+pub struct RunDoor<M: ModuleCore> {
+    of: Guarded<M>,
+    run: Rc<Run>,
+}
+
+impl<M: ModuleCore> PerConnection for RunDoor<M> {
+    fn bootstrap(&mut self, caller: &Caller) -> Client {
+        self.of.connect_run(caller, &self.run).client
     }
 }
 

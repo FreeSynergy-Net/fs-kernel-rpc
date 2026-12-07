@@ -58,6 +58,8 @@ fn no_right(what: &str) -> Coded<SettingCode> {
 pub(crate) struct Door {
     pub(crate) cx: Context,
     pub(crate) owner: Option<PersonRef>,
+    /// Held so that the connection of `cx` lives exactly as long as a capability of this seat.
+    pub(crate) _seat: fs_rpc::Seat,
 }
 
 impl Door {

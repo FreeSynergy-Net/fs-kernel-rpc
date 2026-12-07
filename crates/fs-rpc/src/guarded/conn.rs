@@ -7,7 +7,6 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 #![allow(clippy::unused_async_trait_impl)] // the generated server trait is async; some methods have nothing to await
 
-use std::cell::RefCell;
 use std::rc::Rc;
 
 use fs_interfaces::formsource_capnp::form_source::{
@@ -16,7 +15,7 @@ use fs_interfaces::formsource_capnp::form_source::{
     InvokeResults, PageParams, PageResults, RevertParams, RevertResults, Server, WatchParams,
     WatchResults,
 };
-use fs_interfaces::module::{ChangesQuery, Claimed, Context, ModuleCore, PageQuery, Refusal};
+use fs_interfaces::module::{ChangesQuery, Claimed, ModuleCore, PageQuery, Refusal};
 
 use super::WATCH_COMMAND;
 use super::blob::Bytes;
@@ -36,11 +35,11 @@ pub(super) struct Conn<M: ModuleCore> {
     pub(super) core: Rc<M>,
     pub(super) hub: Rc<WatchHub>,
     pub(super) clock: Clock,
-    /// `None`: the connection has no known person; everything is refused (fail closed).
-    pub(super) cx: RefCell<Option<Context>>,
-    /// The ports (the permits of profiles are read through them) and the seat of this connection: its run, if it belongs to one.
+    /// The seat of this connection, dropped with it. `None`: the connection has no known person; everything is refused
+    /// (fail closed).
+    pub(super) seat: Option<Seat>,
+    /// The ports (the permits of profiles and the conditions are asked through them).
     pub(super) ports: Rc<Ports>,
-    pub(super) seat: Seat,
 }
 
 /// An answer of a write: `failed` + `problem`; a refusal leaves `result` empty.
@@ -204,12 +203,11 @@ impl<M: ModuleCore> Server for Conn<M> {
             return Err(invalid_request("introduce: a text is too long"));
         }
         let claimed = Claimed::new(program, instance, device);
-        let mut slot = self.cx.borrow_mut();
         // Only `claimed` changes (history and undo); the person and the actor stay what the connection said.
-        let cx = slot
-            .take()
-            .ok_or_else(|| refusal_error(&Refusal::forbidden("no-person")))?;
-        *slot = Some(cx.with_claimed(claimed));
+        self.seat
+            .as_ref()
+            .ok_or_else(|| refusal_error(&Refusal::forbidden("no-person")))?
+            .introduce(claimed);
         Ok(())
     }
 
@@ -223,7 +221,7 @@ impl<M: ModuleCore> Server for Conn<M> {
         let sink = p.get_sink()?;
         let cx = self.context().map_err(|r| refusal_error(&r))?;
         // Step 2b for `watch`: one step for the subscription; the events pushed later are not counted.
-        self.seat_clears(&cx, WATCH_COMMAND, (self.clock)())
+        self.seat_clears(WATCH_COMMAND, (self.clock)())
             .await
             .map_err(|r| refusal_error(&r))?;
         // `unknown-form` and `unknown-scope` are RPC exceptions like at `page`, before anything is subscribed: first the fixed id of the

@@ -1,0 +1,171 @@
+//! A run, as the receiving end holds it: its profile, the runs above it, what it used.
+//!
+//! Pattern: Chain of Responsibility (the lineage of a run) - a run started by a run is limited by ITS profile AND by every
+//! profile above it (`own.meet(asked)`), and every step is charged to it AND to every run above it, so starting children never
+//! adds budget. The permits are read again at every step: a profile a person narrows narrows the running runs too.
+//! Deviation: the chain does not hand a request on; every link must say yes.
+
+#![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Instant;
+
+use fs_interfaces::module::{Actor, Refusal};
+use fs_interfaces::object::{
+    DEPTH, Frame, Permit, Permits, ProfileRef, SECONDS, STEPS, Trail, Used,
+};
+use fs_types::{PersonRef, Utc};
+
+use super::ports::Ports;
+use super::seat::Seat;
+
+/// The command key a run needs in its permit to start a run of its own.
+pub const START_COMMAND: &str = "run.start";
+
+static NEXT: AtomicU64 = AtomicU64::new(1);
+
+/// Pattern: Entity - one run. Made only by [`Ports::start_run`]; there is no way to change its profile or to reset what it used.
+/// One `Rc<Run>` shared by several connections (or several doors of one program) is ONE budget.
+pub struct Run {
+    id: String,
+    person: PersonRef,
+    profile: ProfileRef,
+    parent: Option<Rc<Run>>,
+    trail: Trail,
+    started: Instant,
+    used: RefCell<Used>,
+}
+
+impl Run {
+    fn new(
+        person: PersonRef,
+        profile: ProfileRef,
+        parent: Option<Rc<Run>>,
+        trail: Trail,
+    ) -> Rc<Self> {
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        Rc::new(Self {
+            id: format!("urn:fs:run:{}:{n}", std::process::id()),
+            person,
+            profile,
+            parent,
+            trail,
+            started: Instant::now(),
+            used: RefCell::new(Used::default()),
+        })
+    }
+
+    /// The name of this run, given by the receiving end: what the conditions are asked about (`about.run`).
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The profile this run was started with. What it may do is the overlap with every profile above it.
+    #[must_use]
+    pub fn profile(&self) -> &ProfileRef {
+        &self.profile
+    }
+
+    /// The person the run works for: whoever started the first run of the lineage.
+    #[must_use]
+    pub fn person(&self) -> &PersonRef {
+        &self.person
+    }
+
+    /// The workflows of this run and of the runs above it, held here and not taken from a command.
+    #[must_use]
+    pub fn trail(&self) -> &Trail {
+        &self.trail
+    }
+
+    /// This run and the runs above it, the first one first.
+    fn lineage(&self) -> Vec<&Run> {
+        let mut out = vec![self];
+        while let Some(parent) = out[out.len() - 1].parent.as_deref() {
+            out.push(parent);
+        }
+        out.reverse();
+        out
+    }
+
+    /// The effective permit of every run of the lineage, the first one first; the last one is this run's.
+    pub(super) async fn permits(&self, store: &dyn Permits) -> Result<Vec<Permit>, Refusal> {
+        let mut out: Vec<Permit> = Vec::new();
+        for run in self.lineage() {
+            let own = store.permit(&run.profile).await?;
+            let effective = out.last().map_or_else(|| own.clone(), |up| up.meet(&own));
+            out.push(effective);
+        }
+        Ok(out)
+    }
+
+    /// Charge ONE step to every run of the lineage and say what each one has used now; no `await` in here, so two commands
+    /// cannot both pass at limit - 1. A refused command keeps its step: probing costs budget.
+    /// Seconds are counted for a run whose effective budget names a limit for them.
+    ///
+    /// # Errors
+    /// A run ABOVE this one has no budget left.
+    pub(super) fn charge(&self, permits: &[Permit]) -> Result<Used, Refusal> {
+        let mut own = Used::default();
+        let mut above_spent = false;
+        let lineage = self.lineage();
+        for (run, permit) in lineage.iter().zip(permits) {
+            run.used.borrow_mut().count(STEPS, 1);
+            let mut used = run.used.borrow().clone();
+            if permit.budget().limit(SECONDS) > 0 {
+                used.count(SECONDS, run.started.elapsed().as_secs());
+            }
+            if std::ptr::eq(*run, self) {
+                own = used;
+            } else if !permit.budget().covers(&used) {
+                above_spent = true;
+            }
+        }
+        if above_spent {
+            return Err(Refusal::forbidden("budget-of-a-run-above"));
+        }
+        Ok(own)
+    }
+}
+
+impl Ports {
+    /// `run.start`: a run under `asked`, started by the seat `by`.
+    ///
+    /// * A person outside a run starts a first run. A profile that is unknown then clears nothing.
+    /// * A run starts a child only if ITS permit lists [`START_COMMAND`] (one step, conditions asked). The child gets
+    ///   `own.meet(asked)`, and the depth of the overlap is the limit handed to [`Trail::enter`].
+    /// * A bot without a run starts nothing (the empty permit).
+    ///
+    /// # Errors
+    /// `forbidden`: as above, or `asked` of a child is unknown; `loop` 508: same call, or too deep.
+    pub async fn start_run(
+        &self,
+        by: &Seat,
+        asked: ProfileRef,
+        frame: Frame,
+        at: Utc,
+    ) -> Result<Rc<Run>, Refusal> {
+        let cx = by.context();
+        let Some(parent) = by.run() else {
+            if cx.actor != Actor::Person {
+                return Err(Refusal::forbidden("no-profile"));
+            }
+            let trail = Trail::from_frames(vec![frame]);
+            return Ok(Run::new(cx.person, asked, None, trail));
+        };
+        self.clears(by, START_COMMAND, at).await?;
+        let own = parent.permits(self.permits.as_ref()).await?;
+        let child = self.permits.permit(&asked).await?;
+        let Some(own) = own.last() else {
+            return Err(Refusal::forbidden("no-profile"));
+        };
+        let depth = own.meet(&child).budget().limit(DEPTH);
+        let trail = parent
+            .trail
+            .enter(frame, usize::try_from(depth).unwrap_or(usize::MAX))?;
+        Ok(Run::new(cx.person, asked, Some(parent.clone()), trail))
+    }
+}
