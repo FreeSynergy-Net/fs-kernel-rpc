@@ -33,6 +33,17 @@ windows-sys = { version = "0.61", features = [
   "Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Pipes", "Win32_System_Threading",
 ] }
 
+[features]
+# TEST EQUIPMENT, not for a module or a program: opens `Guarded::filterable`, the switch that declares filter leaves for a form.
+# Until the filter is applied in the door itself (package OM-4e) a filtering module would be an oracle (the door strikes records
+# and hidden fields AFTER the module filtered), so without this feature every `where` is `unsupported` by construction.
+# Removed with OM-4e.
+test-filterable = []
+
+[[test]]
+name = "guarded_where_declared"
+required-features = ["test-filterable"]
+
 [dev-dependencies]
 tempfile = "3"
 # The fake module "only the owner may change" and the sample persons (`owner::fake`) for tests/guarded.rs.

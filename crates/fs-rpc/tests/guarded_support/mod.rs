@@ -14,6 +14,7 @@
 pub mod client;
 mod rules;
 pub mod scope;
+pub mod where_spec;
 
 pub use rules::Rules;
 

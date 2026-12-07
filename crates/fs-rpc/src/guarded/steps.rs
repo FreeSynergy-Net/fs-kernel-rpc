@@ -133,8 +133,9 @@ impl<M: ModuleCore> Conn<M> {
                 query.cursor = std::mem::take(&mut page.next);
                 continue;
             }
-            if struck {
-                // The module counted before the striking: a count would tell how many records are not there.
+            if struck || filtered {
+                // The module counted before the striking: a count would tell how many records are not there. Under a `where`
+                // the door NEVER answers a count: a module's count under a filter runs over records the asker may not see.
                 page.total = None;
                 page.estimate = None;
             }

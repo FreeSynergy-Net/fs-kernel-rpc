@@ -74,9 +74,11 @@ pub use feed::{
     change_channel, forward, write_change,
 };
 pub use finish::{FINISH_TIMEOUT, finish_underway, run_to_end};
+#[cfg(feature = "test-filterable")]
+pub use guarded::Filterable;
 pub use guarded::{
-    ABOUT_RUN, ABOUT_SENDER, ActorOfConnection, AllBots, Conditions, Filterable, FixedPerson,
-    Guarded, LocalPerson, NoPermits, OsUserIsPerson, PersonOfConnection, Ports, READ_COMMAND,
+    ABOUT_RUN, ABOUT_SENDER, ActorOfConnection, AllBots, Conditions, FixedPerson, Guarded,
+    LocalPerson, NoPermits, OsUserIsPerson, PersonOfConnection, Ports, READ_COMMAND,
     REVERT_COMMAND, Run, RunDoor, START_COMMAND, Seat, WATCH_COMMAND, WHERE_MAX_ARGS,
     WHERE_MAX_DEPTH, WHERE_MAX_NODES, WHERE_MAX_TEXT, WatchHub, id_usable,
 };
