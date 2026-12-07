@@ -688,6 +688,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-kernel-service-kit"
+version = "0.4.0"
+dependencies = [
+ "capnp",
+ "fs-interfaces",
+ "fs-objects",
+ "fs-rpc",
+ "fs-types",
+ "serde_json",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "fs-module"
 version = "0.5.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"

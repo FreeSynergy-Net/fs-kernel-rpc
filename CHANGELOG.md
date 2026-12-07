@@ -2,6 +2,11 @@
 
 Version = tag.
 
+## Unreleased
+
+Appending (scheme 0.N.x, appending = x; additive, no break): new crate `fs-kernel-service-kit`, the parts every module service shares: `args` (strict command arguments; the module passes its refused paths with their reason and its id limit), `refusal` (the `form-source-*` words, `Problem` <-> `Refusal`), `change` (`ChangeRef`, `Applied`, conflict) and `feed` (`Feeds` over the broadcast of a store; the module passes `Describe`). Taken from the copies in the board and planning module services with the same texts; one addition: a feed pump that panics is told as `FeedLoss::Closed` instead of stopping silently. No change in the other crates; the services do not use it yet. Written by a worker with the help of Claude (Anthropic).
+- Auf Deutsch: Anhängen (additiv, kein Bruch): neue Crate `fs-kernel-service-kit`, die Teile, die jeder module-Dienst braucht: `args`, `refusal`, `change`, `feed`. Aus den Kopien in den Diensten von board und planning mit denselben Texten; ein Zusatz: eine abgestürzte feed-Pumpe wird als `FeedLoss::Closed` gemeldet statt still zu enden. Die anderen Crates bleiben unverändert; die Dienste nutzen sie noch nicht. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
+
 ## 0.4.0
 
 Break (scheme 0.N.x, a break = N): `fs-settings-rpc` now builds against `fs-settings` 0.2 (before: 0.1); breaking for users of `fs-settings` 0.1, because `RpcSettingsStore` implements the trait `SettingsStore` of `fs-settings`, which now comes from the 0.2 line (two `fs-settings` versions in one graph do not unify). `fs-settings` 0.2.x also brings `fs-components-words` 0.2.x. No code change was needed in `fs-settings-rpc` (`cargo check -p fs-settings-rpc --all-targets --all-features` is green); `fs-rpc` and `fs-trusted-path` have no API change and only follow the workspace version, so all three crates are 0.4.0. Written by a worker with the help of Claude (Anthropic).
