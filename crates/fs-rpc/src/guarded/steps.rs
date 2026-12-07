@@ -104,6 +104,8 @@ impl<M: ModuleCore> Conn<M> {
 
     pub(super) async fn read_page(&self, query: PageQuery) -> Result<Page, Refusal> {
         let cx = self.context()?;
+        // Step 2b for a read: ONE step per call; what a pushed `watch` event or a later page costs is not counted here.
+        self.seat_clears(&cx, READ_COMMAND, (self.clock)()).await?;
         let mut query = query;
         let mut struck = false;
         for _ in 0..MAX_STRUCK_PAGES {
@@ -148,6 +150,7 @@ impl<M: ModuleCore> Conn<M> {
 
     pub(super) async fn changes(&self, query: ChangesQuery) -> Result<ChangePage, Refusal> {
         let cx = self.context()?;
+        self.seat_clears(&cx, READ_COMMAND, (self.clock)()).await?;
         let mut query = query;
         // First the fixed id of the scope (unknown = exception, BEFORE the module is asked for changes), then the filter on that id.
         let id = self

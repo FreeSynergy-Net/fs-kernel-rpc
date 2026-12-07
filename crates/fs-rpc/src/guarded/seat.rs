@@ -12,37 +12,23 @@
 use std::cell::RefCell;
 
 use fs_interfaces::module::{Actor, Context, ModuleCore, Refusal};
-use fs_interfaces::object::{Answer, Asked, Command, Permit, ProfileRef, STEPS, Stamped, Used};
+use fs_interfaces::object::{Answer, Asked, Command, Permit, STEPS, Stamped, Used};
 use fs_types::Utc;
 
 use super::conn::Conn;
 
-/// Pattern: Value Object (with its own counter) - the run a connection belongs to: its profile and what the run used so far.
-/// The counter is kept here, at the receiving end, and never sent by the run.
+/// Pattern: Value Object (a counter) - what the run of a connection used so far. The profile itself is NOT here: it sits in the
+/// `Context` of the connection (`Context::run`, set once by `connect_run`), so the module sees it too. The counter is kept here,
+/// at the receiving end, and never sent by the run.
+#[derive(Default)]
 pub(super) struct Seat {
-    profile: Option<ProfileRef>,
     used: RefCell<Used>,
 }
 
 impl Seat {
-    /// A connection that belongs to no run (a person working in their own program, or a bot without a profile).
-    pub(super) fn of_no_run() -> Self {
-        Self {
-            profile: None,
-            used: RefCell::default(),
-        }
-    }
-
-    /// A connection that belongs to the run of `profile`.
-    pub(super) fn of_run(profile: ProfileRef) -> Self {
-        Self {
-            profile: Some(profile),
-            used: RefCell::default(),
-        }
-    }
-
     /// COUNT one step and CHECK the permit in ONE call with no `await` between: two commands of one run cannot both pass at
     /// limit - 1 (the connection is served in one `LocalSet`, so nothing runs between the two lines).
+    /// A refused command still counts its step (the count comes first, as `Budget::covers` expects): probing costs budget.
     fn count_and_check<'p>(
         &self,
         permit: &'p Permit,
@@ -70,7 +56,7 @@ impl<M: ModuleCore> Conn<M> {
         command: &str,
         at: Utc,
     ) -> Result<(), Refusal> {
-        let Some(profile) = &self.seat.profile else {
+        let Some(profile) = &cx.run else {
             if cx.actor == Actor::Person {
                 return Ok(());
             }

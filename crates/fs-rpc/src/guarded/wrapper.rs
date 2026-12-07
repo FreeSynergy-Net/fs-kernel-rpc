@@ -103,25 +103,28 @@ impl<M: ModuleCore> Guarded<M> {
     /// contract ([`with_form_source`](crate::with_form_source)); `bootstrap` is this and nothing more.
     #[must_use]
     pub fn connect(&self, caller: &Caller) -> form_source::Client {
-        self.open(caller, Seat::of_no_run())
+        self.open(caller, None)
     }
 
-    /// Like [`connect`](Self::connect) for a connection that belongs to a RUN: `profile` is fixed here, once, by whoever makes the
+    /// Like [`connect`](Self::connect) for a connection that belongs to a RUN: `profile` is put INTO the context here, once (`Context::run`, so the module sees it too), by whoever makes the
     /// connection (the receiving end), and never read from a call, the trail or the values of the caller (step 2b: what the run may do
     /// is what the permit of this profile lists). The connection cannot change it.
     #[must_use]
     pub fn connect_run(&self, caller: &Caller, profile: ProfileRef) -> form_source::Client {
-        self.open(caller, Seat::of_run(profile))
+        self.open(caller, Some(profile))
     }
 
-    fn open(&self, caller: &Caller, seat: Seat) -> form_source::Client {
+    fn open(&self, caller: &Caller, run: Option<ProfileRef>) -> form_source::Client {
         new_client(Conn {
             core: self.core.clone(),
             hub: self.hub.clone(),
             clock: self.clock.clone(),
-            cx: RefCell::new(self.context_of(caller)),
+            cx: RefCell::new(self.context_of(caller).map(|cx| match run {
+                Some(profile) => cx.in_run(profile),
+                None => cx,
+            })),
             ports: self.ports.clone(),
-            seat,
+            seat: Seat::default(),
         })
     }
 

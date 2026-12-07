@@ -18,6 +18,7 @@ use fs_interfaces::formsource_capnp::form_source::{
 };
 use fs_interfaces::module::{ChangesQuery, Claimed, Context, ModuleCore, PageQuery, Refusal};
 
+use super::WATCH_COMMAND;
 use super::blob::Bytes;
 use super::seat::Seat;
 use super::wire::{
@@ -221,6 +222,10 @@ impl<M: ModuleCore> Server for Conn<M> {
         let (form, scope) = (p.get_form()?.to_string()?, p.get_scope()?.to_string()?);
         let sink = p.get_sink()?;
         let cx = self.context().map_err(|r| refusal_error(&r))?;
+        // Step 2b for `watch`: one step for the subscription; the events pushed later are not counted.
+        self.seat_clears(&cx, WATCH_COMMAND, (self.clock)())
+            .await
+            .map_err(|r| refusal_error(&r))?;
         // `unknown-form` and `unknown-scope` are RPC exceptions like at `page`, before anything is subscribed: first the fixed id of the
         // scope (a rename must not move the subscription), then the filter on that id.
         let id = self
