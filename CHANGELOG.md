@@ -2,7 +2,7 @@
 
 Version = tag.
 
-## Unreleased
+## 0.5.0
 
 Break (wire log): `fs_settings_rpc::wire_log::write_log_entry` now returns a `Result` (signature break against 0.4.0): an action word the contract does not know is an error (`store-broken{cause=wire, kind=log-action}`), never sent as `set`. Written with the help of Claude (Anthropic).
 - Auf Deutsch: Bruch (Wire-Log): `write_log_entry` gibt jetzt ein `Result` zurück (Signatur-Bruch gegen 0.4.0): ein Aktionswort, das der Vertrag nicht kennt, ist ein Fehler und wird nie als `set` gesendet. Mit KI-Hilfe geschrieben (Claude).
