@@ -114,15 +114,22 @@ impl<M: ModuleCore> Conn<M> {
 
     pub(super) async fn read_page(&self, query: PageQuery) -> Result<Page, Refusal> {
         let cx = self.context()?;
+        // The declaration, before anything is spent and before the module is asked: a `where` for a form that declared no
+        // filters is `unsupported`, a leaf kind outside the declared list is `bad-arguments`. A module that never reads
+        // `PageQuery::filter` is so never reached with one - it cannot answer the unfiltered page by not looking.
+        query.admit_filter(self.filters.of(&query.form))?;
         // Step 2b for a read: ONE step per call; what a pushed `watch` event or a later page costs is not counted here.
         self.seat_clears(READ_COMMAND, (self.clock)()).await?;
+        let filtered = query.filter.is_some();
         let mut query = query;
         let mut struck = false;
         for _ in 0..MAX_STRUCK_PAGES {
             let mut page = self.core.page(&cx, query.clone()).await?;
             struck |= self.screen(&cx, &mut page);
-            if page.records.is_empty() && !page.next.is_empty() {
-                // Empty after striking, but the set goes on: an empty page never carries a `next` (formsource.capnp), read on.
+            if !filtered && page.records.is_empty() && !page.next.is_empty() {
+                // Empty after striking, but the set goes on: without a `where` an empty page never carries a `next`
+                // (formsource.capnp), read on. Under a `where` ONLY an empty `next` is the end (level 3): a short or empty
+                // page with a cursor is the answer, and reading on would undo the module's maximum of examined records.
                 query.cursor = std::mem::take(&mut page.next);
                 continue;
             }
