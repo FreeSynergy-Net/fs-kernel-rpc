@@ -38,3 +38,8 @@ jobs:
         with:
           package: fs-settings-rpc
           version: "0.3.1"
+      - name: semver fs-kernel-service-kit
+        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@2a63db92f5f04c45a3e512978aa65ad78ad143f0
+        with:
+          package: fs-kernel-service-kit
+          version: "0.4.0"
