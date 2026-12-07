@@ -14,11 +14,11 @@ conformance = ["fs-settings/conformance"]
 
 [dependencies]
 fs-rpc = { path = "../fs-rpc", version = "0.4.0", registry = "freesynergy" }
-# Versions from the registry `freesynergy`, taken by a range `0.N` (fs-settings = crate of repo fs-components, published as 0.2.x).
-fs-settings = { version = "0.2", registry = "freesynergy" }
+# Versions from the registry `freesynergy`, taken by a range. Exception until fs-settings 0.3 is in the registry: pinned by git rev (repo fs-kernel-components); back to the registry before a version of this crate is published.
+fs-settings = { git = "https://github.com/FreeSynergy-Net/fs-kernel-components", rev = "d8757b50a888786c4c540b9b59615b6a3aa90fdd", version = "0.3" }
 fs-types = { version = "0.1", registry = "freesynergy" }
 # `settings_capnp` (contract settings 0.2) and `common_capnp` come from fs-interfaces; no schema copy in this crate.
-fs-interfaces = { version = "0.5", registry = "freesynergy" }
+fs-interfaces = { version = "0.5.4", registry = "freesynergy" }
 capnp = "0.27"
 capnp-rpc = "0.27"
 tokio = { version = "1", features = ["rt", "net", "sync", "macros", "time"] }
@@ -33,5 +33,5 @@ fs-conformance = { version = "0.1", registry = "freesynergy" }
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "net", "sync", "macros", "time", "rt-multi-thread"] }
 # The suite of the contract `module_v1` and the sample persons for tests/module_core.rs; the same registry range as fs-interfaces.
-fs-module = { version = "0.5", registry = "freesynergy" }
-fs-interfaces = { version = "0.5", registry = "freesynergy", features = ["fake"] }
+fs-module = { version = "0.5.4", registry = "freesynergy" }
+fs-interfaces = { version = "0.5.4", registry = "freesynergy", features = ["fake"] }

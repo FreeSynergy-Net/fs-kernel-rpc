@@ -645,9 +645,8 @@ checksum = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
 
 [[package]]
 name = "fs-components-words"
-version = "0.2.2"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "deebfc9e914ed284eb1ef7b6495868f158955aa081c4058e343ba444a7cd512d"
+version = "0.3.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-components?rev=d8757b50a888786c4c540b9b59615b6a3aa90fdd#d8757b50a888786c4c540b9b59615b6a3aa90fdd"
 
 [[package]]
 name = "fs-conformance"
@@ -661,11 +660,12 @@ dependencies = [
 
 [[package]]
 name = "fs-interfaces"
-version = "0.5.0"
+version = "0.5.4"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "c9a513851eeafc8c0fdbfcba2700d9f49a342d101e56977adf6a8f65b3d6d32a"
+checksum = "751bf1133ad3e673364ff2dc5e04a32c3e8395730c95c231520ec4a7e19d2dea"
 dependencies = [
  "capnp",
+ "fs-kernel-registry",
  "fs-types",
  "semver",
 ]
@@ -688,10 +688,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "fs-module"
-version = "0.5.0"
+name = "fs-kernel-registry"
+version = "0.5.4"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "46715f30147a2c132ea24e3d7b1c5ca1a4c93c53adcecb32e3e5f140f0a69294"
+checksum = "938718e308210aa71c94f1c630864c625b761629f07020b832d8b1d62f47a4c0"
+
+[[package]]
+name = "fs-module"
+version = "0.5.4"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "c34e8ffb51906bc7f7542ac1c4499c3d5f80b4b9b233c2a832305a238f98051b"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -758,13 +764,13 @@ dependencies = [
 
 [[package]]
 name = "fs-settings"
-version = "0.2.2"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "354fb0a1075746868f4ae1382a1737fdf7d55000b26a32ff6946615e8c1bff26"
+version = "0.3.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-components?rev=d8757b50a888786c4c540b9b59615b6a3aa90fdd#d8757b50a888786c4c540b9b59615b6a3aa90fdd"
 dependencies = [
  "async-trait",
  "fs-components-words",
  "fs-conformance",
+ "fs-interfaces",
  "fs-types",
  "serde",
  "toml",
