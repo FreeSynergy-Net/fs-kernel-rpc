@@ -59,13 +59,15 @@ pub fn read_id(r: fs_interfaces::common_capnp::uuid::Reader<'_>) -> Option<Objec
     (b != [0_u8; 16]).then_some(ObjectId(b))
 }
 
-fn action_to_wire(a: &str) -> w::LogAction {
-    match a {
+/// The log is an audit trail: a word the contract does not know is an error, never another action.
+fn action_to_wire(a: &str) -> Result<w::LogAction, Coded<SettingCode>> {
+    Ok(match a {
+        "set" => w::LogAction::Set,
         "clear" => w::LogAction::Clear,
         "lock" => w::LogAction::Lock,
         "unlock" => w::LogAction::Unlock,
-        _ => w::LogAction::Set,
-    }
+        _ => return Err(broken("log-action")),
+    })
 }
 
 fn action_of_wire(a: w::LogAction) -> &'static str {
@@ -78,12 +80,18 @@ fn action_of_wire(a: w::LogAction) -> &'static str {
 }
 
 /// Writes a log entry.
-pub fn write_log_entry(mut out: w::log_entry::Builder<'_>, e: &InstanceLogEntry) {
+///
+/// # Errors
+/// `store-broken{cause=wire, kind=log-action}`.
+pub fn write_log_entry(
+    mut out: w::log_entry::Builder<'_>,
+    e: &InstanceLogEntry,
+) -> Result<(), Coded<SettingCode>> {
     write_id(out.reborrow().init_id(), Some(e.id));
     out.reborrow().init_at().set_unix_millis(e.at.millis());
     out.set_by(e.by.as_str());
     out.set_os_user(e.os_user.as_deref().unwrap_or(""));
-    out.set_action(action_to_wire(e.action));
+    out.set_action(action_to_wire(e.action)?);
     out.set_key(e.key.as_str());
     out.set_reason(e.reason.as_deref().unwrap_or(""));
     if let Some(o) = &e.old {
@@ -94,6 +102,7 @@ pub fn write_log_entry(mut out: w::log_entry::Builder<'_>, e: &InstanceLogEntry)
         out.set_has_new(true);
         write_raw(out.reborrow().init_new(), n);
     }
+    Ok(())
 }
 
 /// Reads a log entry.

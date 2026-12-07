@@ -201,7 +201,7 @@ where
             .get()
             .init_entries(u32::try_from(entries.len()).unwrap_or(0));
         for (i, e) in (0..).zip(&entries) {
-            write_log_entry(list.reborrow().get(i), e);
+            write_log_entry(list.reborrow().get(i), e).map_err(|c| err(&c))?;
         }
         Ok(())
     }
