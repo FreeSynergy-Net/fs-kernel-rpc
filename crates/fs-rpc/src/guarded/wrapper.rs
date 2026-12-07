@@ -1,8 +1,8 @@
 //! Rights in the module: the wrapper that asks the rules of a module BEFORE every change (Stufe 4, part 2).
 //!
 //! Pattern: Template Method as a wrapper (Decorator around `M`) + Factory per connection ([`PerConnection`]) - the order
-//! check -> change -> report stands ONCE here; a module delivers only reading, changing, taking back and its rules
-//! ([`ModuleCore`], [`RightsRules`]) and cannot leave a step out, because only [`Guarded`] serves `FormSource` to the
+//! declared -> check -> stamp -> change -> report stands ONCE here; a module delivers only reading, changing, taking back,
+//! its declaration and its rules (`ModuleRead`, [`ModuleCore`], [`RightsRules`]) and cannot leave a step out, because only [`Guarded`] serves `FormSource` to the
 //! caller. Deviation: not a Template Method in the strict sense (no base class; in Rust the wrapper is generic).
 //!
 //! WHO MAKES A RUN SEAT (card S34): only the program that holds the [`Run`] - with [`Guarded::connect_run`] for a connection it
@@ -25,7 +25,6 @@ use fs_types::Utc;
 
 use super::conn::Conn;
 use super::{Filterable, Ports, Run, Seat, WatchHub};
-use crate::handled::{Handled, Parts};
 use crate::transport::{Caller, PerConnection};
 
 /// The command key the rules are asked for a `revert` (the wrapper does not know the command of the change; card).
@@ -175,29 +174,6 @@ impl<M: ModuleCore> Guarded<M> {
 
     fn open(&self, caller: &Caller, run: Option<Rc<Run>>) -> form_source::Client {
         self.connect_seat(self.ports.seat(caller, run).map(Rc::new))
-    }
-}
-
-impl<P: Parts> Guarded<Handled<P>> {
-    /// Pattern: Factory Method - the ONE way to a generic core ([`Handled`]): it exists only wrapped, and it shares the seat
-    /// ledger of `ports`, so it stamps a command only for a context that a seat of THESE ports made and that still lives.
-    ///
-    /// # Panics
-    /// As [`new`](Self::new): outside a `LocalSet`, if the module's `feed` calls `spawn_local`.
-    #[must_use]
-    pub fn handled(module: P, ports: Ports) -> Self {
-        Self::handled_with_clock(module, ports, Rc::new(system_clock))
-    }
-
-    /// Like [`handled`](Self::handled) with an own clock (tests; never a value from a caller). It is the ONE clock of both:
-    /// the rules are asked and the command is stamped from the same source.
-    ///
-    /// # Panics
-    /// As [`new`](Self::new).
-    #[must_use]
-    pub fn handled_with_clock(module: P, ports: Ports, clock: Clock) -> Self {
-        let core = Handled::seated(module, ports.seats.clone(), clock.clone());
-        Self::with_clock(core, ports, clock)
     }
 }
 

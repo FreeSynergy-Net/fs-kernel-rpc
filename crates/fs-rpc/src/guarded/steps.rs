@@ -1,15 +1,16 @@
 //! The steps of a call: context, rules, module. Every method of the `FormSource` server goes through these.
 //!
-//! Pattern: Template Method as a wrapper - check the rules, then call the module; the order is written here once.
+//! Pattern: Template Method as a wrapper - declaration, rules, stamp, then the module; the order is written here once.
 //! Deviation: none; a verdict is read only through `is_allowed()`.
 
 #![allow(clippy::field_reassign_with_default)] // the values are `#[non_exhaustive]`: built by Default plus assignment
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value (the trait of the module returns it as it is)
 
 use fs_interfaces::module::{
-    Applied, Ask, Blob, ChangePage, ChangesQuery, Context, HiddenField, Invocation, ModuleCore,
-    Page, PageQuery, Refusal, StepRef, Verdict,
+    Applied, Ask, Blob, ChangePage, ChangesQuery, CommandFacts, Context, HiddenField, Invocation,
+    ModuleCore, Page, PageQuery, Refusal, StepRef, Verdict,
 };
+use fs_interfaces::object::{Command, Stamped};
 
 use fs_types::Utc;
 
@@ -40,14 +41,15 @@ impl<M: ModuleCore> Conn<M> {
         self.ports.clears(seat, command, at).await
     }
 
-    /// Ask the rules. Only `is_allowed()` lets a call pass: a verdict this code does not know is a refusal.
+    /// Ask the profile of the seat, then the rules, both for the instant `at`. Only `is_allowed()` lets a call pass: a
+    /// verdict this code does not know is a refusal.
     pub(super) async fn permit(
         &self,
         cx: &Context,
         command: &str,
         record: Option<&str>,
+        at: Utc,
     ) -> Result<(), Refusal> {
-        let at = (self.clock)();
         // Step 2b, directly BEFORE the rules of the module: the profile of the seat can only narrow what the rules allow.
         self.seat_clears(command, at).await?;
         let verdict = self.core.rules().may(&Ask::new(cx, command, record, at));
@@ -70,14 +72,38 @@ impl<M: ModuleCore> Conn<M> {
             inv.step = None;
         }
         let cx = self.context()?;
-        self.permit(&cx, &inv.command, inv.record.as_deref())
+        // The declaration first, before profile and rules: unknown key (its text is cut inside `admit`, the one place),
+        // then a command for people only sent by a bot or a run.
+        let facts = self.core.declared().admit(&inv.command, &cx)?;
+        if facts.reads.is_some() {
+            // A read word never reaches `apply`; the read door that answers it is not built yet.
+            return Err(Refusal::of("unsupported", 501, "read-word"));
+        }
+        // ONE now per command: the rules are asked for it and the stamp carries it.
+        let at = (self.clock)();
+        self.permit(&cx, &inv.command, inv.record.as_deref(), at)
             .await?;
-        // Cloned before `apply` takes `inv`: a conflict names fields of THIS record, whatever `by` says.
+        // Cloned before the stamp takes `inv`: a conflict names fields of THIS record, whatever `by` says.
         let record = inv.record.clone();
+        let sent = self.stamp(facts, inv, cx.clone(), at);
         self.core
-            .apply(&cx, inv)
+            .apply(&sent)
             .await
             .map_err(|r| self.scrub(&cx, r, record.as_deref()))
+    }
+
+    /// The stamp of a command that was let through: kind and activity from the declaration, the arguments of the call,
+    /// the trail of the seat's run (empty without one - never anything a caller sent), the context of the connection.
+    fn stamp(&self, facts: &CommandFacts, inv: Invocation, cx: Context, at: Utc) -> Stamped {
+        let trail = self
+            .seat
+            .as_deref()
+            .and_then(Seat::run)
+            .map(|run| run.trail().clone())
+            .unwrap_or_default();
+        let mut command = Command::new(&facts.kind, &facts.activity, &inv.command).under(trail);
+        command.what = inv;
+        command.stamped_by_connection(cx, at)
     }
 
     /// Fill `may` and `hidden` from the rules. The module lists the commands it offers; the wrapper only strikes out what the
@@ -150,7 +176,8 @@ impl<M: ModuleCore> Conn<M> {
 
     pub(super) async fn read_blob(&self, record: &str, field: &str) -> Result<Blob, Refusal> {
         let cx = self.context()?;
-        self.permit(&cx, READ_COMMAND, Some(record)).await?;
+        self.permit(&cx, READ_COMMAND, Some(record), (self.clock)())
+            .await?;
         if self.core.rules().hidden(&cx, record, field).is_some() {
             return Err(Refusal::forbidden("hidden"));
         }
@@ -159,9 +186,10 @@ impl<M: ModuleCore> Conn<M> {
 
     pub(super) async fn revert(&self, change: &str, step: StepRef) -> Result<Applied, Refusal> {
         let cx = self.context()?;
-        self.permit(&cx, REVERT_COMMAND, Some(change)).await?;
+        let at = (self.clock)();
+        self.permit(&cx, REVERT_COMMAND, Some(change), at).await?;
         self.core
-            .revert(&cx, change, step)
+            .revert(&cx, change, step, at)
             .await
             .map_err(|r| self.scrub(&cx, r, None))
     }

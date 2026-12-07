@@ -13,17 +13,19 @@
 #![allow(clippy::unused_async_trait_impl, clippy::unnecessary_literal_bound)] // the trait is async and says `&str`
 #![allow(clippy::result_large_err)] // `Refusal` is the one error type of the contract `ModuleCore`
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use fs_interfaces::forms::parse_key;
 use fs_interfaces::module::{
-    Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, Context, Invocation, ModuleCore, Page,
-    PageQuery, Refusal, RightsRules, StepRef,
+    Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, Context, Declaration, Invocation,
+    ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
 };
+use fs_interfaces::object::Stamped;
+use fs_module::{CommandKind, declaration, read_commands};
 use fs_settings::{
     Actor, Catalog, NoSystem, ProgramName, SettingKey, Settings, SettingsStore, Surface, Target,
 };
-use fs_types::PersonRef;
+use fs_types::{PersonRef, Utc};
 
 use crate::caller::scoped;
 use crate::identity::os_user_of_module;
@@ -37,6 +39,14 @@ pub const LEVEL: u32 = 1;
 pub const SET: &str = "value.set";
 /// See [`SET`].
 pub const RESET: &str = "value.reset";
+/// The declaration of the two commands as DATA of this crate (`data/commands.json`, written by hand until the emitter makes it).
+const COMMANDS: &str = include_str!("../data/commands.json");
+/// Made once. The file is part of this crate and tested, so a broken one never leaves the build: a module without a
+/// declaration must not start.
+static DECLARED: LazyLock<Declaration> = LazyLock::new(|| {
+    let commands = read_commands(COMMANDS, |_| CommandKind::Record).expect("data/commands.json");
+    declaration(&commands).expect("data/commands.json declares completely")
+});
 const DEFAULT_PAGE: usize = 100;
 const MAX_PAGE: usize = 1000;
 
@@ -200,7 +210,11 @@ impl<S: SettingsStore + 'static> SettingsCore<S> {
     }
 }
 
-impl<S: SettingsStore + 'static> ModuleCore for SettingsCore<S> {
+impl<S: SettingsStore + 'static> ModuleRead for SettingsCore<S> {
+    fn declared(&self) -> &Declaration {
+        &DECLARED
+    }
+
     fn level(&self) -> u32 {
         LEVEL
     }
@@ -229,13 +243,24 @@ impl<S: SettingsStore + 'static> ModuleCore for SettingsCore<S> {
         Err(refuse("unsupported", 501, "settings have no binary field"))
     }
 
-    async fn apply(&self, cx: &Context, command: Invocation) -> Result<Applied, Refusal> {
-        let (set, reset) = (command.command == SET, command.command == RESET);
+    async fn changes(&self, _cx: &Context, _query: ChangesQuery) -> Result<ChangePage, Refusal> {
+        Ok(ChangePage::default())
+    }
+
+    fn feed(&self, _sink: ChangeFeed) {
+        // Level 1: no change feed (a program that writes through the store is told by the stamp, not here).
+    }
+}
+
+impl<S: SettingsStore + 'static> ModuleCore for SettingsCore<S> {
+    async fn apply(&self, stamped: &Stamped) -> Result<Applied, Refusal> {
+        let (cx, asked) = (stamped.who(), &stamped.command().what);
+        let (set, reset) = (asked.command == SET, asked.command == RESET);
         if !set && !reset {
             return Err(refuse("unknown-command", 404, "no such command"));
         }
-        let key = Self::key_of(&command)?;
-        let text = self.text_arg(&command, set)?.map(str::to_owned);
+        let key = Self::key_of(asked)?;
+        let text = self.text_arg(asked, set)?.map(str::to_owned);
         if cx.person.id != self.owner.id {
             return Err(refuse("forbidden", 403, "no-right"));
         }
@@ -251,6 +276,7 @@ impl<S: SettingsStore + 'static> ModuleCore for SettingsCore<S> {
         _cx: &Context,
         _change: &str,
         _step: StepRef,
+        _at: Utc,
     ) -> Result<Applied, Refusal> {
         Err(refuse(
             "unsupported",
@@ -258,12 +284,23 @@ impl<S: SettingsStore + 'static> ModuleCore for SettingsCore<S> {
             "level 1: no log to take a change back from",
         ))
     }
+}
 
-    async fn changes(&self, _cx: &Context, _query: ChangesQuery) -> Result<ChangePage, Refusal> {
-        Ok(ChangePage::default())
-    }
+#[cfg(test)]
+mod tests {
+    use fs_interfaces::module::CommandFacts;
 
-    fn feed(&self, _sink: ChangeFeed) {
-        // Level 1: no change feed (a program that writes through the store is told by the stamp, not here).
+    use super::{DECLARED, RESET, SET};
+
+    /// The data file declares exactly the two commands of `apply`: kind `Setting`, `Update`, for bots too, no read word.
+    #[test]
+    fn the_data_declares_set_and_reset() {
+        assert_eq!(DECLARED.keys().collect::<Vec<_>>(), [RESET, SET]);
+        for key in [SET, RESET] {
+            assert_eq!(
+                DECLARED.get(key),
+                Some(&CommandFacts::new(key, "Setting", "Update"))
+            );
+        }
     }
 }

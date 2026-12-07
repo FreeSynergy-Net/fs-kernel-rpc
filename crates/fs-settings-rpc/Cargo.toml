@@ -19,6 +19,8 @@ fs-settings = { git = "https://github.com/FreeSynergy-Net/fs-kernel-components",
 fs-types = { version = "0.1", registry = "freesynergy" }
 # `settings_capnp` (contract settings 0.2) and `common_capnp` come from fs-interfaces; no schema copy in this crate.
 fs-interfaces = { version = "0.5.4", registry = "freesynergy" }
+# `read_commands` + `declaration`: the module makes its declaration from its data file (`data/commands.json`).
+fs-module = { version = "0.5.4", registry = "freesynergy" }
 capnp = "0.27"
 capnp-rpc = "0.27"
 tokio = { version = "1", features = ["rt", "net", "sync", "macros", "time"] }
@@ -32,6 +34,5 @@ rustix = { version = "1", features = ["process"] }
 fs-conformance = { version = "0.1", registry = "freesynergy" }
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "net", "sync", "macros", "time", "rt-multi-thread"] }
-# The suite of the contract `module_v1` and the sample persons for tests/module_core.rs; the same registry range as fs-interfaces.
-fs-module = { version = "0.5.4", registry = "freesynergy" }
+# The sample persons for tests/module_core.rs (the suite of `module_v1` is the dependency fs-module above).
 fs-interfaces = { version = "0.5.4", registry = "freesynergy", features = ["fake"] }

@@ -21,14 +21,16 @@ use capnp::capability::FromClientHook;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::fake::{CREATE as OWNED_CREATE, OwnerOnlyModule, SET as OWNED_SET};
 use fs_interfaces::module::{
-    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, Context, FeedBreak, Follow,
-    HiddenReason, Invocation, ModuleCore, Page, PageQuery, Refusal, RightsRules, StepRef, Verdict,
+    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, Context, Declaration,
+    FeedBreak, Follow, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules,
+    StepRef, Verdict,
 };
+use fs_interfaces::object::Stamped;
 use fs_interfaces::owner::fake::person;
 use fs_module::conformance::{Report, run_conformance};
 use fs_module::{FakeCore, FakeFixture, Mode};
 use fs_rpc::{Caller, Guarded, PerConnection, Ports};
-use fs_types::PersonRef;
+use fs_types::{PersonRef, Utc};
 use guarded_support::client::{invoke, run};
 
 const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
@@ -75,7 +77,10 @@ struct Lax<M: ModuleCore> {
     rules: AllowAll,
 }
 
-impl<M: ModuleCore> ModuleCore for Lax<M> {
+impl<M: ModuleCore> ModuleRead for Lax<M> {
+    fn declared(&self) -> &Declaration {
+        self.inner.declared()
+    }
     fn level(&self) -> u32 {
         self.inner.level()
     }
@@ -90,12 +95,6 @@ impl<M: ModuleCore> ModuleCore for Lax<M> {
     }
     async fn blob(&self, cx: &Context, record: &str, field: &str) -> Result<Blob, Refusal> {
         self.inner.blob(cx, record, field).await
-    }
-    async fn apply(&self, cx: &Context, command: Invocation) -> Result<Applied, Refusal> {
-        self.inner.apply(cx, command).await
-    }
-    async fn revert(&self, cx: &Context, change: &str, step: StepRef) -> Result<Applied, Refusal> {
-        self.inner.revert(cx, change, step).await
     }
     async fn changes(&self, cx: &Context, query: ChangesQuery) -> Result<ChangePage, Refusal> {
         self.inner.changes(cx, query).await
@@ -116,6 +115,21 @@ impl<M: ModuleCore> ModuleCore for Lax<M> {
     }
     fn follows(&self, cx: &Context, form: &str, scope: &str) -> Result<Follow, Refusal> {
         self.inner.follows(cx, form, scope)
+    }
+}
+
+impl<M: ModuleCore> ModuleCore for Lax<M> {
+    async fn apply(&self, sent: &Stamped) -> Result<Applied, Refusal> {
+        self.inner.apply(sent).await
+    }
+    async fn revert(
+        &self,
+        cx: &Context,
+        change: &str,
+        step: StepRef,
+        at: Utc,
+    ) -> Result<Applied, Refusal> {
+        self.inner.revert(cx, change, step, at).await
     }
 }
 

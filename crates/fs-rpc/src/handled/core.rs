@@ -2,37 +2,37 @@
 //!
 //! Pattern: Front Controller over a Registry of Command handlers; Adapter from [`Parts`] to `ModuleCore`.
 
-use std::rc::Rc;
+#![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
+
+use fs_interfaces::module::{
+    Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, Context, Declaration, FeedBreak, Follow,
+    ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
+};
+use fs_interfaces::object::{ConditionMaker, Registry, Stamped};
+use fs_types::Utc;
 
 use super::Parts;
-use crate::guarded::{Clock, Seats};
-use fs_interfaces::module::{
-    Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, Context, FeedBreak, Follow, Invocation,
-    ModuleCore, Page, PageQuery, Refusal, RightsRules, StepRef,
-};
-use fs_interfaces::object::Command;
 
 /// Pattern: Front Controller - the ONE module core for every module that brings its commands as handler objects
-/// ([`Parts`]). It cannot be made outside this crate: [`Guarded::handled`](crate::Guarded::handled) is its one constructor,
-/// so it is never served, and never reachable, without the wrapper.
+/// ([`Parts`]). It stamps nothing and has no clock: it gets the [`Stamped`] the wrapper made and looks the handler up.
 pub struct Handled<P: Parts> {
     parts: P,
-    seats: Rc<Seats>,
-    clock: Clock,
 }
 
 impl<P: Parts> Handled<P> {
-    /// The core over the parts of one module, with the seat ledger and the clock of its wrapper.
-    pub(crate) fn seated(parts: P, seats: Rc<Seats>, clock: Clock) -> Self {
-        Self {
-            parts,
-            seats,
-            clock,
-        }
+    /// The core over the parts of one module. "Declared = handled" is asked HERE, once, because here both sets are
+    /// visible ([`Declaration::handled_by`]).
+    ///
+    /// # Errors
+    /// `bad-arguments`: a declared command without a handler, or a handler without a declaration (or for a read word,
+    /// which the wrapper answers itself). The module does not start.
+    pub fn new(parts: P) -> Result<Self, Refusal> {
+        parts.declared().handled_by(parts.handlers().keys())?;
+        Ok(Self { parts })
     }
 }
 
-impl<P: Parts> ModuleCore for Handled<P> {
+impl<P: Parts> ModuleRead for Handled<P> {
     fn level(&self) -> u32 {
         self.parts.level()
     }
@@ -45,45 +45,20 @@ impl<P: Parts> ModuleCore for Handled<P> {
         self.parts.rules()
     }
 
+    fn declared(&self) -> &Declaration {
+        self.parts.declared()
+    }
+
+    fn filters(&self, form: &str) -> Option<&Registry<dyn ConditionMaker>> {
+        self.parts.filters(form)
+    }
+
     async fn page(&self, cx: &Context, query: PageQuery) -> Result<Page, Refusal> {
         self.parts.page(cx, query).await
     }
 
     async fn blob(&self, cx: &Context, record: &str, field: &str) -> Result<Blob, Refusal> {
         self.parts.blob(cx, record, field).await
-    }
-
-    /// Seat, lookup by key, stamp, one unit of work, the handler.
-    ///
-    /// The seat first: `cx` must be the context of a connection the ports of this core's wrapper seated, and that
-    /// connection must still live - else `forbidden` (`no-seat`) and nothing is stamped. A context built by hand (the
-    /// constructors of `Context` and `Connection` are public) therefore gets no stamp, also not through
-    /// `Guarded::core()`. A key without a handler or without a declaration is `unknown-command` 404; the answer does not
-    /// say which of the two is missing.
-    ///
-    /// The time of the stamp is read from the clock of the wrapper - the same source the rules were asked with, read a
-    /// second time, so it is the same moment or later, never earlier. A rule that depends on the time was asked for the
-    /// earlier value; ONE value per command comes when the contract hands it down together with the trail (OM-4c).
-    /// Until then the trail of the stamp is empty, and no handler decides anything on it.
-    async fn apply(&self, cx: &Context, command: Invocation) -> Result<Applied, Refusal> {
-        if !self.seats.made(cx.link()) {
-            return Err(Refusal::forbidden("no-seat"));
-        }
-        let handler = self.parts.handlers().get(&command.command);
-        let facts = self.parts.facts(&command.command);
-        let (Some(handler), Some(facts)) = (handler, facts) else {
-            return Err(Refusal::of("unknown-command", 404, &command.command));
-        };
-        let mut asked = Command::new(&facts.kind, &facts.activity, &command.command);
-        asked.what = command;
-        // `cx` comes from a living seat (checked above); it carries the run, if the seat is one. The rules were asked.
-        let sent = asked.stamped_by_connection(cx.clone(), (self.clock)());
-        let unit = self.parts.unit(cx);
-        handler.run(&unit, &sent).await
-    }
-
-    async fn revert(&self, cx: &Context, change: &str, step: StepRef) -> Result<Applied, Refusal> {
-        self.parts.revert(cx, change, step).await
     }
 
     async fn changes(&self, cx: &Context, query: ChangesQuery) -> Result<ChangePage, Refusal> {
@@ -109,5 +84,28 @@ impl<P: Parts> ModuleCore for Handled<P> {
 
     fn follows(&self, cx: &Context, form: &str, scope: &str) -> Result<Follow, Refusal> {
         self.parts.follows(cx, form, scope)
+    }
+}
+
+impl<P: Parts> ModuleCore for Handled<P> {
+    /// Handler by the key of the stamp, one unit of work for its sender, the handler. The wrapper asked declaration,
+    /// human-only, profile and rules before. A key without a handler cannot come through the wrapper ([`Handled::new`]);
+    /// if it comes anyway it is `unknown-command` 404, no unit is made, and the key text is not repeated.
+    async fn apply(&self, sent: &Stamped) -> Result<Applied, Refusal> {
+        let Some(handler) = self.parts.handlers().get(&sent.command().what.command) else {
+            return Err(Refusal::of("unknown-command", 404, "no handler"));
+        };
+        let unit = self.parts.unit(sent.who());
+        handler.run(&unit, sent).await
+    }
+
+    async fn revert(
+        &self,
+        cx: &Context,
+        change: &str,
+        step: StepRef,
+        at: Utc,
+    ) -> Result<Applied, Refusal> {
+        self.parts.revert(cx, change, step, at).await
     }
 }

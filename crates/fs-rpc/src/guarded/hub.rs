@@ -3,7 +3,7 @@
 //! Pattern: Observer (the hub is the subject; the module's feed sink calls `publish`). The sink runs SYNCHRONOUSLY inside the
 //! change: `publish` holds no borrow while it asks the rules, never blocks (`try_send`) and calls back into the module only for `follow.admits` and `rules.may`.
 //! A subscriber that falls too far behind gets what is queued and then `ended` (it reads anew); a feed that lost changes or ended
-//! (`end_all`, from `ModuleCore::on_feed_break`) ends every subscriber the same way; nothing is missed silently.
+//! (`end_all`, from `ModuleRead::on_feed_break`) ends every subscriber the same way; nothing is missed silently.
 //!
 //! The callbacks into the module are SYNCHRONOUS: `follow.admits` and `rules.may` run inside `publish`, in the change of the module. The
 //! module must not hold a `borrow_mut` of its own state while it reports a change (the contract of `ChangeFeed` and `Follow::by`).
@@ -80,7 +80,7 @@ impl WatchHub {
         }
     }
 
-    /// The feed of the module lost changes or ended (what `ModuleCore::on_feed_break` reports): every queue is closed, what is in it is
+    /// The feed of the module lost changes or ended (what `ModuleRead::on_feed_break` reports): every queue is closed, what is in it is
     /// still delivered, then every subscriber hears `ended` 410 with the reason (it reads anew, `changes`, and subscribes again). After
     /// `FeedLoss::Closed` no change will come any more: a new `watch` is refused (503). After `Lagged` a new `watch` hears again.
     /// Synchronous, no borrow held while the queues close.

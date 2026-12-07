@@ -21,14 +21,33 @@ pub use rules::Rules;
 use std::{cell::RefCell, collections::HashMap};
 
 use fs_interfaces::module::{
-    Applied, Blob, ChangeFeed, ChangeKind, ChangePage, ChangeRef, ChangesQuery, Conflict, Context,
-    FeedBreak, FieldClash, Follow, Invocation, ModuleCore, Origin, Page, PageQuery, RecordView,
-    Refusal, RightsRules, StepRef, Value,
+    Applied, Blob, ChangeFeed, ChangeKind, ChangePage, ChangeRef, ChangesQuery, CommandFacts,
+    Conflict, Context, Declaration, FeedBreak, FieldClash, Follow, Invocation, ModuleCore,
+    ModuleRead, Origin, Page, PageQuery, RecordView, Refusal, RightsRules, StepRef, Value,
 };
+use fs_interfaces::object::Stamped;
 use fs_types::{BasicValue, Utc};
 
 pub const CREATE: &str = "note.create";
 pub const SET: &str = "note.set";
+/// Declared, and listed by no permit of any test.
+pub const UNLISTED: &str = "note.unlisted";
+/// Declared for people only.
+pub const SEAL: &str = "note.seal";
+/// Declared as the read word `list`.
+pub const LIST: &str = "note.list";
+
+fn declaration() -> Declaration {
+    let fact = |key, activity| CommandFacts::new(key, "Note", activity);
+    Declaration::of(vec![
+        fact(CREATE, "Create"),
+        fact(SET, "Update"),
+        fact(UNLISTED, "Update"),
+        fact(SEAL, "Update").for_people_only(),
+        fact(LIST, "Read").reading("list"),
+    ])
+    .expect("the declaration of the notes")
+}
 
 struct Note {
     text: String,
@@ -43,6 +62,9 @@ pub struct Notes {
     sinks: RefCell<Vec<ChangeFeed>>,
     /// How often `apply` ran, and the contexts it saw.
     pub applied: RefCell<Vec<Context>>,
+    /// The stamps `apply` was handed, whole.
+    pub sent: RefCell<Vec<Stamped>>,
+    declared: Declaration,
     /// The `changes` queries the module received (what the wrapper passed on).
     pub queries: RefCell<Vec<ChangesQuery>>,
     /// `revert` answers with a conflict on the secret of the first note (a spy for `scrub`).
@@ -62,6 +84,8 @@ impl Notes {
             log: RefCell::default(),
             sinks: RefCell::default(),
             applied: RefCell::default(),
+            sent: RefCell::default(),
+            declared: declaration(),
             queries: RefCell::default(),
             revert_conflict: std::cell::Cell::default(),
             conflict_by: RefCell::default(),
@@ -110,7 +134,10 @@ fn value<'a>(inv: &'a Invocation, path: &str) -> Option<&'a str> {
         .map(|v| v.text.as_str())
 }
 
-impl ModuleCore for Notes {
+impl ModuleRead for Notes {
+    fn declared(&self) -> &Declaration {
+        &self.declared
+    }
     fn level(&self) -> u32 {
         2
     }
@@ -147,102 +174,6 @@ impl ModuleCore for Notes {
         b.media_type = "text/plain".into();
         b.bytes = b"scribble".to_vec();
         Ok(b)
-    }
-
-    async fn apply(&self, cx: &Context, cmd: Invocation) -> Result<Applied, Refusal> {
-        self.applied.borrow_mut().push(cx.clone());
-        let (id, rev, kind) = if cmd.command == CREATE {
-            let id = format!("note-{}", self.notes.borrow().len() + 1);
-            self.rules
-                .owners
-                .lock()
-                .unwrap()
-                .insert(id.clone(), cx.person.clone());
-            self.notes.borrow_mut().insert(
-                id.clone(),
-                Note {
-                    text: value(&cmd, "text").unwrap_or_default().into(),
-                    secret: value(&cmd, "secret").unwrap_or_default().into(),
-                    rev: 1,
-                },
-            );
-            (id, 1, ChangeKind::Create)
-        } else {
-            let id = cmd.record.clone().unwrap_or_default();
-            let mut notes = self.notes.borrow_mut();
-            let Some(note) = notes.get_mut(&id) else {
-                let mut r = Refusal::default();
-                r.kind = "unknown-record".into();
-                r.status = 404;
-                return Err(r);
-            };
-            if let Some(expect) = &cmd.expect {
-                if *expect != note.rev.to_string() {
-                    let by_object = self
-                        .conflict_by
-                        .borrow()
-                        .clone()
-                        .unwrap_or_else(|| id.clone());
-                    let by = ChangeRef::new(
-                        "00000000-0000-7000-8000-0000000000ff",
-                        &by_object,
-                        &note.rev.to_string(),
-                        expect,
-                        Origin::new("urn:uuid:other", "other", "", ""),
-                        ChangeKind::Update,
-                        Utc::from_millis(1),
-                    );
-                    let clash = if let Some(mine) = value(&cmd, "secret") {
-                        FieldClash::new("secret", &note.secret, mine)
-                            .on(&self.spy.record_named(&id))
-                    } else {
-                        FieldClash::new("text", &note.text, value(&cmd, "text").unwrap_or_default())
-                            .on(&self.spy.record_named(&id))
-                    };
-                    return Err(Refusal::conflict(
-                        "changed-since",
-                        Conflict::new(by, vec![clash]),
-                    ));
-                }
-            }
-            note.text = value(&cmd, "text").unwrap_or_default().into();
-            note.rev += 1;
-            (id, note.rev, ChangeKind::Update)
-        };
-        let change = self.change(cx, &id, rev, kind);
-        self.log.borrow_mut().push(change.clone());
-        self.announce(&change);
-        let mut applied = Applied::default();
-        applied.record = id;
-        applied.change = Some(change);
-        Ok(applied)
-    }
-
-    async fn revert(&self, cx: &Context, change: &str, _: StepRef) -> Result<Applied, Refusal> {
-        if self.revert_conflict.get() {
-            let by = ChangeRef::new(
-                change,
-                "note-1",
-                "2",
-                "1",
-                Origin::new("urn:uuid:other", "other", "", ""),
-                ChangeKind::Update,
-                Utc::from_millis(1),
-            );
-            let secret = self.notes.borrow()["note-1"].secret.clone();
-            return Err(Refusal::conflict(
-                "changed-since",
-                Conflict::new(
-                    by,
-                    vec![
-                        FieldClash::new("secret", &secret, "").on(&self.spy.record_named("note-1")),
-                    ],
-                ),
-            ));
-        }
-        let mut applied = Applied::default();
-        applied.text = format!("reverted {change} for {}", cx.claimed.program);
-        Ok(applied)
     }
 
     async fn changes(&self, cx: &Context, q: ChangesQuery) -> Result<ChangePage, Refusal> {
@@ -297,5 +228,111 @@ impl ModuleCore for Notes {
         }
         let scope = scope.to_owned();
         Ok(Follow::by(move |c| c.object == scope))
+    }
+}
+
+impl ModuleCore for Notes {
+    async fn apply(&self, sent: &Stamped) -> Result<Applied, Refusal> {
+        let (cx, cmd) = (sent.who(), &sent.command().what);
+        self.applied.borrow_mut().push(cx.clone());
+        self.sent.borrow_mut().push(sent.clone());
+        let (id, rev, kind) = if cmd.command == CREATE {
+            let id = format!("note-{}", self.notes.borrow().len() + 1);
+            self.rules
+                .owners
+                .lock()
+                .unwrap()
+                .insert(id.clone(), cx.person.clone());
+            self.notes.borrow_mut().insert(
+                id.clone(),
+                Note {
+                    text: value(cmd, "text").unwrap_or_default().into(),
+                    secret: value(cmd, "secret").unwrap_or_default().into(),
+                    rev: 1,
+                },
+            );
+            (id, 1, ChangeKind::Create)
+        } else {
+            let id = cmd.record.clone().unwrap_or_default();
+            let mut notes = self.notes.borrow_mut();
+            let Some(note) = notes.get_mut(&id) else {
+                let mut r = Refusal::default();
+                r.kind = "unknown-record".into();
+                r.status = 404;
+                return Err(r);
+            };
+            if let Some(expect) = &cmd.expect {
+                if *expect != note.rev.to_string() {
+                    let by_object = self
+                        .conflict_by
+                        .borrow()
+                        .clone()
+                        .unwrap_or_else(|| id.clone());
+                    let by = ChangeRef::new(
+                        "00000000-0000-7000-8000-0000000000ff",
+                        &by_object,
+                        &note.rev.to_string(),
+                        expect,
+                        Origin::new("urn:uuid:other", "other", "", ""),
+                        ChangeKind::Update,
+                        Utc::from_millis(1),
+                    );
+                    let clash = if let Some(mine) = value(cmd, "secret") {
+                        FieldClash::new("secret", &note.secret, mine)
+                            .on(&self.spy.record_named(&id))
+                    } else {
+                        FieldClash::new("text", &note.text, value(cmd, "text").unwrap_or_default())
+                            .on(&self.spy.record_named(&id))
+                    };
+                    return Err(Refusal::conflict(
+                        "changed-since",
+                        Conflict::new(by, vec![clash]),
+                    ));
+                }
+            }
+            note.text = value(cmd, "text").unwrap_or_default().into();
+            note.rev += 1;
+            (id, note.rev, ChangeKind::Update)
+        };
+        let change = self.change(cx, &id, rev, kind);
+        self.log.borrow_mut().push(change.clone());
+        self.announce(&change);
+        let mut applied = Applied::default();
+        applied.record = id;
+        applied.change = Some(change);
+        Ok(applied)
+    }
+
+    async fn revert(
+        &self,
+        cx: &Context,
+        change: &str,
+        _: StepRef,
+        _: Utc,
+    ) -> Result<Applied, Refusal> {
+        if self.revert_conflict.get() {
+            let by = ChangeRef::new(
+                change,
+                "note-1",
+                "2",
+                "1",
+                Origin::new("urn:uuid:other", "other", "", ""),
+                ChangeKind::Update,
+                Utc::from_millis(1),
+            );
+            let secret = self.notes.borrow()["note-1"].secret.clone();
+            return Err(Refusal::conflict(
+                "changed-since",
+                Conflict::new(
+                    by,
+                    vec![
+                        FieldClash::new("secret", &secret, "").on(&self.spy.record_named("note-1")),
+                    ],
+                ),
+            ));
+        }
+        let mut applied = Applied::default();
+        applied.text = format!("reverted {change} for {}", cx.claimed.program);
+        Ok(applied)
     }
 }

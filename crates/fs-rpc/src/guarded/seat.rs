@@ -72,8 +72,6 @@ impl Ports {
             None => self.actor.actor(caller),
         };
         let connection = Connection::new();
-        // The ledger of THIS process: the generic core stamps only a context whose connection stands in it.
-        self.seats.note(connection.link());
         let mut cx = Context::from_connection(who, actor, person).over(&connection);
         if let Some(run) = &run {
             cx = cx.in_run(run.profile().clone());

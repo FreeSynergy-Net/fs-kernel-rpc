@@ -68,7 +68,7 @@ impl Drop for Lost {
     }
 }
 
-/// The feeds of one module: what `ModuleCore::feed` and `ModuleCore::on_feed_break` need. Dropping it ends the pumps.
+/// The feeds of one module: what `ModuleRead::feed` and `ModuleRead::on_feed_break` need. Dropping it ends the pumps.
 #[derive(Default)]
 pub struct Feeds {
     broke: RefCell<Option<Rc<FeedBreak>>>,
