@@ -37,7 +37,7 @@ pub(super) struct Conn<M: ModuleCore> {
     pub(super) clock: Clock,
     /// The seat of this connection, dropped with it. `None`: the connection has no known person; everything is refused
     /// (fail closed).
-    pub(super) seat: Option<Seat>,
+    pub(super) seat: Option<Rc<Seat>>,
     /// The ports (the permits of profiles and the conditions are asked through them).
     pub(super) ports: Rc<Ports>,
 }

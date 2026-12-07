@@ -179,6 +179,23 @@ fn the_connection_of_the_form_door_ends_with_it() {
     });
 }
 
+/// A module's own contract and the form door share ONE seat: the form door sees the same connection.
+#[test]
+fn a_seat_given_to_the_form_door_is_the_same_connection() {
+    run(async {
+        let (g, _) = guarded(&[]);
+        let shared = g
+            .ports()
+            .seat(&Caller::new("alice", None), None)
+            .map(Rc::new)
+            .expect("a seat");
+        let form = g.connect_seat(Some(shared.clone()));
+        assert!(!invoke(&form, CREATE, "", &[("text", "x")]).await.failed);
+        let seen = g.core().applied.borrow()[0].link().clone();
+        assert!(seen.same(shared.context().link()));
+    });
+}
+
 /// S34: every connection of the door of a run is a seat of that run.
 #[test]
 fn every_connection_of_a_run_door_is_a_run_seat() {

@@ -24,7 +24,7 @@ use fs_interfaces::module::{ChangeRef, ModuleCore};
 use fs_types::Utc;
 
 use super::conn::Conn;
-use super::{Ports, Run, WatchHub};
+use super::{Ports, Run, Seat, WatchHub};
 use crate::transport::{Caller, PerConnection};
 
 /// The command key the rules are asked for a `revert` (the wrapper does not know the command of the change; card).
@@ -129,20 +129,27 @@ impl<M: ModuleCore> Guarded<M> {
         }
     }
 
-    /// The ports (to make a seat and to start a run).
+    /// The ports (to make a seat, to ask [`Ports::clears`] at a module's own contract, to start a run).
     #[must_use]
-    pub fn ports(&self) -> &Ports {
+    pub fn ports(&self) -> &Rc<Ports> {
         &self.ports
     }
 
-    fn open(&self, caller: &Caller, run: Option<Rc<Run>>) -> form_source::Client {
+    /// The `FormSource` for a seat that exists already: a program that serves its own contract on the SAME connection makes
+    /// the seat once ([`Ports::seat`]) and gives it to both doors, so the connection is one. `None`: refused everything.
+    #[must_use]
+    pub fn connect_seat(&self, seat: Option<Rc<Seat>>) -> form_source::Client {
         new_client(Conn {
             core: self.core.clone(),
             hub: self.hub.clone(),
             clock: self.clock.clone(),
-            seat: self.ports.seat(caller, run),
+            seat,
             ports: self.ports.clone(),
         })
+    }
+
+    fn open(&self, caller: &Caller, run: Option<Rc<Run>>) -> form_source::Client {
+        self.connect_seat(self.ports.seat(caller, run).map(Rc::new))
     }
 }
 

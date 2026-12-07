@@ -27,7 +27,7 @@ use super::conn::Conn;
 impl<M: ModuleCore> Conn<M> {
     pub(super) fn context(&self) -> Result<Context, Refusal> {
         self.seat
-            .as_ref()
+            .as_deref()
             .map(Seat::context)
             .ok_or_else(|| Refusal::forbidden("no-person"))
     }
