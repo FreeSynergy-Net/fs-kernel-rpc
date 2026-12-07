@@ -4,6 +4,7 @@
 mod blob;
 mod conditions;
 mod conn;
+mod filterable;
 mod hub;
 mod ports;
 mod run;
@@ -15,6 +16,9 @@ mod wrapper;
 use wrapper::Clock;
 
 pub use conditions::{ABOUT_RUN, ABOUT_SENDER, Conditions};
+pub use filterable::{
+    Filterable, WHERE_MAX_ARGS, WHERE_MAX_DEPTH, WHERE_MAX_NODES, WHERE_MAX_TEXT,
+};
 pub use hub::WatchHub;
 pub use ports::{
     ActorOfConnection, AllBots, FixedPerson, LocalPerson, NoPermits, OsUserIsPerson,

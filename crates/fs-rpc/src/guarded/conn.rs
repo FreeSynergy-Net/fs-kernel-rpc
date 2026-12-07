@@ -19,6 +19,7 @@ use fs_interfaces::module::{ChangesQuery, Claimed, ModuleCore, PageQuery, Refusa
 
 use super::WATCH_COMMAND;
 use super::blob::Bytes;
+use super::filterable::{Filterable, read_where};
 use super::seat::Seat;
 use super::wire::{
     cursor_text, invocation, problem_of, read_change_id, read_step, refusal_error, weight,
@@ -40,6 +41,8 @@ pub(super) struct Conn<M: ModuleCore> {
     pub(super) seat: Option<Rc<Seat>>,
     /// The ports (the permits of profiles and the conditions are asked through them).
     pub(super) ports: Rc<Ports>,
+    /// Which forms take a `where` (declared data of the module); asked before the module is called.
+    pub(super) filters: Rc<Filterable>,
 }
 
 /// An answer of a write: `failed` + `problem`; a refusal leaves `result` empty.
@@ -82,6 +85,10 @@ impl<M: ModuleCore> Server for Conn<M> {
         query.scope = p.get_scope()?.to_string()?;
         query.cursor = cursor_text(p.get_cursor()?)?;
         query.limit = p.get_limit();
+        if p.has_where() {
+            // Read whole or refused whole; whether this form takes it is asked in `read_page`, before the module.
+            query.filter = Some(read_where(p.get_where()?).map_err(|r| refusal_error(&r))?);
+        }
         let page = self.read_page(query).await.map_err(|r| refusal_error(&r))?;
         check_answer(weight(&page))?;
         let mut out = results.get();

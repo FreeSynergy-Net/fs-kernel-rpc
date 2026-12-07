@@ -75,9 +75,10 @@ pub use feed::{
 };
 pub use finish::{FINISH_TIMEOUT, finish_underway, run_to_end};
 pub use guarded::{
-    ABOUT_RUN, ABOUT_SENDER, ActorOfConnection, AllBots, Conditions, FixedPerson, Guarded,
-    LocalPerson, NoPermits, OsUserIsPerson, PersonOfConnection, Ports, READ_COMMAND,
-    REVERT_COMMAND, Run, RunDoor, START_COMMAND, Seat, WATCH_COMMAND, WatchHub, id_usable,
+    ABOUT_RUN, ABOUT_SENDER, ActorOfConnection, AllBots, Conditions, Filterable, FixedPerson,
+    Guarded, LocalPerson, NoPermits, OsUserIsPerson, PersonOfConnection, Ports, READ_COMMAND,
+    REVERT_COMMAND, Run, RunDoor, START_COMMAND, Seat, WATCH_COMMAND, WHERE_MAX_ARGS,
+    WHERE_MAX_DEPTH, WHERE_MAX_NODES, WHERE_MAX_TEXT, WatchHub, id_usable,
 };
 pub use handshake::{connect_matching, connect_matching_with};
 pub use heartbeat::{

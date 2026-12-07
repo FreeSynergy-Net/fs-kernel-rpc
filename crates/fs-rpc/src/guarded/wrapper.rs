@@ -24,7 +24,7 @@ use fs_interfaces::module::{ChangeRef, ModuleCore};
 use fs_types::Utc;
 
 use super::conn::Conn;
-use super::{Ports, Run, Seat, WatchHub};
+use super::{Filterable, Ports, Run, Seat, WatchHub};
 use crate::transport::{Caller, PerConnection};
 
 /// The command key the rules are asked for a `revert` (the wrapper does not know the command of the change; card).
@@ -42,12 +42,14 @@ fn system_clock() -> Utc {
     Utc::from_millis(chrono::Utc::now().timestamp_millis())
 }
 
-/// Pattern: Template Method as a wrapper + Factory per connection - serves `FormSource` (level 2) for a module `M`.
+/// Pattern: Template Method as a wrapper + Factory per connection - serves `FormSource` for a module `M` (the level is the module's;
+/// of level 3 the wrapper itself knows the `where` of `page`, see [`Filterable`]).
 pub struct Guarded<M: ModuleCore> {
     core: Rc<M>,
     ports: Rc<Ports>,
     hub: Rc<WatchHub>,
     clock: Clock,
+    filters: Rc<Filterable>,
 }
 
 impl<M: ModuleCore> Guarded<M> {
@@ -85,7 +87,16 @@ impl<M: ModuleCore> Guarded<M> {
             ports: Rc::new(ports),
             hub,
             clock,
+            filters: Rc::new(Filterable::none()),
         }
+    }
+
+    /// With the declaration of which forms take a `where` (the lists `filters` of the module's `catalog/forms.json`, read by
+    /// whoever builds the wrapper from the module's system-checked folder). Without it every `where` is `unsupported`.
+    #[must_use]
+    pub fn filterable(mut self, filters: Filterable) -> Self {
+        self.filters = Rc::new(filters);
+        self
     }
 
     /// The wrapped module (for a test or a program that needs its own counters; never a way around the rules).
@@ -124,6 +135,7 @@ impl<M: ModuleCore> Guarded<M> {
                 ports: self.ports.clone(),
                 hub: self.hub.clone(),
                 clock: self.clock.clone(),
+                filters: self.filters.clone(),
             },
             run,
         }
@@ -145,6 +157,7 @@ impl<M: ModuleCore> Guarded<M> {
             clock: self.clock.clone(),
             seat,
             ports: self.ports.clone(),
+            filters: self.filters.clone(),
         })
     }
 
