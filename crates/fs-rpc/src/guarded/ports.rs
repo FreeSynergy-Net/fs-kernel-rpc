@@ -57,6 +57,8 @@ pub struct Ports {
     /// How the conditions of a permit are asked. `None` (the default): every condition is `Open`, so a permit with a
     /// condition clears nothing.
     pub conditions: Option<Conditions>,
+    /// The connections these ports seated (private: only [`Ports::seat`] writes it).
+    pub(crate) seats: std::rc::Rc<super::Seats>,
 }
 
 impl Ports {
@@ -71,6 +73,7 @@ impl Ports {
             person: Box::new(person),
             permits: Box::new(NoPermits),
             conditions: None,
+            seats: std::rc::Rc::default(),
         }
     }
 

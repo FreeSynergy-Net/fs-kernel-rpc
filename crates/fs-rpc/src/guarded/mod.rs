@@ -11,11 +11,13 @@ mod hub;
 mod ports;
 mod run;
 mod seat;
+mod seats;
 mod steps;
 mod wire;
 mod wrapper;
 
-use wrapper::Clock;
+pub(crate) use seats::Seats;
+pub(crate) use wrapper::Clock;
 
 pub use conditions::{ABOUT_RUN, ABOUT_SENDER, Conditions};
 use filterable::Filterable;

@@ -6,8 +6,10 @@
 //! becomes the reading half plus the three methods that are new.
 //!
 //! It lives in THIS crate because it stamps: a handler gets a `Stamped`, and only a crate that holds the connection may make
-//! one (gate, `Command::stamped_by_connection`). The stamp is made from the context [`Guarded`](crate::Guarded) built from
-//! the connection and from nothing a caller sent.
+//! one (gate, `Command::stamped_by_connection`). [`Handled`] is the second door of that gate, so it is closed by
+//! construction (Pattern: Factory Method on the wrapper + a ledger of issued seats): its one constructor is
+//! [`Guarded::handled`](crate::Guarded::handled), and `apply` stamps only a context whose connection a seat of the wrapper's
+//! ports made and that still lives. A context built by hand gets `forbidden` and no stamp.
 //!
 //! The order of a change (F-4) with this core, each step in ONE place:
 //! 1. context from the connection - `Guarded`;
