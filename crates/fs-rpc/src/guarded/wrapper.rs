@@ -91,8 +91,11 @@ impl<M: ModuleCore> Guarded<M> {
         }
     }
 
-    /// With the declaration of which forms take a `where` (the lists `filters` of the module's `catalog/forms.json`, read by
-    /// whoever builds the wrapper from the module's system-checked folder). Without it every `where` is `unsupported`.
+    /// TEST EQUIPMENT (feature `test-filterable`), not for a module: declares which forms take a `where`. Without it every
+    /// `where` is `unsupported`. It is NOT open to modules until the filter is applied in the door itself (OM-4e): the door
+    /// strikes records and hidden fields AFTER the module answered, so a module that filters would filter on what the asker
+    /// is not given.
+    #[cfg(feature = "test-filterable")]
     #[must_use]
     pub fn filterable(mut self, filters: Filterable) -> Self {
         self.filters = Rc::new(filters);

@@ -4,9 +4,9 @@
 //! [`PageQuery::admit_filter`](fs_interfaces::module::PageQuery::admit_filter) with it BEFORE the module is called, so a module
 //! that never looks at the filter is never reached with one it did not declare. Deviation: none.
 //!
-//! The declaration is DATA of the module (the list `filters` of a form's entry in its `catalog/forms.json`). This file does not
-//! load it: whoever builds the wrapper hands it in ([`Guarded::filterable`](super::Guarded::filterable)). Nothing handed in =
-//! no form can be filtered = every `where` is `unsupported` (fail closed).
+//! Until the filter is applied in the door itself (package OM-4e) NO module can declare filters: the only way to hand a
+//! declaration in is `Guarded::filterable`, test equipment behind the feature `test-filterable`. So for every real module
+//! no form can be filtered = every `where` is `unsupported` - by construction, not by promise.
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
@@ -36,7 +36,8 @@ impl Filterable {
         Self::default()
     }
 
-    /// With the filter leaf kinds of `form`; a second call for the same form replaces the first.
+    /// With the filter leaf kinds of `form`; a second call for the same form replaces the first. Test equipment, see the head.
+    #[cfg(feature = "test-filterable")]
     #[must_use]
     pub fn with(mut self, form: &str, kinds: &[&str]) -> Self {
         self.0.insert(
