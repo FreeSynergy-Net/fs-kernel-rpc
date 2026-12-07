@@ -35,6 +35,7 @@ mod expected;
 mod feed;
 mod finish;
 mod guarded;
+pub mod handled;
 mod handshake;
 mod heartbeat;
 mod hold;
