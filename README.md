@@ -2,7 +2,7 @@
 
 **This is a building block. It is why every program's server only translates its own methods and every client behaves the same.**
 
-FreeSynergy RPC is the shared server and client side of every interface contract in [fs-interfaces](https://github.com/FreeSynergy/fs-interfaces). Each program serves its contract the same way: one socket per program (a Unix socket, a named pipe on Windows), one two-party Cap'n Proto RPC system per connection, the common envelope on the wire, errors in the RFC 9457 form, cursor pages and a change feed. All of that lives here, once.
+FreeSynergy RPC is the shared server and client side of every interface contract in [fs-interfaces](https://github.com/FreeSynergy-Net/fs-kernel-interfaces). Each program serves its contract the same way: one socket per program (a Unix socket, a named pipe on Windows), one two-party Cap'n Proto RPC system per connection, the common envelope on the wire, errors in the RFC 9457 form, cursor pages and a change feed. All of that lives here, once.
 
 What is different here: it holds only the runtime. The contracts (schemas and generated code) stay in fs-interfaces; the object store stays in fs-objects. This library sits above both, so the repositories form a graph without a cycle (ADR 0092, accepted).
 
@@ -41,7 +41,7 @@ Current version: 0.5.0.
 
 ## Part of FreeSynergy
 
-FreeSynergy is a family of programs that are free for everyone, forever, and that keep your data yours. The documentation, the manifesto and the overall plan live in [fs-documentation](https://github.com/FreeSynergy/fs-documentation). Written with the help of Claude (Anthropic).
+FreeSynergy is a family of programs that are free for everyone, forever, and that keep your data yours. The documentation, the manifesto and the overall plan live in [fs-documentation](https://github.com/FreeSynergy-Net/fs-documentation). Written with the help of Claude (Anthropic).
 
 ## For developers
 
