@@ -6,6 +6,7 @@ use crate::Coded;
 use std::rc::Rc;
 
 use fs_interfaces::common_capnp::subscription;
+use fs_rpc::{READ_COMMAND, WATCH_COMMAND};
 use fs_settings::{
     InstanceStore, ProfileCode, ProfileSet, Scope, SettingCode, SettingKey, SettingsStore,
     Snapshot, keys,
@@ -50,7 +51,7 @@ fn not_own() -> Coded<SettingCode> {
 pub(crate) struct StoreImpl<S: ?Sized, I: ?Sized> {
     shared: Rc<Shared<S, I>>,
     access: Access,
-    /// The seat of the connection: every answer is filtered for it, every write asks it first.
+    /// The seat of the connection: it clears every read and watch, every answer is filtered for it, every write asks it first.
     door: Rc<Door>,
 }
 
@@ -75,6 +76,7 @@ where
         _: store::StampParams,
         mut results: store::StampResults,
     ) -> Result<(), capnp::Error> {
+        self.shared.clears(&self.door, READ_COMMAND).await?;
         let port = self.shared.svc.person.clone();
         results
             .get()
@@ -88,6 +90,7 @@ where
         _: store::HealthParams,
         mut results: store::HealthResults,
     ) -> Result<(), capnp::Error> {
+        self.shared.clears(&self.door, READ_COMMAND).await?;
         let port = self.shared.svc.person.clone();
         let health = blocking(move || port.health()).await?;
         let mut out = results.get().init_health();
@@ -109,6 +112,7 @@ where
         params: store::ProfileParams,
         mut results: store::ProfileResults,
     ) -> Result<(), capnp::Error> {
+        self.shared.clears(&self.door, READ_COMMAND).await?;
         let p = params.get()?;
         let scope = read_scope(p.get_scope()?).map_err(|c| err(&c))?;
         let (place, profile) = (place_of_wire(p.get_place()?), p.get_profile());
@@ -186,6 +190,7 @@ where
         _: store::IndexParams,
         mut results: store::IndexResults,
     ) -> Result<(), capnp::Error> {
+        self.shared.clears(&self.door, READ_COMMAND).await?;
         let port = self.shared.svc.person.clone();
         let (set, problems) = blocking(move || port.index()).await?;
         let problems = self.shared.guard.problems(self.door.view(), problems);
@@ -221,6 +226,7 @@ where
         params: store::WatchParams,
         mut results: store::WatchResults,
     ) -> Result<(), capnp::Error> {
+        self.shared.clears(&self.door, WATCH_COMMAND).await?;
         let listener = params.get()?.get_listener()?;
         let id = self.shared.next_id();
         self.shared.listeners.add(id, listener);

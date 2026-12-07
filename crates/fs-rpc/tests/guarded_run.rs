@@ -8,9 +8,10 @@ mod guarded_profile_support;
 mod guarded_support;
 
 use std::rc::Rc;
+use std::time::Duration;
 
 use fs_interfaces::module::{Actor, Refusal};
-use fs_interfaces::object::{Budget, DEPTH, Frame, Permit, ProfileRef, STEPS};
+use fs_interfaces::object::{Budget, DEPTH, Frame, Permit, ProfileRef, SECONDS, STEPS};
 use fs_rpc::{Caller, PerConnection, Ports, Run, START_COMMAND, Seat};
 use fs_types::Utc;
 use guarded_profile_support::{guarded, permit, plain, ports, profile, seat, start};
@@ -25,9 +26,39 @@ fn lists(commands: &[&str], steps: u64, depth: u64) -> Permit {
     Permit::of(
         commands.iter().copied(),
         Vec::new(),
-        Budget::of([(STEPS, steps), (DEPTH, depth)]),
+        Budget::of([(STEPS, steps), (DEPTH, depth), (SECONDS, 3600)]),
     )
     .expect("permit")
+}
+
+fn lives(seconds: Option<u64>) -> Permit {
+    let mut limits = vec![(STEPS, 100)];
+    limits.extend(seconds.map(|s| (SECONDS, s)));
+    Permit::of([CREATE], Vec::new(), Budget::of(limits)).expect("permit")
+}
+
+/// M22: seconds are always counted. An unlisted counter has the limit 0, and so has a listed 0: both end after the first full
+/// second. A listed limit holds that long and no longer.
+#[test]
+fn seconds_are_always_counted() {
+    run(async {
+        let p = ports(&[
+            ("unlisted", lives(None)),
+            ("zero", lives(Some(0))),
+            ("one", lives(Some(1))),
+        ]);
+        let [unlisted, zero, one] =
+            ["unlisted", "zero", "one"].map(|n| run_seat(&p, &start("alice", n)));
+        for seat in [&unlisted, &zero, &one] {
+            assert!(p.clears(seat, CREATE, at()).await.is_ok());
+        }
+        std::thread::sleep(Duration::from_millis(1050));
+        assert!(p.clears(&unlisted, CREATE, at()).await.is_err());
+        assert!(p.clears(&zero, CREATE, at()).await.is_err());
+        assert!(p.clears(&one, CREATE, at()).await.is_ok());
+        std::thread::sleep(Duration::from_secs(1));
+        assert!(p.clears(&one, CREATE, at()).await.is_err());
+    });
 }
 
 fn run_seat(ports: &Ports, of: &Rc<Run>) -> Seat {

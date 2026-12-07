@@ -1,5 +1,5 @@
-//! The door between the wire and a storage port: what the SEAT of a connection may write. Asked on the target, before anything
-//! is read or changed; no storage port is served raw.
+//! The door between the wire and a storage port: what the SEAT of a connection may read, watch and write. Asked on the target,
+//! before anything is read or changed; no storage port is served raw.
 //!
 //! Pattern: Guard (one door per connection, holding its seat) + Strategy ([`LockRightsOfSeat`]: who holds the lock right).
 //! The rule itself is the contract's (`refuse_profile_write`: a person outside a run), not a rule of this crate.
@@ -8,10 +8,11 @@ use std::sync::Arc;
 
 use fs_interfaces::module::Context;
 use fs_interfaces::object::refuse_profile_write;
+use fs_rpc::Ports;
 use fs_settings::{
     Actor, GrantedLockRights, LockGrant, LockRights, NoLockRights, SettingCode, keys,
 };
-use fs_types::PersonRef;
+use fs_types::{PersonRef, Utc};
 
 use crate::Coded;
 
@@ -58,11 +59,25 @@ fn no_right(what: &str) -> Coded<SettingCode> {
 pub(crate) struct Door {
     pub(crate) cx: Context,
     pub(crate) owner: Option<PersonRef>,
-    /// Held so that the connection of `cx` lives exactly as long as a capability of this seat.
-    pub(crate) _seat: fs_rpc::Seat,
+    /// The seat itself: step (2b) is asked on it, and the connection of `cx` lives exactly as long as a capability of it.
+    pub(crate) seat: fs_rpc::Seat,
 }
 
 impl Door {
+    /// Step (2b) for a read or a watch, as at the form door ([`Ports::clears`]): a run reads only what its permit lists, a bot
+    /// without a run reads nothing (`no-right`, naming the command).
+    pub(crate) async fn clears(
+        &self,
+        ports: &Ports,
+        command: &str,
+        at: Utc,
+    ) -> Result<(), Coded<SettingCode>> {
+        ports
+            .clears(&self.seat, command, at)
+            .await
+            .map_err(|_| no_right(command))
+    }
+
     /// How the seat READS: as a person only a person outside a run; everything else is filtered like a bot.
     pub(crate) fn view(&self) -> Actor {
         if refuse_profile_write(&self.cx).is_ok() {

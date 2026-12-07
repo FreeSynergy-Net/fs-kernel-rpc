@@ -8,7 +8,7 @@ mod guarded_profile_support;
 mod guarded_support;
 
 use fs_interfaces::module::Actor;
-use fs_interfaces::object::{Budget, ConditionSpec, Permit, STEPS};
+use fs_interfaces::object::{Budget, ConditionSpec, Permit, SECONDS, STEPS};
 use fs_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Guarded, Ports};
 use guarded_profile_support::{guarded, permit, plain, seat};
@@ -81,7 +81,8 @@ fn a_permit_with_a_condition_is_refused_while_it_is_open() {
     run(async {
         let mut spec = ConditionSpec::default();
         spec.kind = "run.sealed".into();
-        let with = Permit::of([CREATE], vec![spec], Budget::of([(STEPS, 10)])).expect("permit");
+        let budget = Budget::of([(STEPS, 10), (SECONDS, 3600)]);
+        let with = Permit::of([CREATE], vec![spec], budget).expect("permit");
         let (g, _) = guarded(&[("sealed", with)]);
         let w = invoke(
             &seat(&g, "runalice", "sealed"),

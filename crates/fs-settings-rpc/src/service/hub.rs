@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use fs_interfaces::module::Actor as Connected;
-use fs_rpc::{Caller, CallerError, PerConnection, Ports, Run};
+use fs_rpc::{Caller, CallerError, PerConnection, Ports, READ_COMMAND, Run};
 use fs_settings::{Actor, InstanceStore, ProgramName, SettingsStore};
 
 use super::SettingsService;
@@ -38,6 +38,13 @@ where
     /// system named. No capability that carries a caller is kept in state the connections share (fs-rpc H2).
     #[must_use]
     pub fn callers(self) -> SettingsCallers<S, I> {
+        self.callers_with(|ports| ports)
+    }
+
+    /// [`Self::callers`] for a host that starts runs: `wire` says where the permits of their profiles are read
+    /// ([`Ports::with_permits`]) and how their conditions are asked ([`Ports::with_conditions`]). Without it a run reads nothing.
+    #[must_use]
+    pub fn callers_with(self, wire: impl FnOnce(Ports) -> Ports) -> SettingsCallers<S, I> {
         let (actors, persons) = (self.actors.clone(), self.persons.clone());
         let ports = Ports::new(
             move |c: &Caller| match actors.actor(c) {
@@ -51,7 +58,7 @@ where
                 guard: Arc::new(Guard::new(self.catalog.clone())),
                 svc: self,
                 listeners: Listeners::default(),
-                ports,
+                ports: wire(ports),
                 next: Cell::new(1),
             }),
         }
@@ -85,7 +92,7 @@ where
     I: InstanceStore + ?Sized + 'static,
 {
     /// The hub of a connection that belongs to `run`, made by whoever makes the connection (never from a call):
-    /// it reads like a bot and writes nothing.
+    /// it reads only what its permit lists, filtered like a bot, and writes nothing.
     #[must_use]
     pub fn connect_run(&mut self, caller: &Caller, run: &Rc<Run>) -> capnp::capability::Client {
         self.open(caller, Some(run.clone()))
@@ -114,7 +121,7 @@ where
             door: Rc::new(Door {
                 cx: seat.context(),
                 owner: self.shared.svc.owner.clone(),
-                _seat: seat,
+                seat,
             }),
             shared: self.shared.clone(),
             caller: caller.clone(),
@@ -208,6 +215,7 @@ where
         _: settings_hub::InstanceParams,
         mut results: settings_hub::InstanceResults,
     ) -> Result<(), capnp::Error> {
+        self.shared.clears(&self.door, READ_COMMAND).await?;
         let Some(instance) = self.shared.svc.instance.clone() else {
             // The person's service in v1: the instance layer is empty (c0 decision 5).
             results.get().init_values();
@@ -232,6 +240,13 @@ where
 }
 
 impl<S: ?Sized, I: ?Sized> Shared<S, I> {
+    /// Step (2b) on `door`'s seat, before a port is read or a watch is taken.
+    pub(crate) async fn clears(&self, door: &Door, command: &str) -> Result<(), capnp::Error> {
+        door.clears(&self.ports, command, (self.svc.now)())
+            .await
+            .map_err(|c| err(&c))
+    }
+
     pub(crate) fn next_id(&self) -> u64 {
         let id = self.next.get();
         self.next.set(id + 1);

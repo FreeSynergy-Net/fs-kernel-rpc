@@ -104,7 +104,7 @@ impl Run {
 
     /// Charge ONE step to every run of the lineage and say what each one has used now; no `await` in here, so two commands
     /// cannot both pass at limit - 1. A refused command keeps its step: probing costs budget.
-    /// Seconds are counted for a run whose effective budget names a limit for them.
+    /// Seconds are ALWAYS counted: an unlisted counter has the limit 0, so a profile that lets a run live lists its seconds.
     ///
     /// # Errors
     /// A run ABOVE this one has no budget left.
@@ -115,9 +115,7 @@ impl Run {
         for (run, permit) in lineage.iter().zip(permits) {
             run.used.borrow_mut().count(STEPS, 1);
             let mut used = run.used.borrow().clone();
-            if permit.budget().limit(SECONDS) > 0 {
-                used.count(SECONDS, run.started.elapsed().as_secs());
-            }
+            used.count(SECONDS, run.started.elapsed().as_secs());
             if std::ptr::eq(*run, self) {
                 own = used;
             } else if !permit.budget().covers(&used) {

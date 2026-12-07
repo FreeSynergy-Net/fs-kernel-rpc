@@ -13,7 +13,7 @@ use std::rc::Rc;
 use fs_interfaces::module::{Applied, Page, PageQuery, Refusal, Value};
 use fs_interfaces::object::{
     Answer, Budget, Command, Condition, ConditionMaker, ConditionSpec, Dispatch, Keyed, Node,
-    Permit, Registry, Reply, STEPS, TreeAsk, Verdict,
+    Permit, Registry, Reply, SECONDS, STEPS, TreeAsk, Verdict,
 };
 use fs_rpc::{ABOUT_RUN, ABOUT_SENDER, Caller, Conditions, Ports};
 use fs_types::Utc;
@@ -78,7 +78,8 @@ fn spec(kind: &str, args: &[(&str, &str)]) -> ConditionSpec {
 
 /// One command under a permit with the one condition `stored`; the maker answers `answer`. Says: cleared? and what the maker got.
 async fn ask(stored: ConditionSpec, answer: Answer) -> (bool, Vec<Vec<Value>>, String) {
-    let permit = Permit::of([CREATE], vec![stored], Budget::of([(STEPS, 5)])).expect("permit");
+    let budget = Budget::of([(STEPS, 5), (SECONDS, 3600)]);
+    let permit = Permit::of([CREATE], vec![stored], budget).expect("permit");
     let given = Given::default();
     let conditions = Conditions::new(NoBus)
         .with(Is(given.clone(), answer), &["level"])

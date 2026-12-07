@@ -11,7 +11,7 @@ use std::sync::Arc;
 use capnp::capability::FromClientHook;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::{Actor, ModuleCore, Refusal};
-use fs_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, STEPS};
+use fs_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS};
 use fs_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Guarded, PerConnection, Ports};
 use fs_settings::{
@@ -112,7 +112,7 @@ impl Permits for RunPermits {
             Permit::of(
                 ["value.set", "value.reset", "form.read"],
                 Vec::new(),
-                Budget::of([(STEPS, 1000)]),
+                Budget::of([(STEPS, 1000), (SECONDS, 3600)]),
             )
             .expect("a permit")
         });

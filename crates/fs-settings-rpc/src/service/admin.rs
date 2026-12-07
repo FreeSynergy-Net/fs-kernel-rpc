@@ -7,6 +7,8 @@ use crate::Coded;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use fs_rpc::READ_COMMAND;
+
 use fs_settings::{
     Admin, InstanceStore, Layer, Raw, SettingCode, SettingKey, SettingsStore, Value, keys,
     system_clock,
@@ -179,6 +181,7 @@ where
         params: admin::LogParams,
         mut results: admin::LogResults,
     ) -> Result<(), capnp::Error> {
+        self.shared.clears(&self.door, READ_COMMAND).await?;
         let p = params.get()?;
         let after = read_id(p.get_after()?);
         let size = p.get_size().clamp(1, MAX_LOG);

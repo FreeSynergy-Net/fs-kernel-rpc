@@ -180,8 +180,8 @@ fn the_actor_is_the_connections_never_the_claim_of_the_client() {
     let first = RpcInstanceAdmin::open(&server.socket, claim, times());
     assert_eq!(
         log_keys(&first),
-        [OPEN],
-        "first connection: bot, whatever it claims"
+        [""; 0],
+        "first connection: a bot without a run, whatever it claims"
     );
     let second = RpcInstanceAdmin::open(&server.socket, "", times());
     assert_eq!(

@@ -7,12 +7,14 @@ use std::sync::Arc;
 
 use fs_settings::{Health, MemoryStore, Place, Scope, SettingsStore};
 use fs_settings_rpc::{RpcSettingsStore, SettingsService};
-use support::{HIDDEN, Noisy, OPEN, catalog, dir, keys_and_lines, serve_on, times};
+use support::{
+    HIDDEN, InRun, Listed, Noisy, OPEN, catalog, dir, keys_and_lines, serve_on, serve_per, times,
+};
 
 fn client(person: bool) -> (RpcSettingsStore, support::Server, tempfile::TempDir) {
     let tmp = dir();
     let socket = tmp.path().join("n.sock");
-    let server = serve_on(&socket, move || {
+    let service = move || {
         let port: Arc<dyn SettingsStore> = Arc::new(Noisy(MemoryStore::new()));
         let none = None::<Arc<MemoryStore>>;
         let mut svc = if person {
@@ -22,7 +24,15 @@ fn client(person: bool) -> (RpcSettingsStore, support::Server, tempfile::TempDir
         };
         svc.catalog = catalog();
         svc
-    });
+    };
+    // The bot reads in a run that may read: without one it reads nothing at all.
+    let server = if person {
+        serve_on(&socket, service)
+    } else {
+        serve_per(&socket, move || {
+            InRun(service().callers_with(|p| p.with_permits(Listed(&["form.read"]))))
+        })
+    };
     (RpcSettingsStore::manage(&socket, times()), server, tmp)
 }
 

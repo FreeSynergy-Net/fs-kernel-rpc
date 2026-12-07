@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::Actor;
-use fs_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, STEPS};
+use fs_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS};
 use fs_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Guarded, Ports, Run};
 use fs_types::Utc;
@@ -36,7 +36,7 @@ pub fn permit(commands: &[&str], steps: u64) -> Permit {
     Permit::of(
         commands.iter().copied(),
         Vec::new(),
-        Budget::of([(STEPS, steps)]),
+        Budget::of([(STEPS, steps), (SECONDS, 3600)]),
     )
     .expect("permit")
 }

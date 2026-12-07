@@ -1,4 +1,5 @@
-//! A world with a key that only a person may touch: one store, a service for a bot connection and one for a person.
+//! A world with a key that only a person may touch: one store, a service for a bot (in a run that may read and watch: a bot
+//! without a run reads nothing) and one for a person.
 #![allow(dead_code)]
 
 use std::sync::Arc;
@@ -10,7 +11,7 @@ use fs_settings::{
 use fs_settings_rpc::{RpcInstanceAdmin, RpcSettingsStore, SettingsService};
 use tempfile::TempDir;
 
-use super::{Server, dir, key, nobody, serve_on, times};
+use super::{InRun, Listed, Server, dir, key, nobody, serve_on, serve_per, times};
 
 pub const HIDDEN: &str = "fs.mcp.enabled";
 pub const OPEN: &str = "fs.look.compact";
@@ -72,7 +73,12 @@ pub fn world(locked: bool) -> World {
     }
     let (b, p) = (store.clone(), store.clone());
     World {
-        bot: serve_on(&tmp.path().join("b.sock"), move || service(&b, false)),
+        bot: serve_per(&tmp.path().join("b.sock"), move || {
+            InRun(
+                service(&b, false)
+                    .callers_with(|p| p.with_permits(Listed(&["form.read", "change.watch"]))),
+            )
+        }),
         person: serve_on(&tmp.path().join("p.sock"), move || service(&p, true)),
         store,
         _tmp: tmp,

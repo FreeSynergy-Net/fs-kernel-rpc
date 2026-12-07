@@ -1,121 +1,27 @@
-//! PR-5b: every write port of the settings service asks the SEAT of the connection. Four senders - the owner, another person, a
-//! bot, a run of the owner under a profile - against `write` (set and remove), `clear`, the profile index, and the instance's
-//! `set`, `unset`, `lock`, `unlock`. Only the owner changes anything. And the reading ways (M21): a run READS like a bot, a
-//! `human_only` key does not exist for it.
+//! PR-5b: every write port of the settings service asks the SEAT of the connection. The senders - the owner, another person, a
+//! bot, runs of the owner under profiles - against `write` (set and remove), `clear`, the profile index, and the instance's
+//! `set`, `unset`, `lock`, `unlock`. Only the owner changes anything. And the reading ways (M21, M23): a run READS only what
+//! its permit lists and like a bot (a `human_only` key does not exist for it), a bot without a run reads nothing.
 //!
 //! Pattern: Table-driven test (the senders and the ports are data).
 
+mod doors_senders;
 mod support;
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
-use fs_interfaces::object::{Frame, ProfileRef};
-use fs_rpc::{Caller, PerConnection};
+use doors_senders::{SENDERS, serve_sender};
+use fs_rpc::Caller;
 use fs_settings::{
     Actor, Coded, Health, InstanceStore, LockChange, MemoryStore, Place, Raw, Scope, SettingCode,
     SettingsStore,
 };
-use fs_settings_rpc::{RpcInstanceAdmin, RpcSettingsStore, SettingsCallers};
+use fs_settings_rpc::{RpcInstanceAdmin, RpcSettingsStore, SettingsService};
 use support::{
-    HIDDEN, Noisy, OPEN, Server, Service, code, create, dir, key, keys_and_lines, keys_of,
-    log_keys, nobody, serve_per, service, times,
+    Counted, HIDDEN, Noisy, OPEN, Service, code, create, dir, key, keys_and_lines, keys_of,
+    log_keys, nobody, serve_per, service, text, times,
 };
-
-const OTHER: &str = "4242";
-const BOT: &str = "77";
-
-/// Who is on the connection, as the transport and whoever makes the connection would say.
-#[derive(Clone, Copy)]
-struct Sender {
-    name: &'static str,
-    /// The caller id the transport names; `None` = the real one (the service's own user).
-    id: Option<&'static str>,
-    /// The seat is made for a run.
-    run: bool,
-    writes: bool,
-    /// Whether a `human_only` key exists for it; `None`: not held here (reads of another person are not filtered yet).
-    sees_hidden: Option<bool>,
-}
-
-const SENDERS: [Sender; 4] = [
-    Sender {
-        name: "owner",
-        id: None,
-        run: false,
-        writes: true,
-        sees_hidden: Some(true),
-    },
-    Sender {
-        name: "other person",
-        id: Some(OTHER),
-        run: false,
-        writes: false,
-        sees_hidden: None,
-    },
-    Sender {
-        name: "bot",
-        id: Some(BOT),
-        run: false,
-        writes: false,
-        sees_hidden: Some(false),
-    },
-    Sender {
-        name: "run of the owner",
-        id: None,
-        run: true,
-        writes: false,
-        sees_hidden: Some(false),
-    },
-];
-
-struct Seated {
-    inner: SettingsCallers<dyn SettingsStore, MemoryStore>,
-    sender: Sender,
-}
-
-impl PerConnection for Seated {
-    fn bootstrap(&mut self, real: &Caller) -> capnp::capability::Client {
-        let caller = self
-            .sender
-            .id
-            .map_or_else(|| real.clone(), |id| Caller::new(id, None));
-        if self.sender.run {
-            let ports = self.inner.ports();
-            let by = ports.seat(real, None).expect("the owner");
-            let run = futures::executor::block_on(ports.start_run(
-                &by,
-                ProfileRef::named("run").expect("a name"),
-                Frame::new("test", "run"),
-                fs_types::Utc::from_millis(0),
-            ))
-            .expect("started");
-            return self.inner.connect_run(&caller, &run);
-        }
-        self.inner.bootstrap(&caller)
-    }
-}
-
-/// `make()` served to `sender`; `BOT` is the one caller that is not a person.
-fn serve_sender(
-    socket: &std::path::Path,
-    sender: Sender,
-    make: impl FnOnce() -> Service + Send + 'static,
-) -> Server {
-    serve_per(socket, move || {
-        let mut svc = make();
-        svc.actors = Arc::new(|c: &Caller| {
-            if c.id() == BOT {
-                Actor::Bot
-            } else {
-                Actor::Person
-            }
-        });
-        Seated {
-            inner: svc.callers(),
-            sender,
-        }
-    })
-}
 
 type Answer = Result<(), Coded<SettingCode>>;
 type Port = fn(&RpcSettingsStore, &RpcInstanceAdmin) -> Answer;
@@ -174,7 +80,7 @@ fn state(s: &MemoryStore) -> String {
 }
 
 #[test]
-fn every_write_port_with_the_four_senders() {
+fn every_write_port_with_the_senders() {
     for sender in SENDERS {
         let (tmp, store) = (dir(), MemoryStore::new());
         for profile in [0, 7] {
@@ -189,7 +95,7 @@ fn every_write_port_with_the_four_senders() {
                 .unwrap();
         }
         let s = store.clone();
-        let server = serve_sender(&tmp.path().join("f.sock"), sender, move || {
+        let server = serve_sender(&tmp.path().join("f.sock"), sender, move || -> Service {
             service(&s, true)
         });
         let settings = RpcSettingsStore::manage(&server.socket, times());
@@ -276,6 +182,54 @@ fn every_reading_way_with_the_senders() {
             let (keys, lines) = keys_and_lines(&list);
             holds(way, &keys);
             assert_eq!(lines > 0, sees, "{who} / {way}: lines");
+        }
+    }
+}
+
+/// M23: every read, the watch and the admin `log` are cleared on the seat BEFORE a port is read.
+#[test]
+fn no_port_is_read_for_a_seat_that_is_not_cleared() {
+    for sender in SENDERS {
+        let (tmp, reads) = (dir(), Arc::new(AtomicUsize::new(0)));
+        let port = Counted {
+            inner: with_hidden_key(),
+            reads: reads.clone(),
+        };
+        let server = serve_sender(&tmp.path().join("m.sock"), sender, move || {
+            let port = Arc::new(port);
+            let mut svc = SettingsService::new(port.clone(), Some(port));
+            svc.catalog = support::catalog();
+            svc
+        });
+        let settings = RpcSettingsStore::manage(&server.socket, times());
+        let admin = RpcInstanceAdmin::open(&server.socket, "claim", times());
+        let who = sender.name;
+        // One call per way; each reads the port exactly if the sender is cleared.
+        let ways: [(&str, &dyn Fn()); 6] = [
+            ("stamp", &|| {
+                let _ = settings.stamp();
+            }),
+            ("health", &|| drop(settings.health())),
+            ("profile", &|| {
+                drop(settings.profile(&Scope::General, Place::Profile, 0));
+            }),
+            ("index", &|| drop(settings.index())),
+            ("instance", &|| drop(settings.instance())),
+            ("admin log", &|| drop(log_keys(&admin))),
+        ];
+        for (way, call) in ways {
+            let before = reads.load(Ordering::SeqCst);
+            call();
+            let read = reads.load(Ordering::SeqCst) > before;
+            assert_eq!(read, sender.reads, "{who} / {way}");
+        }
+        match settings.watch(Arc::new(|_| {})) {
+            Ok(_) => assert!(sender.watches, "{who} / watch was taken"),
+            Err(e) => {
+                assert!(!sender.watches, "{who} / watch: {e:?}");
+                assert_eq!(code(&e), "no-right", "{who} / watch");
+                assert_eq!(text(&e, "key"), Some("change.watch"), "{who} / watch");
+            }
         }
     }
 }
