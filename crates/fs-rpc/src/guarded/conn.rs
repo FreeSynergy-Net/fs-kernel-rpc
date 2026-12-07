@@ -19,11 +19,12 @@ use fs_interfaces::formsource_capnp::form_source::{
 use fs_interfaces::module::{ChangesQuery, Claimed, Context, ModuleCore, PageQuery, Refusal};
 
 use super::blob::Bytes;
+use super::seat::Seat;
 use super::wire::{
     cursor_text, invocation, problem_of, read_change_id, read_step, refusal_error, weight,
     write_applied, write_change_ref, write_conflict, write_cursor, write_page,
 };
-use super::{Clock, WatchHub};
+use super::{Clock, Ports, WatchHub};
 use crate::page::check_answer;
 use crate::problem::invalid_request;
 
@@ -36,6 +37,9 @@ pub(super) struct Conn<M: ModuleCore> {
     pub(super) clock: Clock,
     /// `None`: the connection has no known person; everything is refused (fail closed).
     pub(super) cx: RefCell<Option<Context>>,
+    /// The ports (the permits of profiles are read through them) and the seat of this connection: its run, if it belongs to one.
+    pub(super) ports: Rc<Ports>,
+    pub(super) seat: Seat,
 }
 
 /// An answer of a write: `failed` + `problem`; a refusal leaves `result` empty.

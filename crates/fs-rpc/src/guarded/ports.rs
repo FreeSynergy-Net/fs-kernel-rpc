@@ -3,7 +3,8 @@
 //! Pattern: Strategy (the ports) + Null object that fails closed. The answers come from the CONNECTION (the system says who),
 //! never from an argument of a call.
 
-use fs_interfaces::module::Actor;
+use fs_interfaces::module::{Actor, Refusal};
+use fs_interfaces::object::{Permit, Permits, ProfileRef, Reply};
 use fs_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_types::PersonRef;
 
@@ -50,6 +51,8 @@ pub struct Ports {
     pub actor: Box<dyn ActorOfConnection>,
     /// The person behind the connection (a single place: the owner of the device; later from a token).
     pub person: Box<dyn PersonOfConnection>,
+    /// Where the permit of a run's profile is read (step 2b). The default is [`NoPermits`]: nothing is allowed by silence.
+    pub permits: Box<dyn Permits>,
 }
 
 impl Ports {
@@ -62,7 +65,28 @@ impl Ports {
         Self {
             actor: Box::new(actor),
             person: Box::new(person),
+            permits: Box::new(NoPermits),
         }
+    }
+
+    /// The same ports, reading the permit of a run's profile from `permits` (the store of the subject `run`).
+    #[must_use]
+    pub fn with_permits(mut self, permits: impl Permits + 'static) -> Self {
+        self.permits = Box::new(permits);
+        self
+    }
+}
+
+/// Pattern: Null Object that fails closed - no profile is known: every permit is refused (never `Permit::empty` by silence).
+/// The default of [`Ports`], so a host that has not wired a store of profiles lets no run through.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NoPermits;
+
+impl Permits for NoPermits {
+    fn permit<'a>(&'a self, _: &'a ProfileRef) -> Reply<'a, Permit> {
+        Box::pin(std::future::ready(Err(Refusal::forbidden(
+            "unknown-profile",
+        ))))
     }
 }
 

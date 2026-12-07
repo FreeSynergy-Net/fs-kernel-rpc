@@ -18,9 +18,11 @@ use capnp::capability::Client;
 use capnp_rpc::new_client;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::{Caller as WhoCaller, ChangeRef, Context, ModuleCore};
+use fs_interfaces::object::ProfileRef;
 use fs_types::Utc;
 
 use super::conn::Conn;
+use super::seat::Seat;
 use super::{Ports, WatchHub};
 use crate::transport::{Caller, PerConnection};
 
@@ -42,7 +44,7 @@ fn system_clock() -> Utc {
 /// Pattern: Template Method as a wrapper + Factory per connection - serves `FormSource` (level 2) for a module `M`.
 pub struct Guarded<M: ModuleCore> {
     core: Rc<M>,
-    ports: Ports,
+    ports: Rc<Ports>,
     hub: Rc<WatchHub>,
     clock: Clock,
 }
@@ -79,7 +81,7 @@ impl<M: ModuleCore> Guarded<M> {
         }));
         Self {
             core,
-            ports,
+            ports: Rc::new(ports),
             hub,
             clock,
         }
@@ -101,11 +103,25 @@ impl<M: ModuleCore> Guarded<M> {
     /// contract ([`with_form_source`](crate::with_form_source)); `bootstrap` is this and nothing more.
     #[must_use]
     pub fn connect(&self, caller: &Caller) -> form_source::Client {
+        self.open(caller, Seat::of_no_run())
+    }
+
+    /// Like [`connect`](Self::connect) for a connection that belongs to a RUN: `profile` is fixed here, once, by whoever makes the
+    /// connection (the receiving end), and never read from a call, the trail or the values of the caller (step 2b: what the run may do
+    /// is what the permit of this profile lists). The connection cannot change it.
+    #[must_use]
+    pub fn connect_run(&self, caller: &Caller, profile: ProfileRef) -> form_source::Client {
+        self.open(caller, Seat::of_run(profile))
+    }
+
+    fn open(&self, caller: &Caller, seat: Seat) -> form_source::Client {
         new_client(Conn {
             core: self.core.clone(),
             hub: self.hub.clone(),
             clock: self.clock.clone(),
             cx: RefCell::new(self.context_of(caller)),
+            ports: self.ports.clone(),
+            seat,
         })
     }
 

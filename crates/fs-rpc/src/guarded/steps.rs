@@ -31,13 +31,15 @@ impl<M: ModuleCore> Conn<M> {
     }
 
     /// Ask the rules. Only `is_allowed()` lets a call pass: a verdict this code does not know is a refusal.
-    pub(super) fn permit(
+    pub(super) async fn permit(
         &self,
         cx: &Context,
         command: &str,
         record: Option<&str>,
     ) -> Result<(), Refusal> {
         let at = (self.clock)();
+        // Step 2b, directly BEFORE the rules of the module: the profile of the seat can only narrow what the rules allow.
+        self.seat_clears(cx, command, at).await?;
         let verdict = self.core.rules().may(&Ask::new(cx, command, record, at));
         if verdict.is_allowed() {
             return Ok(());
@@ -58,7 +60,8 @@ impl<M: ModuleCore> Conn<M> {
             inv.step = None;
         }
         let cx = self.context()?;
-        self.permit(&cx, &inv.command, inv.record.as_deref())?;
+        self.permit(&cx, &inv.command, inv.record.as_deref())
+            .await?;
         // Cloned before `apply` takes `inv`: a conflict names fields of THIS record, whatever `by` says.
         let record = inv.record.clone();
         self.core
@@ -127,7 +130,7 @@ impl<M: ModuleCore> Conn<M> {
 
     pub(super) async fn read_blob(&self, record: &str, field: &str) -> Result<Blob, Refusal> {
         let cx = self.context()?;
-        self.permit(&cx, READ_COMMAND, Some(record))?;
+        self.permit(&cx, READ_COMMAND, Some(record)).await?;
         if self.core.rules().hidden(&cx, record, field).is_some() {
             return Err(Refusal::forbidden("hidden"));
         }
@@ -136,7 +139,7 @@ impl<M: ModuleCore> Conn<M> {
 
     pub(super) async fn revert(&self, change: &str, step: StepRef) -> Result<Applied, Refusal> {
         let cx = self.context()?;
-        self.permit(&cx, REVERT_COMMAND, Some(change))?;
+        self.permit(&cx, REVERT_COMMAND, Some(change)).await?;
         self.core
             .revert(&cx, change, step)
             .await

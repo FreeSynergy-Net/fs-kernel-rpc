@@ -10,7 +10,8 @@ use std::sync::Arc;
 
 use capnp::capability::FromClientHook;
 use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::{Actor, ModuleCore};
+use fs_interfaces::module::{Actor, ModuleCore, Refusal};
+use fs_interfaces::object::{Budget, Permit, Permits, ProfileRef, Reply, STEPS};
 use fs_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Guarded, PerConnection, Ports};
 use fs_settings::{
@@ -96,10 +97,36 @@ pub fn ports() -> Ports {
         },
         |_: &Caller| Some(person(PERSON)),
     )
+    .with_permits(RunPermits)
 }
 
+/// Pattern: Test double (Fake of the port `Permits`) - the one profile `run` lists the commands of the settings form; the bot of these
+/// tests sits in a run under it (step 2b), so it is the RULES of the module that decide, as before. Any other profile is unknown.
+struct RunPermits;
+
+impl Permits for RunPermits {
+    fn permit<'a>(&'a self, profile: &'a ProfileRef) -> Reply<'a, Permit> {
+        let found = (profile.name() == "run").then(|| {
+            Permit::of(
+                ["value.set", "value.reset", "form.read"],
+                Vec::new(),
+                Budget::of([(STEPS, 1000)]),
+            )
+            .expect("a permit")
+        });
+        Box::pin(std::future::ready(
+            found.ok_or_else(|| Refusal::forbidden("unknown-profile")),
+        ))
+    }
+}
+
+/// The connection of `who`: the system id `bot` is a bot in a run (profile `run`, fixed here), everybody else a person without a profile.
 pub fn connect<M: ModuleCore>(g: &mut Guarded<M>, who: &str) -> form_source::Client {
-    FromClientHook::new(g.bootstrap(&Caller::new(who, None)).hook)
+    let caller = Caller::new(who, None);
+    if who == "bot" {
+        return g.connect_run(&caller, ProfileRef::named("run").expect("a name"));
+    }
+    FromClientHook::new(g.bootstrap(&caller).hook)
 }
 
 /// What a write answered.

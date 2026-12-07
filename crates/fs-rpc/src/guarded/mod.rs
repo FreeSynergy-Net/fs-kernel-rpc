@@ -5,6 +5,7 @@ mod blob;
 mod conn;
 mod hub;
 mod ports;
+mod seat;
 mod steps;
 mod wire;
 mod wrapper;
@@ -13,7 +14,7 @@ use wrapper::Clock;
 
 pub use hub::WatchHub;
 pub use ports::{
-    ActorOfConnection, AllBots, FixedPerson, LocalPerson, OsUserIsPerson, PersonOfConnection,
-    Ports, id_usable,
+    ActorOfConnection, AllBots, FixedPerson, LocalPerson, NoPermits, OsUserIsPerson,
+    PersonOfConnection, Ports, id_usable,
 };
 pub use wrapper::{Guarded, READ_COMMAND, REVERT_COMMAND, WATCH_COMMAND};
