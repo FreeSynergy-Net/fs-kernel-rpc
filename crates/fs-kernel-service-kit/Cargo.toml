@@ -1,0 +1,22 @@
+[package]
+name = "fs-kernel-service-kit"
+description = "The parts every FreeSynergy module service shares: strict command arguments, refusals of the form source, change values and the change feed"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+
+[dependencies]
+fs-rpc = { path = "../fs-rpc", version = "0.5.0", registry = "freesynergy" }
+fs-interfaces = { version = "0.5.4", registry = "freesynergy" }
+fs-objects = { version = "0.1", registry = "freesynergy" }
+fs-types = { version = "0.1", registry = "freesynergy" }
+capnp = "0.27"
+tokio = { version = "1", features = ["rt", "sync"] }
+uuid = "1"
+
+[dev-dependencies]
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "sync", "macros"] }

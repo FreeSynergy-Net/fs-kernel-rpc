@@ -694,6 +694,20 @@ source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "938718e308210aa71c94f1c630864c625b761629f07020b832d8b1d62f47a4c0"
 
 [[package]]
+name = "fs-kernel-service-kit"
+version = "0.5.0"
+dependencies = [
+ "capnp",
+ "fs-interfaces",
+ "fs-objects",
+ "fs-rpc",
+ "fs-types",
+ "serde_json",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "fs-module"
 version = "0.5.4"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"

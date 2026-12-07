@@ -45,7 +45,7 @@ FreeSynergy is a family of programs that are free for everyone, forever, and tha
 
 ## For developers
 
-- Library crates: `fs-trusted-path` (`crates/fs-trusted-path`; the system-place check and the Windows identity/rights basics that `fs-rpc` uses), `fs-rpc` (`crates/fs-rpc`; it was the module `rpc` of fs-interfaces up to v0.0.25: `fs_interfaces::rpc::X` is now `fs_rpc::X`) and `fs-settings-rpc`. `fs-starter` (the program shell) moved to the repo `fs-starter` in 0.0.4.
+- Library crates: `fs-trusted-path` (`crates/fs-trusted-path`; the system-place check and the Windows identity/rights basics that `fs-rpc` uses), `fs-rpc` (`crates/fs-rpc`; it was the module `rpc` of fs-interfaces up to v0.0.25: `fs_interfaces::rpc::X` is now `fs_rpc::X`), `fs-settings-rpc` and `fs-kernel-service-kit` (`crates/fs-kernel-service-kit`; the parts every module service shares: command arguments, refusals, change values, change feed). `fs-starter` (the program shell) moved to the repo `fs-starter` in 0.0.4.
 - Dependencies from the registry `freesynergy`: `fs-types` 0.1, `fs-interfaces` 0.5, `fs-objects` 0.1 (only `ObjectId` and `Envelope` of the v4 layer, no feature `v5`).
 - No code generation here: the generated Cap'n Proto modules (`common_capnp` and so on) come from fs-interfaces; there is no `build.rs` and no schema compiler.
 - Use it from the registry: `fs-rpc = { version = "0.5", registry = "freesynergy" }` once that version is published; Cargo unites the compatible versions of fs-types and fs-interfaces, so your lock holds one copy of the generated types.
