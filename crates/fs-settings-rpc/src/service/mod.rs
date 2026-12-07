@@ -5,6 +5,8 @@
 //! log come from the service (`now`, `os_user`), never from the caller. Must run on a `LocalSet` (capnp-rpc), as fs-rpc `serve`.
 
 mod admin;
+mod config;
+mod door;
 mod guard;
 #[cfg(test)]
 mod guard_tests;
@@ -14,5 +16,8 @@ mod port;
 mod refused;
 mod store;
 
-pub use hub::{ClaimNote, OsUserOf, SettingsCallers, SettingsService};
+pub use config::{ClaimNote, OsUserOf, PersonOf, SettingsService};
+pub(crate) use door::Door;
+pub use door::{LockRightsOfSeat, NobodyLocks, OwnerIsAdmin};
+pub use hub::SettingsCallers;
 pub(crate) use hub::{Shared, blocking, err};

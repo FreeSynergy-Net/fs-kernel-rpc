@@ -122,6 +122,6 @@ pub use starter::{CommandStarter, ServerStarter};
 pub use stop::stop_self;
 pub use transport::{
     BoundSocket, Caller, CallerError, CallerSource, PerConnection, Shared, bind_socket,
-    companion_path, default_socket,
+    companion_path, default_socket, own_user_id,
 };
 pub use with_form_source::with_form_source;

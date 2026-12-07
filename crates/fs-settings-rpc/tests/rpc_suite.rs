@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use fs_conformance::{Need, Options, RuleId, run};
 use fs_settings::suite::{StoreFixture, StoreSuite};
-use fs_settings::{InstanceStore, MemoryStore, SettingsStore};
+use fs_settings::{Catalog, Declares, InstanceStore, MemoryStore, SettingsStore, ShellSettings};
 use fs_settings_rpc::SettingsService;
 use support::{Combined, Server, dir, serve_on};
 use tempfile::TempDir;
@@ -30,6 +30,11 @@ impl StoreFixture for RpcFixture {
             // The suite expects the actor it passes in `Stampd` (`https://example.org/people/suite`); over RPC the actor is the
             // connection's, so the fixture's connection IS that actor.
             svc.actor_of = Arc::new(|_| support::reference("https://example.org/people/suite"));
+            // PR-5b: instance writes go through `Admin`, which knows only declared keys: the shell's, as the suite uses them.
+            let styles: Vec<String> = ["calm", "dark", "light"].map(String::from).to_vec();
+            let shell =
+                ShellSettings::new(styles, "calm".into(), vec!["main".into()], "main".into());
+            svc.catalog = Catalog::of(shell.declarations().unwrap()).unwrap();
             svc
         }));
         Arc::new(Combined::open(&socket))

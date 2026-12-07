@@ -28,7 +28,8 @@ pub const WEEK: &str = "program.tasks.week-start";
 pub const DENSITY: &str = "program.tasks.density";
 pub const AI: &str = "program.tasks.ai-switch";
 pub const PINNED: &str = "program.tasks.pinned";
-const PERSON: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
+pub const PERSON: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
+const OTHER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e02";
 
 pub fn run<F: Future>(f: F) -> F::Output {
     let rt = tokio::runtime::Builder::new_current_thread()
@@ -82,7 +83,7 @@ pub fn lock_pinned(store: &MemoryStore) {
 
 pub fn core(store: &MemoryStore) -> SettingsCore<MemoryStore> {
     let program = ProgramName::new("tasks").unwrap();
-    SettingsCore::new(program, catalog(), Arc::new(store.clone()))
+    SettingsCore::new(program, catalog(), Arc::new(store.clone()), person(PERSON))
 }
 
 /// The ports: the system id `bot` is a bot, everybody else a person (the actor comes from the connection, never from a field).
@@ -95,7 +96,7 @@ pub fn ports() -> Ports {
                 Actor::Person
             }
         },
-        |_: &Caller| Some(person(PERSON)),
+        |c: &Caller| Some(person(if c.id() == "other" { OTHER } else { PERSON })),
     )
     .with_permits(RunPermits)
 }
@@ -120,10 +121,11 @@ impl Permits for RunPermits {
     }
 }
 
-/// The connection of `who`: the system id `bot` is a bot in a run (profile `run`, fixed here), everybody else a person without a profile.
+/// The connection of `who`: `bot` is a bot in a run (profile `run`, fixed here), `run` a run of the owner, `other` another person,
+/// everybody else the owner without a profile.
 pub fn connect<M: ModuleCore>(g: &mut Guarded<M>, who: &str) -> form_source::Client {
     let caller = Caller::new(who, None);
-    if who == "bot" {
+    if who == "bot" || who == "run" {
         return g.connect_run(&caller, ProfileRef::named("run").expect("a name"));
     }
     FromClientHook::new(g.bootstrap(&caller).hook)

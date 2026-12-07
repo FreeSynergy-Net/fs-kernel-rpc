@@ -2,11 +2,12 @@
 //!
 //! Pattern: Strategy - `SettingsRules` is the `RightsRules` of ONE data kind (settings); the wrapper `fs_rpc::Guarded` asks it before
 //! every read and every change, the module (`SettingsCore`) never checks a right itself. Fail closed: everything that is not a
-//! person (`Actor::Bot` and every actor added later) is restricted.
+//! person outside a run (a bot, a run, every actor added later) is restricted.
 
 use std::collections::BTreeSet;
 
-use fs_interfaces::module::{Actor, Ask, Context, HiddenReason, RightsRules, Verdict};
+use fs_interfaces::module::{Ask, Context, HiddenReason, RightsRules, Verdict};
+use fs_interfaces::object::refuse_profile_write;
 use fs_settings::Catalog;
 
 /// The reason code of a refusal by these rules (a code, never a sentence).
@@ -36,8 +37,8 @@ impl SettingsRules {
     }
 
     fn restricted(who: &Context, record: &str) -> bool {
-        // `!=`, never `== Bot`: an actor added later is restricted too.
-        who.actor != Actor::Person && !record.is_empty()
+        // The contract's rule: a person outside a run; a bot, a run and an actor added later are restricted.
+        refuse_profile_write(who).is_err() && !record.is_empty()
     }
 }
 

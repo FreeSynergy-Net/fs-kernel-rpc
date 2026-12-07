@@ -27,7 +27,11 @@ fn forged_and_empty_by_do_not_change_the_actor() {
     let claims = Arc::new(Mutex::new(Vec::<String>::new()));
     let noted = claims.clone();
     let server = serve_per(&tmp.path().join("i.sock"), move || {
-        let mut svc = SettingsService::new_os_user_is_person(shared.clone(), Some(shared));
+        let mut svc = support::numbers(SettingsService::new_os_user_is_person(
+            shared.clone(),
+            Some(shared),
+        ));
+        svc.rights = Arc::new(support::AnyAdmin);
         svc.claimed_by = Some(Arc::new(move |by: &str| {
             noted.lock().unwrap().push(by.to_owned());
         }));
@@ -70,7 +74,14 @@ fn each_connection_gets_its_own_caller() {
     let spy = Spy::new();
     let shared = spy.clone();
     let server = serve_per(&tmp.path().join("i.sock"), move || Faked {
-        inner: SettingsService::new_os_user_is_person(shared.clone(), Some(shared)).callers(),
+        inner: {
+            let mut svc = support::numbers(SettingsService::new_os_user_is_person(
+                shared.clone(),
+                Some(shared),
+            ));
+            svc.rights = Arc::new(support::AnyAdmin);
+            svc.callers()
+        },
         callers: vec![
             Caller::new("1001", Some("alice".to_owned())),
             Caller::new("1002", None),
@@ -158,7 +169,10 @@ fn the_real_transport_names_the_user_and_the_default_hooks_are_there() {
     let spy = Spy::new();
     let shared = spy.clone();
     let server = serve_on(&tmp.path().join("i.sock"), move || {
-        SettingsService::new_os_user_is_person(shared.clone(), Some(shared))
+        support::numbers(SettingsService::new_os_user_is_person(
+            shared.clone(),
+            Some(shared),
+        ))
     });
     write(&RpcInstanceAdmin::open(&server.socket, FORGED, times()), 1);
     let seen = spy.seen.lock().unwrap().clone();

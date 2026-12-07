@@ -8,23 +8,37 @@ use fs_settings::{
     Coded, Health, IndexFn, Instance, InstanceLogEntry, InstanceStore, LockChange, Place,
     ProfileSet, Raw, Scope, SettingCode, SettingKey, SettingsStore, Snapshot, Stamp, Stampd,
 };
-use fs_types::ObjectId;
+use fs_types::{ObjectId, Utc};
 
 /// The port behind an `Arc`.
-pub(crate) struct Held<T: ?Sized>(pub(crate) Arc<T>);
+pub(crate) struct Held<T: ?Sized> {
+    pub(crate) port: Arc<T>,
+    /// The service's clock for the instance log (`Admin` only takes a plain function); `None`: the stamp as given.
+    pub(crate) clock: Option<Arc<dyn Fn() -> Utc + Send + Sync>>,
+}
+
+impl<T: ?Sized> Held<T> {
+    fn stamped(&self, who: &Stampd) -> Stampd {
+        let mut who = who.clone();
+        if let Some(now) = &self.clock {
+            who.at = now();
+        }
+        who
+    }
+}
 
 impl<T: SettingsStore + ?Sized> SettingsStore for Held<T> {
     fn stamp(&self) -> Stamp {
-        self.0.stamp()
+        self.port.stamp()
     }
     fn health(&self) -> Health {
-        self.0.health()
+        self.port.health()
     }
     fn instance(&self) -> Instance {
-        self.0.instance()
+        self.port.instance()
     }
     fn profile(&self, scope: &Scope, place: Place, profile: u64) -> Snapshot {
-        self.0.profile(scope, place, profile)
+        self.port.profile(scope, place, profile)
     }
     fn write(
         &self,
@@ -34,16 +48,16 @@ impl<T: SettingsStore + ?Sized> SettingsStore for Held<T> {
         key: &SettingKey,
         raw: Option<&Raw>,
     ) -> Result<(), Coded<SettingCode>> {
-        self.0.write(scope, place, profile, key, raw)
+        self.port.write(scope, place, profile, key, raw)
     }
     fn clear(&self, scope: &Scope, profile: u64) -> Result<(), Coded<SettingCode>> {
-        self.0.clear(scope, profile)
+        self.port.clear(scope, profile)
     }
     fn index(&self) -> (ProfileSet<u64>, Vec<Coded<SettingCode>>) {
-        self.0.index()
+        self.port.index()
     }
     fn update_index(&self, f: &mut IndexFn<'_>) -> Result<ProfileSet<u64>, Coded<SettingCode>> {
-        self.0.update_index(f)
+        self.port.update_index(f)
     }
 }
 
@@ -54,7 +68,7 @@ impl<T: InstanceStore + ?Sized> InstanceStore for Held<T> {
         raw: Option<&Raw>,
         who: &Stampd,
     ) -> Result<bool, Coded<SettingCode>> {
-        self.0.write_instance(key, raw, who)
+        self.port.write_instance(key, raw, &self.stamped(who))
     }
     fn write_lock(
         &self,
@@ -62,9 +76,9 @@ impl<T: InstanceStore + ?Sized> InstanceStore for Held<T> {
         change: &LockChange,
         who: &Stampd,
     ) -> Result<bool, Coded<SettingCode>> {
-        self.0.write_lock(key, change, who)
+        self.port.write_lock(key, change, &self.stamped(who))
     }
     fn instance_log(&self, after: Option<ObjectId>, size: u32) -> Vec<InstanceLogEntry> {
-        self.0.instance_log(after, size)
+        self.port.instance_log(after, size)
     }
 }

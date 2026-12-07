@@ -163,16 +163,17 @@ fn a_bot_cannot_set_a_human_only_setting() {
     });
 }
 
-/// The counter-proof: with rules "everything is allowed" the bot sees it AND sets it (both facts of the two tests above turn around).
+/// The counter-proof: with rules "everything is allowed" the bot SEES it (so it is the rules that hide it), and still does not set it:
+/// the write is asked again at the target (`Surface::of`).
 #[test]
-fn counter_rules_that_allow_everything_let_the_bot_in() {
+fn counter_rules_that_allow_everything_show_it_but_the_target_still_refuses() {
     run(async {
         let (a, b) = (MemoryStore::new(), MemoryStore::new());
         assert!(
             bot_sees(lax(&a)).await,
             "with AllowAll the bot sees the setting"
         );
-        assert!(bot_sets(lax(&b), &b).await, "with AllowAll the bot sets it");
+        assert!(!bot_sets(lax(&b), &b).await, "the target refuses the bot");
     });
 }
 #[test]
@@ -222,5 +223,53 @@ fn bad_calls_are_refused_and_change_nothing() {
             );
         }
         assert_eq!(stored(&store, WEEK), None);
+    });
+}
+
+/// PR-5b: the form door's write commands with the four senders. Only the owner outside a run changes something; the run holds a
+/// permit that lists the commands, so it is the TARGET that refuses it, not step 2b.
+#[test]
+fn only_the_owner_outside_a_run_sets_and_resets() {
+    run(async {
+        for (who, writes) in [
+            ("person", true),
+            ("other", false),
+            ("bot", false),
+            ("run", false),
+        ] {
+            let store = MemoryStore::new();
+            let mut g = Guarded::new(core(&store), ports());
+            let owner = connect(&mut g, "person");
+            let sender = connect(&mut g, who);
+            let set = invoke(&sender, "value.set", WEEK, &[("value", "4")]).await;
+            assert_eq!(!set.failed, writes, "{who}: {set:?}");
+            assert_eq!(stored(&store, WEEK), writes.then_some(Raw::Int(4)), "{who}");
+            assert!(
+                !invoke(&owner, "value.set", WEEK, &[("value", "5")])
+                    .await
+                    .failed
+            );
+            let reset = invoke(&sender, "value.reset", WEEK, &[]).await;
+            assert_eq!(!reset.failed, writes, "{who}: {reset:?}");
+            assert_eq!(
+                stored(&store, WEEK),
+                (!writes).then_some(Raw::Int(5)),
+                "{who}"
+            );
+            if !writes {
+                assert_eq!((set.status, reset.status), (403, 403), "{who}");
+            }
+        }
+    });
+}
+
+/// A run of a person is restricted like a bot at the form door too: it does not see a `human_only` setting.
+#[test]
+fn a_run_of_the_owner_does_not_see_a_human_only_setting() {
+    run(async {
+        let store = MemoryStore::new();
+        let mut g = Guarded::new(core(&store), ports());
+        let run = connect(&mut g, "run");
+        assert!(!rows(&run).await.iter().any(|(id, _)| id == AI));
     });
 }

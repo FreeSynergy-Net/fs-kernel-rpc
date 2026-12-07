@@ -17,7 +17,7 @@ pub(crate) use windows::beat;
 
 pub(super) use endpoint::{Accepted, Endpoint};
 pub(super) use peer::bootstrap_for;
-pub use peer::{Caller, CallerError, CallerSource, PerConnection, Shared};
+pub use peer::{Caller, CallerError, CallerSource, PerConnection, Shared, own_user_id};
 pub use socket::{BoundSocket, bind_socket, companion_path, default_socket};
 #[cfg(unix)]
 pub(super) use unix::Unix as System;

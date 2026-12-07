@@ -2,6 +2,11 @@
 
 Version = tag.
 
+## Unreleased
+
+Break: every write port of `fs-settings-rpc` asks the seat of the connection (`fs_rpc::Ports::seat`, new, with `fs_rpc::own_user_id`): no bot and no run writes; only the owner writes values and profiles; instance writes go through `fs_settings::Admin` (declared keys only) with the lock right (`SettingsService::rights`). `SettingsService` has new fields `persons`, `owner`, `rights`; `SettingsCore::new` takes the owner. No change of the contract `settings`. Written with the help of Claude (Anthropic).
+- Auf Deutsch: Bruch: jeder Schreib-Port von `fs-settings-rpc` fragt den Sitz der Verbindung: kein Bot und kein Lauf schreibt; Werte und Profile schreibt nur der Eigentümer; Instanz-Schreiben geht über `Admin` (nur deklarierte keys) mit dem Sperr-Recht. Neue Felder in `SettingsService`, `SettingsCore::new` nimmt den Eigentümer. Kein neues Vertragsfeld. Mit KI-Hilfe geschrieben (Claude).
+
 ## 0.4.0
 
 Break (scheme 0.N.x, a break = N): `fs-settings-rpc` now builds against `fs-settings` 0.2 (before: 0.1); breaking for users of `fs-settings` 0.1, because `RpcSettingsStore` implements the trait `SettingsStore` of `fs-settings`, which now comes from the 0.2 line (two `fs-settings` versions in one graph do not unify). `fs-settings` 0.2.x also brings `fs-components-words` 0.2.x. No code change was needed in `fs-settings-rpc` (`cargo check -p fs-settings-rpc --all-targets --all-features` is green); `fs-rpc` and `fs-trusted-path` have no API change and only follow the workspace version, so all three crates are 0.4.0. Written by a worker with the help of Claude (Anthropic).

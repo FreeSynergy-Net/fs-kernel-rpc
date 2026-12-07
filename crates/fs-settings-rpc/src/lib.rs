@@ -22,6 +22,9 @@
 //! The contract `settings` (0.2) and its generated code are the owner's: `fs-interfaces` v0.0.29 (`fs_interfaces::settings_capnp`),
 //! re-exported here; this crate keeps no copy of the schema.
 //!
+//! Writing: every write port asks the SEAT of the connection ([`fs_rpc::Ports::seat`]) at the door (`service/door.rs`): no bot and no
+//! run writes, only the owner writes values and profiles, the instance layer goes through `fs_settings::Admin` with its lock right.
+//!
 //! Pattern: Adapter (both directions) + Proxy (client cache) + Facade (service); Template Method (steps) - `SettingsCore`; Strategy - `SettingsRules`.
 //! Written with Claude (Anthropic) as the coding assistant.
 
@@ -51,6 +54,7 @@ pub use client::{
     ClientTimes, LIVELOCK_MAX, RpcInstanceAdmin, RpcSettingsStore, Watching, unreachable_at,
 };
 pub use ensure::{SERVICE_PROGRAM, ensure_service, ensure_service_with, find_service_program};
+pub use identity::person_of;
 pub use identity::{
     actor_of, claim_line, id_usable, log_claim, log_refused, os_user_of, refused_line,
 };
@@ -58,4 +62,7 @@ pub use module_core::{LEVEL as MODULE_LEVEL, RESET, SET, SettingsCore};
 pub use module_rows::FORM;
 pub use module_rules::{HUMAN_ONLY, SettingsRules};
 pub use problem::{CALLER_UNKNOWN, HISTORY_CUT, HISTORY_STUCK, from_problem, to_problem};
-pub use service::{ClaimNote, OsUserOf, SettingsCallers, SettingsService};
+pub use service::{
+    ClaimNote, LockRightsOfSeat, NobodyLocks, OsUserOf, OwnerIsAdmin, PersonOf, SettingsCallers,
+    SettingsService,
+};

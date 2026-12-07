@@ -25,6 +25,7 @@ pub(crate) fn refusal_of(code: &Coded<SettingCode>) -> Refusal {
     match code.code() {
         SettingCode::Locked => refuse("conflict", 409, "locked"),
         SettingCode::NotDeclared => refuse("unknown-record", 404, "no such setting"),
+        SettingCode::NoRight => refuse("forbidden", 403, "no-right"),
         SettingCode::WrongType
         | SettingCode::OutOfRange
         | SettingCode::UnknownChoice

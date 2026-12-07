@@ -31,7 +31,10 @@ fn admin_writes_reach_the_watchers() {
     let spy = Spy::new();
     let shared = spy.clone();
     let server = serve_on(&tmp.path().join("i.sock"), move || {
-        SettingsService::new_os_user_is_person(shared.clone(), Some(shared))
+        support::texts(SettingsService::new_os_user_is_person(
+            shared.clone(),
+            Some(shared),
+        ))
     });
     let watcher = RpcSettingsStore::open(&server.socket, &program("tasks"), times());
     let (tx, rx) = mpsc::channel();

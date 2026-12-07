@@ -12,6 +12,24 @@ use std::io;
 use capnp::capability::Client;
 
 /// Who is on the other end: what the system says about the process that opened the connection.
+/// The system's id of the user THIS process runs as, in the form of [`Caller::id`]: what a service compares a caller with to
+/// know its own owner. `None` where the system does not say (then nobody is the owner: fail closed).
+#[must_use]
+pub fn own_user_id() -> Option<String> {
+    #[cfg(unix)]
+    {
+        Some(rustix::process::geteuid().as_raw().to_string())
+    }
+    #[cfg(windows)]
+    {
+        fs_trusted_path::windows::sid::me().ok()?.user.text().ok()
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        None
+    }
+}
+
 /// Pattern: Value object - equal by what it holds (id, name, pid), no identity of its own, never changed after the transport made it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Caller {

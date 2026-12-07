@@ -1,12 +1,12 @@
-//! The guard on its own: the filter of problems and snapshots, the clear of a profile, the read limit of the log.
+//! The guard on its own: the filter of problems and snapshots, the read limit of the log.
 //!
 //! Pattern: none, tests only (every server way run as a bot and as a person against the guard of `guard.rs`).
 
 use std::sync::Arc;
 
 use fs_settings::{
-    Actor, Catalog, Coded, Declaration, GroupId, InstanceStore, Kind, MemoryStore, Place, Raw,
-    Scope, SettingCode, SettingKey, SettingsStore, Snapshot, Stampd, Value, keys,
+    Actor, Catalog, Coded, Declaration, GroupId, InstanceStore, Kind, MemoryStore, Raw,
+    SettingCode, SettingKey, Snapshot, Stampd, Value, keys,
 };
 use fs_types::coded::Param;
 use fs_types::{BasicValue, Reference, Utc};
@@ -93,30 +93,6 @@ fn a_snapshot_for_a_bot_holds_only_declared_visible_keys() {
         "an undeclared key is no key for a bot (fail closed)"
     );
     assert_eq!(guard().snapshot(Actor::Person, snap.clone()), snap);
-}
-
-#[test]
-fn a_clear_for_a_bot_removes_what_it_sees_and_keeps_the_hidden_key() {
-    let store = MemoryStore::new();
-    let (hidden, open) = (key("fs.mcp.enabled"), key("fs.look.compact"));
-    for place in [Place::Profile, Place::Device] {
-        for k in [&hidden, &open] {
-            store
-                .write(&Scope::General, place, 0, k, Some(&Raw::Bool(true)))
-                .unwrap();
-        }
-    }
-    guard()
-        .clear(Actor::Bot, &store, &Scope::General, 0)
-        .unwrap();
-    for place in [Place::Profile, Place::Device] {
-        let left: Vec<_> = store
-            .profile(&Scope::General, place, 0)
-            .values
-            .into_keys()
-            .collect();
-        assert_eq!(left, std::slice::from_ref(&hidden), "{place:?}");
-    }
 }
 
 /// The read limit: more hidden lines than one call reads, then a page that is empty AND cut (the service turns it into `history-cut`).

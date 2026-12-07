@@ -1,8 +1,8 @@
-//! `Guard`: the ONE place where the service asks what an actor may see: every way a bot can reach (profile read, write, clear, health,
+//! `Guard`: the ONE place where the service asks what an actor may see: every way a bot can reach (profile read, write, health,
 //! index problems, the instance layer, the log) asks here, and here the answer comes from `fs_settings::Surface` ([`Surface::sees`], [`Surface::history`]),
 //! never from a rule of this crate. A person is served as before (no filter); every other actor is restricted like a bot, also one added later.
 //!
-//! A restricted actor sees a key only when the catalog declares it and does not declare it `human_only`; a refused write answers like a key
+//! Who may WRITE is the door's question (`door.rs`); here is only what exists. A restricted actor sees a key only when the catalog declares it and does not declare it `human_only`; a refused write answers like a key
 //! nobody declared (`not-declared`), a read leaves the key out, a problem that names a hidden key is dropped (and the `line` of any problem,
 //! as `Surface::problems` does). A service without a catalog therefore shows a bot nothing (fail closed). `watch` tells the stamp only.
 //!
@@ -11,9 +11,8 @@
 use std::sync::Arc;
 
 use fs_settings::{
-    Actor, Admin, Catalog, Coded, Instance, InstanceLogEntry, InstanceStore, NoLockRights, Place,
-    ProgramName, Scope, SettingCode, SettingKey, SettingsStore, Snapshot, Surface, keys,
-    system_clock,
+    Actor, Admin, Catalog, Coded, Instance, InstanceLogEntry, InstanceStore, NoLockRights,
+    ProgramName, SettingCode, SettingKey, SettingsStore, Snapshot, Surface, keys, system_clock,
 };
 use fs_types::coded::Param;
 use fs_types::{BasicValue, ObjectId, Reference};
@@ -112,27 +111,6 @@ impl Guard {
             .collect()
     }
 
-    /// `clear` of a whole profile, for a restricted actor: only the keys it can see are removed.
-    pub(crate) fn clear<S: SettingsStore + ?Sized>(
-        &self,
-        actor: Actor,
-        port: &S,
-        scope: &Scope,
-        profile: u64,
-    ) -> Result<(), Coded<SettingCode>> {
-        if Self::person(actor) {
-            return port.clear(scope, profile);
-        }
-        for place in [Place::Profile, Place::Device] {
-            for key in port.profile(scope, place, profile).values.keys() {
-                if self.visible(actor, key) {
-                    port.write(scope, place, profile, key, None)?;
-                }
-            }
-        }
-        Ok(())
-    }
-
     /// The page of the instance log after `after`: for a restricted actor the filtered, bounded read of the module.
     pub(crate) fn log<I: InstanceStore + ?Sized + 'static>(
         &self,
@@ -148,7 +126,10 @@ impl Guard {
             };
         }
         let admin = Admin {
-            store: Arc::new(Held(instance.clone())),
+            store: Arc::new(Held {
+                port: instance.clone(),
+                clock: None,
+            }),
             rights: Arc::new(NoLockRights),
             by: Reference::parse("urn:fs:os-user:guard").expect("a valid IRI"),
             catalog: self.settings.catalog().clone(),

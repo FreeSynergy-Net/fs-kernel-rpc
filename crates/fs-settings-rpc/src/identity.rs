@@ -4,7 +4,7 @@
 //! Pattern: Adapter (system answer -> actor reference). The caller is NEVER read from a field of the client, an argument or the environment.
 
 use fs_rpc::Caller;
-use fs_types::{BasicValue, Reference};
+use fs_types::{BasicValue, PersonArt, PersonRef, Reference};
 
 /// The OS user of the log: the NAME the system has for the caller (display), the number (`Caller::id`) when it has none. One form.
 #[must_use]
@@ -40,6 +40,16 @@ pub fn actor_of(caller: &Caller) -> Reference {
         return unknown();
     }
     Reference::parse(&format!("urn:fs:os-user:{}", caller.id())).unwrap_or_else(|_| unknown())
+}
+
+/// The default person of a caller: the same IRI as [`actor_of`] (a single place; later the person anchor of the account).
+#[must_use]
+pub fn person_of(caller: &Caller) -> PersonRef {
+    PersonRef {
+        id: actor_of(caller),
+        art: PersonArt::Person,
+        abzug: None,
+    }
 }
 
 /// The line a claimed `by` becomes in the log: the claim as written (quoted, so an empty or odd one is visible) and that it was ignored.

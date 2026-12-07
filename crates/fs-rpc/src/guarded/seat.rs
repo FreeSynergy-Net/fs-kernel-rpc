@@ -11,11 +11,33 @@
 
 use std::cell::RefCell;
 
-use fs_interfaces::module::{Actor, Context, ModuleCore, Refusal};
-use fs_interfaces::object::{Answer, Asked, Command, Permit, STEPS, Stamped, Used};
+use fs_interfaces::module::{Actor, Caller as WhoCaller, Context, ModuleCore, Refusal};
+use fs_interfaces::object::{Answer, Asked, Command, Permit, ProfileRef, STEPS, Stamped, Used};
 use fs_types::Utc;
 
 use super::conn::Conn;
+use super::ports::Ports;
+use crate::transport::Caller;
+
+impl Ports {
+    /// Pattern: Factory Method - THE seat of a connection: its [`Context`], for every door that serves one (the form door
+    /// [`Guarded`](super::Guarded) and a module's own contract). Built from the connection alone, once, by whoever makes the
+    /// connection; `run` is the profile of a seat made for a run, never something a call says. `None`: the connection has no known
+    /// person, the door refuses it everything (fail closed). This is the seat only: step (2b) is asked by `Guarded`.
+    #[must_use]
+    pub fn seat(&self, caller: &Caller, run: Option<ProfileRef>) -> Option<Context> {
+        let person = self.person.person(caller)?;
+        let who = WhoCaller::Connection {
+            system_id: caller.id().to_owned(),
+            system_name: caller.name().map(str::to_owned),
+        };
+        let cx = Context::from_connection(who, self.actor.actor(caller), person);
+        Some(match run {
+            Some(profile) => cx.in_run(profile),
+            None => cx,
+        })
+    }
+}
 
 /// Pattern: Value Object (a counter) - what the run of a connection used so far. The profile itself is NOT here: it sits in the
 /// `Context` of the connection (`Context::run`, set once by `connect_run`), so the module sees it too. The counter is kept here,

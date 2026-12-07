@@ -109,13 +109,14 @@ fn every_writing_way_refuses_a_bot_like_an_undeclared_key_and_changes_nothing() 
     );
 }
 
-/// K3/K4: `clear` of a profile for a bot removes what it sees and leaves the hidden key; for a person all of it.
+/// K3/K4, PR-5b: a bot clears nothing (clearing is writing a profile); a person clears all of it.
 #[test]
-fn a_clear_by_a_bot_leaves_the_hidden_key_and_a_person_clears_all() {
+fn a_clear_by_a_bot_is_refused_and_a_person_clears_all() {
     let w = world(false);
-    manage(&w.bot).clear(&Scope::General, 0).unwrap();
+    let e = manage(&w.bot).clear(&Scope::General, 0).unwrap_err();
+    assert_eq!(code(&e), "no-right");
     let left = w.store.profile(&Scope::General, Place::Profile, 0);
-    assert_eq!(keys_of(&left), [HIDDEN]);
+    assert_eq!(keys_of(&left), [OPEN, HIDDEN]);
     manage(&w.person).clear(&Scope::General, 0).unwrap();
     assert!(
         w.store

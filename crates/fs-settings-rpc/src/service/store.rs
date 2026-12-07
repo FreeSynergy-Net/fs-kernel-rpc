@@ -7,12 +7,12 @@ use std::rc::Rc;
 
 use fs_interfaces::common_capnp::subscription;
 use fs_settings::{
-    Actor, InstanceStore, ProfileCode, ProfileSet, Scope, SettingCode, SettingKey, SettingsStore,
+    InstanceStore, ProfileCode, ProfileSet, Scope, SettingCode, SettingKey, SettingsStore,
     Snapshot, keys,
 };
 
 use super::listeners::Subscription;
-use super::{Shared, blocking, err};
+use super::{Door, Shared, blocking, err};
 use crate::settings_capnp::store;
 use crate::wire::{place_of_wire, read_index, read_raw, read_scope, write_index, write_problems};
 
@@ -50,16 +50,16 @@ fn not_own() -> Coded<SettingCode> {
 pub(crate) struct StoreImpl<S: ?Sized, I: ?Sized> {
     shared: Rc<Shared<S, I>>,
     access: Access,
-    /// Who is on the connection: every answer and every change is filtered for it by the guard.
-    actor: Actor,
+    /// The seat of the connection: every answer is filtered for it, every write asks it first.
+    door: Rc<Door>,
 }
 
 impl<S: ?Sized, I: ?Sized> StoreImpl<S, I> {
-    pub(crate) fn new(shared: Rc<Shared<S, I>>, access: Access, actor: Actor) -> Self {
+    pub(crate) fn new(shared: Rc<Shared<S, I>>, access: Access, door: Rc<Door>) -> Self {
         Self {
             shared,
             access,
-            actor,
+            door,
         }
     }
 }
@@ -93,7 +93,7 @@ where
         let mut out = results.get().init_health();
         match health {
             fs_settings::Health::Defaults(list) => {
-                let list = self.shared.guard.problems(self.actor, list);
+                let list = self.shared.guard.problems(self.door.view(), list);
                 write_problems(
                     out.init_defaults(u32::try_from(list.len()).unwrap_or(0)),
                     &list,
@@ -121,7 +121,7 @@ where
             let port = self.shared.svc.person.clone();
             blocking(move || port.profile(&scope, place, profile)).await?
         };
-        let snapshot = self.shared.guard.snapshot(self.actor, snapshot);
+        let snapshot = self.shared.guard.snapshot(self.door.view(), snapshot);
         crate::wire::write_snapshot(results.get().init_snapshot(), &snapshot);
         Ok(())
     }
@@ -136,10 +136,12 @@ where
         self.access.refuse(&scope).map_err(|c| err(&c))?;
         let (place, profile) = (place_of_wire(p.get_place()?), p.get_profile());
         let key = SettingKey::parse(p.get_key()?.to_str()?).map_err(|c| err(&c))?;
+        // The order of `Surface::save`: a key the seat cannot see does not exist, then the right to write.
         self.shared
             .guard
-            .refuse(self.actor, &key)
+            .refuse(self.door.view(), &key)
             .map_err(|c| err(&c))?;
+        self.door.owner_writes(key.as_str()).map_err(|c| err(&c))?;
         let raw = if p.get_remove() {
             None
         } else {
@@ -162,14 +164,14 @@ where
         params: store::ClearParams,
         mut results: store::ClearResults,
     ) -> Result<(), capnp::Error> {
+        self.door.owner_writes("profile").map_err(|c| err(&c))?;
         let p = params.get()?;
         let scope = read_scope(p.get_scope()?).map_err(|c| err(&c))?;
         self.access.refuse(&scope).map_err(|c| err(&c))?;
         let profile = p.get_profile();
         let port = self.shared.svc.person.clone();
-        let (guard, actor) = (self.shared.guard.clone(), self.actor);
         let stamp = blocking(move || {
-            guard.clear(actor, port.as_ref(), &scope, profile)?;
+            port.clear(&scope, profile)?;
             Ok::<u64, Coded<SettingCode>>(port.stamp().0)
         })
         .await?
@@ -186,7 +188,7 @@ where
     ) -> Result<(), capnp::Error> {
         let port = self.shared.svc.person.clone();
         let (set, problems) = blocking(move || port.index()).await?;
-        let problems = self.shared.guard.problems(self.actor, problems);
+        let problems = self.shared.guard.problems(self.door.view(), problems);
         let mut out = results.get();
         write_index(out.reborrow().init_index(), &set);
         write_problems(
@@ -201,6 +203,7 @@ where
         params: store::ReplaceIndexParams,
         mut results: store::ReplaceIndexResults,
     ) -> Result<(), capnp::Error> {
+        self.door.owner_writes("profile").map_err(|c| err(&c))?;
         let p = params.get()?;
         let expected = read_index(p.get_expected()?).map_err(|c| err(&c))?;
         let wanted = read_index(p.get_wanted()?).map_err(|c| err(&c))?;

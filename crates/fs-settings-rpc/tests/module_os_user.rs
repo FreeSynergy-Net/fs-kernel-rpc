@@ -67,7 +67,12 @@ impl SettingsStore for Spy {
 
 fn core_over(spy: &Arc<Spy>) -> SettingsCore<Spy> {
     let program = fs_settings::ProgramName::new("tasks").unwrap();
-    SettingsCore::new(program, catalog(), spy.clone())
+    SettingsCore::new(
+        program,
+        catalog(),
+        spy.clone(),
+        fs_interfaces::owner::fake::person(module_support::PERSON),
+    )
 }
 
 #[test]

@@ -44,7 +44,11 @@ fn an_unusable_id_is_refused_with_a_code_and_a_log_line() {
     let heard = Arc::new(Mutex::new(Vec::<String>::new()));
     let noted = heard.clone();
     let server = serve_per(&tmp.path().join("i.sock"), move || {
-        let mut svc = SettingsService::new_os_user_is_person(shared.clone(), Some(shared));
+        let mut svc = support::numbers(SettingsService::new_os_user_is_person(
+            shared.clone(),
+            Some(shared),
+        ));
+        svc.rights = Arc::new(support::AnyAdmin);
         svc.refused_note = Some(Arc::new(move |code: &str| {
             noted.lock().unwrap().push(code.to_owned());
         }));

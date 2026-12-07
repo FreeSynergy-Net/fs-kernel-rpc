@@ -5,7 +5,7 @@
 //! ([`ModuleCore`], [`RightsRules`]) and cannot leave a step out, because only [`Guarded`] serves `FormSource` to the
 //! caller. Deviation: not a Template Method in the strict sense (no base class; in Rust the wrapper is generic).
 //!
-//! The [`Context`] of a connection is built ONCE in `connect` (which `bootstrap` calls) from the connection ([`Caller`], [`ActorOfConnection`],
+//! The `Context` of a connection is built ONCE in `connect` (which `bootstrap` calls) by [`Ports::seat`] from the connection ([`Caller`], [`ActorOfConnection`],
 //! [`PersonOfConnection`]) and from nothing else: no call argument, no global, no "current user". `introduce` replaces
 //! only `claimed` (history and undo), never a right. A connection without a known person is refused everything
 //! (fail closed). A verdict is read only through `is_allowed()`; a refusal reason or a hidden reason this code does not
@@ -17,7 +17,7 @@ use std::rc::Rc;
 use capnp::capability::Client;
 use capnp_rpc::new_client;
 use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::{Caller as WhoCaller, ChangeRef, Context, ModuleCore};
+use fs_interfaces::module::{ChangeRef, ModuleCore};
 use fs_interfaces::object::ProfileRef;
 use fs_types::Utc;
 
@@ -119,27 +119,10 @@ impl<M: ModuleCore> Guarded<M> {
             core: self.core.clone(),
             hub: self.hub.clone(),
             clock: self.clock.clone(),
-            cx: RefCell::new(self.context_of(caller).map(|cx| match run {
-                Some(profile) => cx.in_run(profile),
-                None => cx,
-            })),
+            cx: RefCell::new(self.ports.seat(caller, run)),
             ports: self.ports.clone(),
             seat: Seat::default(),
         })
-    }
-
-    /// The context of a new connection, or `None` if the connection has no known person (then it is refused everything).
-    fn context_of(&self, caller: &Caller) -> Option<Context> {
-        let person = self.ports.person.person(caller)?;
-        let who = WhoCaller::Connection {
-            system_id: caller.id().to_owned(),
-            system_name: caller.name().map(str::to_owned),
-        };
-        Some(Context::from_connection(
-            who,
-            self.ports.actor.actor(caller),
-            person,
-        ))
     }
 }
 

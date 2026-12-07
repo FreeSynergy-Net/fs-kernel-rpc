@@ -4,9 +4,9 @@
 //! once in `fs_rpc::Guarded`; Strategy - [`SettingsRules`] are its rights. Deviation: not a Template Method in the strict sense (the
 //! wrapper is generic, there is no base class).
 //!
-//! It keeps nothing of its own: it reads and writes through the port `SettingsStore` (via `fs_settings::Settings`). It checks NO
-//! right (the trait says so): that is the job of [`SettingsRules`], asked by the wrapper before `page` and `apply`; so the view here is
-//! the one of a person and nothing is filtered in this file. A LOCKED setting is no question of rights but a state of the data:
+//! It keeps nothing of its own: it reads and writes through the port `SettingsStore` (via `fs_settings::Settings`). Who may READ
+//! what is the job of [`SettingsRules`], asked by the wrapper before `page`, so the view of a page is the one of a person. A WRITE
+//! is asked again at the target: the owner only, and `Surface::of` with the context of the seat (no bot, no run). A LOCKED setting is no question of rights but a state of the data:
 //! it ends in the refusal 409 `conflict` with the detail `locked`, said by the store. Level 1: no `write_by` log in settings, so no
 //! `changes`, no `revert`, no feed (undo through the own log of settings is a card).
 
@@ -23,6 +23,7 @@ use fs_interfaces::module::{
 use fs_settings::{
     Actor, Catalog, NoSystem, ProgramName, SettingKey, Settings, SettingsStore, Surface, Target,
 };
+use fs_types::PersonRef;
 
 use crate::caller::scoped;
 use crate::identity::os_user_of_module;
@@ -41,19 +42,21 @@ const MAX_PAGE: usize = 1000;
 
 /// Pattern: Template Method (steps) - the settings of one program as a module; see the module doc.
 ///
-/// Called directly it is the view of a PERSON and checks no right: serve it ONLY through `fs_rpc::Guarded` with [`SettingsRules`]
+/// Called directly `page` is the view of a PERSON and checks no right: serve it ONLY through `fs_rpc::Guarded` with [`SettingsRules`]
 /// (never hand it out bare). Its store calls are sync and may block, so `page` and `apply` run them on the blocking pool (as the hub
 /// does), with the OS user of the connection set for exactly that call, so the change log names who changed (the same value as via the hub).
 pub struct SettingsCore<S: SettingsStore> {
     settings: Arc<Settings>,
     rules: SettingsRules,
     store: Arc<S>,
+    /// Whose settings these are: only this person changes them.
+    owner: PersonRef,
 }
 
 impl<S: SettingsStore + 'static> SettingsCore<S> {
-    /// The settings of `program` with `catalog` in `store`; the rules are made of the catalog (its `human_only` keys).
+    /// The settings of `owner` for `program` with `catalog` in `store`; the rules are made of the catalog (its `human_only` keys).
     #[must_use]
-    pub fn new(program: ProgramName, catalog: Catalog, store: Arc<S>) -> Self {
+    pub fn new(program: ProgramName, catalog: Catalog, store: Arc<S>, owner: PersonRef) -> Self {
         let rules = SettingsRules::of(&catalog);
         let settings = Arc::new(Settings::open(
             program,
@@ -65,6 +68,7 @@ impl<S: SettingsStore + 'static> SettingsCore<S> {
             settings,
             rules,
             store,
+            owner,
         }
     }
 
@@ -129,6 +133,7 @@ impl<S: SettingsStore + 'static> SettingsCore<S> {
     /// `value.set` (`text` = `Some`) or `value.reset`.
     fn save(
         settings: &Settings,
+        who: &Context,
         key: &SettingKey,
         text: Option<&str>,
         set: bool,
@@ -144,7 +149,7 @@ impl<S: SettingsStore + 'static> SettingsCore<S> {
             ),
             None => None,
         };
-        Surface::new(settings, Actor::Person)
+        Surface::of(settings, who)
             .save(key, value.as_ref(), Target::ThisProgram)
             .map_err(|c| refusal_of(&c))?;
         let mut done = Applied::default();
@@ -231,8 +236,12 @@ impl<S: SettingsStore + 'static> ModuleCore for SettingsCore<S> {
         }
         let key = Self::key_of(&command)?;
         let text = self.text_arg(&command, set)?.map(str::to_owned);
+        if cx.person.id != self.owner.id {
+            return Err(refuse("forbidden", 403, "no-right"));
+        }
+        let who = cx.clone();
         self.off(cx, move |settings| {
-            Self::save(settings, &key, text.as_deref(), set)
+            Self::save(settings, &who, &key, text.as_deref(), set)
         })
         .await
     }
