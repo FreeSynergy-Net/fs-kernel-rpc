@@ -175,6 +175,7 @@ pub fn instance_port(store: &MemoryStore) -> &dyn InstanceStore {
 mod admins;
 mod human;
 mod more_ports;
+mod noisy;
 mod ports;
 #[allow(unused_imports)]
 pub use admins::*;
@@ -182,5 +183,7 @@ pub use admins::*;
 pub use human::*;
 #[allow(unused_imports)]
 pub use more_ports::*;
+#[allow(unused_imports)]
+pub use noisy::*;
 #[allow(unused_imports)]
 pub use ports::*;
