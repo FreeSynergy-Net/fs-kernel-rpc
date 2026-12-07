@@ -14,6 +14,8 @@
 
 mod guarded_support;
 
+use guarded_support::held::Held;
+
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -199,7 +201,7 @@ fn counter_ii_rules_that_allow_everything_turn_rule_11_red() {
 fn counter_iii_a_stranger_as_the_person_of_the_connection_is_refused_and_applies_nothing() {
     run(async {
         let who = Rc::new(RefCell::new(person(OWNER)));
-        let mut g = Guarded::new(OwnerOnlyModule::new(), ports_of(&who));
+        let mut g = Held::new(OwnerOnlyModule::new(), ports_of(&who));
         let owner = open(&mut g);
         let made = invoke(&owner, OWNED_CREATE, "", &[("text", "mine")]).await;
         assert!(!made.failed, "{made:?}");

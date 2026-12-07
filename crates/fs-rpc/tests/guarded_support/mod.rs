@@ -12,6 +12,7 @@
 )]
 
 pub mod client;
+pub mod held;
 mod rules;
 pub mod scope;
 pub mod where_spec;

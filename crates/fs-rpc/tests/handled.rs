@@ -25,6 +25,7 @@ use fs_rpc::handled::{Handled, Parts};
 use fs_rpc::{Caller, Guarded, Ports, REVERT_COMMAND};
 use fs_types::Utc;
 use guarded_support::client::{connect, invoke_if, run};
+use guarded_support::held::Held;
 
 const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
 const CREATE: &str = "note.create";
@@ -159,14 +160,14 @@ impl Parts for Tiny {
     }
 }
 
-fn world(actor: Actor) -> (Rc<Spy>, Guarded<Handled<Tiny>>) {
+fn world(actor: Actor) -> (Rc<Spy>, Held<Handled<Tiny>>) {
     let spy = Rc::new(Spy::default());
     let core = Handled::new(Tiny::new(&spy, &[CREATE, SEAL])).expect("the two sets are equal");
     let ports = Ports::new(
         move |_: &Caller| actor,
         |c: &Caller| (c.id() != "nobody").then(|| person(OWNER)),
     );
-    (spy, Guarded::new(core, ports))
+    (spy, Held::new(core, ports))
 }
 
 /// H1 + H2 + H4: an undeclared key is `unknown-command` 404 and makes no unit; one command makes exactly one.

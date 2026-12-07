@@ -16,9 +16,10 @@ use fs_interfaces::object::{
     Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS, Trail,
 };
 use fs_interfaces::owner::fake::person;
-use fs_rpc::{Caller, Guarded, PerConnection, Ports, Run, bind_socket, connect, serve_callers};
+use fs_rpc::{Caller, PerConnection, Ports, Run, bind_socket, connect, serve_callers};
 use fs_types::Utc;
 use guarded_support::client::{ALICE, invoke_if, run};
+use guarded_support::held::Held;
 use guarded_support::{CREATE, LIST, Notes, Rules, SEAL};
 use tokio::sync::oneshot;
 
@@ -41,7 +42,7 @@ impl Permits for Lists {
 }
 
 /// The notes behind a wrapper whose clock TICKS at every read: two reads of "now" give two values.
-fn world(actor: Actor) -> (Guarded<Notes>, Rules) {
+fn world(actor: Actor) -> (Held<Notes>, Rules) {
     let rules = Rules::default();
     let ticks = Cell::new(0);
     let clock = Rc::new(move || {
@@ -50,7 +51,7 @@ fn world(actor: Actor) -> (Guarded<Notes>, Rules) {
     });
     let ports =
         Ports::new(move |_: &Caller| actor, |_: &Caller| Some(person(ALICE))).with_permits(Lists);
-    let g = Guarded::with_clock(Notes::new(rules.clone()), ports, clock);
+    let g = Held::with_clock(Notes::new(rules.clone()), ports, clock);
     (g, rules)
 }
 
@@ -67,7 +68,7 @@ const BOTH: [Link; 2] = [Link::LinkedIn, Link::Socket];
 
 impl Link {
     /// A connection to `g`, of the run `of` if one is given.
-    async fn open(self, g: &Guarded<Notes>, of: Option<Rc<Run>>) -> Open {
+    async fn open(self, g: &Held<Notes>, of: Option<Rc<Run>>) -> Open {
         match self {
             Self::LinkedIn => {
                 let caller = Caller::new("in-process", None);
@@ -118,7 +119,7 @@ fn serve<P: PerConnection + 'static>(
     tokio::task::spawn_local(async move { serve_callers(socket, per, until).await.unwrap() });
 }
 
-async fn started(g: &Guarded<Notes>, frames: &[(&str, &str)]) -> Rc<Run> {
+async fn started(g: &Held<Notes>, frames: &[(&str, &str)]) -> Rc<Run> {
     let me = Caller::new("starter", None);
     let mut run: Option<Rc<Run>> = None;
     for (workflow, input) in frames {
@@ -147,7 +148,7 @@ async fn started(g: &Guarded<Notes>, frames: &[(&str, &str)]) -> Rc<Run> {
     run.expect("at least one frame")
 }
 
-fn untouched(g: &Guarded<Notes>, rules: &Rules) {
+fn untouched(g: &Held<Notes>, rules: &Rules) {
     assert!(g.core().sent.borrow().is_empty(), "the module was reached");
     assert!(
         rules.asked.lock().unwrap().is_empty(),

@@ -12,7 +12,7 @@ use guarded_support::{CREATE, Rules};
 
 async fn two_notes(
     rules: &Rules,
-    g: &mut fs_rpc::Guarded<guarded_support::Notes>,
+    g: &mut guarded_support::held::Held<guarded_support::Notes>,
 ) -> fs_interfaces::formsource_capnp::form_source::Client {
     let alice = connect(g, "alice");
     invoke(&alice, CREATE, "", &[("text", "one"), ("secret", "s1")]).await;

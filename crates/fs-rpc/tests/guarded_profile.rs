@@ -7,10 +7,12 @@
 mod guarded_profile_support;
 mod guarded_support;
 
+use guarded_support::held::Held;
+
 use fs_interfaces::module::Actor;
 use fs_interfaces::object::{Budget, ConditionSpec, Permit, SECONDS, STEPS};
 use fs_interfaces::owner::fake::person;
-use fs_rpc::{Caller, Guarded, Ports};
+use fs_rpc::{Caller, Ports};
 use guarded_profile_support::{guarded, permit, plain, seat};
 use guarded_support::client::{ALICE, invoke, run};
 use guarded_support::{CREATE, Notes, Rules, SET};
@@ -138,7 +140,7 @@ fn an_unknown_profile_is_refused() {
         assert_eq!((w.failed, w.status), (true, 403), "{w:?}");
         let rules = Rules::default();
         let bare = Ports::new(|_: &Caller| Actor::Bot, |_: &Caller| Some(person(ALICE)));
-        let g = Guarded::new(Notes::new(rules), bare);
+        let g = Held::new(Notes::new(rules), bare);
         let w = invoke(&seat(&g, "x", "narrow"), CREATE, "", &[("text", "x")]).await;
         assert_eq!((w.failed, w.status), (true, 403), "no store wired: {w:?}");
         assert!(g.core().applied.borrow().is_empty());

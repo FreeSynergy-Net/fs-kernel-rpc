@@ -14,13 +14,19 @@ use std::rc::Rc;
 use fs_interfaces::module::{
     Actor, Caller as WhoCaller, Claimed, Connection, Context, Refusal, Value,
 };
-use fs_interfaces::object::{Command, Permit, Used};
+use fs_interfaces::object::{Command, Permit, Stamped, Used};
 use fs_types::{BasicValue, Utc};
 
 use super::conditions::{ABOUT_RUN, ABOUT_SENDER};
 use super::ports::Ports;
 use super::run::Run;
 use crate::transport::Caller;
+
+#[cfg(test)]
+thread_local! {
+    /// Every stamp [`Seat::stamp`] made on this thread, for the row "one stamp per command".
+    pub(super) static MADE: RefCell<Vec<Stamped>> = const { RefCell::new(Vec::new()) };
+}
 
 /// Pattern: RAII guard - the seat of ONE connection: its [`Context`], its run (if it belongs to one) and the living
 /// [`Connection`] the context is tied to. Dropping the seat ends the connection for everything that asks `Context::link`.
@@ -36,6 +42,22 @@ impl Seat {
     #[must_use]
     pub fn context(&self) -> Context {
         self.cx.borrow().clone()
+    }
+
+    /// THE stamp of `command` on this connection, the one place of fs-rpc that makes one: the trail of the seat's run (empty
+    /// without a run - never anything a caller sent), the context of the connection, the instant the call is asked for.
+    pub(crate) fn stamp(&self, command: Command, at: Utc) -> Stamped {
+        let trail = self
+            .run
+            .as_deref()
+            .map(|run| run.trail().clone())
+            .unwrap_or_default();
+        let stamped = command
+            .under(trail)
+            .stamped_by_connection(self.context(), at);
+        #[cfg(test)]
+        MADE.with_borrow_mut(|made| made.push(stamped.clone()));
+        stamped
     }
 
     /// The run of this seat.
@@ -83,21 +105,31 @@ impl Ports {
         })
     }
 
-    /// Step (2b) for the command `command` on `seat`. A seat without a run: a person is unchanged, anyone else gets the empty
+    /// Step (2b) for the key `command` on `seat`, for a call that is no declared command (a read, a watch, a revert, a run
+    /// start, a module's own contract): such a key has no kind and no activity. A declared command goes through
+    /// `clears_stamp` with the stamp its module is handed.
+    ///
+    /// # Errors
+    /// `forbidden`: outside the profile.
+    pub async fn clears(&self, seat: &Seat, command: &str, at: Utc) -> Result<(), Refusal> {
+        let stamped = seat.stamp(Command::new("", "", command), at);
+        self.clears_stamp(seat, &stamped).await
+    }
+
+    /// Step (2b) for `stamped`, made on `seat` ([`Seat::stamp`]). A seat without a run: a person is unchanged, anyone else gets the empty
     /// permit. A seat of a run: the permits of its lineage (unknown or unreadable = refused), one step charged and checked,
     /// the conditions asked, and the go-ahead for THIS command ([`Cleared::is_for`](fs_interfaces::object::Cleared::is_for)).
     ///
     /// # Errors
     /// `forbidden`: outside the profile.
-    pub async fn clears(&self, seat: &Seat, command: &str, at: Utc) -> Result<(), Refusal> {
-        let cx = seat.context();
-        let stamped = Command::new("", "", command).stamped_by_connection(cx.clone(), at);
+    pub(crate) async fn clears_stamp(&self, seat: &Seat, stamped: &Stamped) -> Result<(), Refusal> {
+        let (cx, at) = (stamped.who(), stamped.at());
         let Some(run) = seat.run() else {
             if cx.actor == Actor::Person {
                 return Ok(());
             }
             return Err(Permit::empty()
-                .check(&stamped, &Used::default())
+                .check(stamped, &Used::default())
                 .err()
                 .unwrap_or_else(|| Refusal::forbidden("no-profile")));
         };
@@ -106,7 +138,7 @@ impl Ports {
         let Some(permit) = permits.last() else {
             return Err(Refusal::forbidden("no-profile"));
         };
-        let asked = permit.check(&stamped, &used)?;
+        let asked = permit.check(stamped, &used)?;
         let answers = match &self.conditions {
             Some(conditions) => {
                 let facts = [
@@ -118,7 +150,7 @@ impl Ports {
             None => vec![fs_interfaces::object::Answer::Open; asked.conditions().len()],
         };
         let cleared = asked.answered(&answers)?;
-        if !cleared.is_for(&stamped) {
+        if !cleared.is_for(stamped) {
             return Err(Refusal::forbidden("outside-profile"));
         }
         Ok(())

@@ -7,10 +7,10 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value (the trait of the module returns it as it is)
 
 use fs_interfaces::module::{
-    Applied, Ask, Blob, ChangePage, ChangesQuery, CommandFacts, Context, HiddenField, Invocation,
-    ModuleCore, Page, PageQuery, Refusal, StepRef, Verdict,
+    Applied, Ask, Blob, ChangePage, ChangesQuery, Context, HiddenField, Invocation, ModuleCore,
+    Page, PageQuery, Refusal, StepRef, Verdict,
 };
-use fs_interfaces::object::{Command, Stamped};
+use fs_interfaces::object::Command;
 
 use fs_types::Utc;
 
@@ -52,6 +52,17 @@ impl<M: ModuleCore> Conn<M> {
     ) -> Result<(), Refusal> {
         // Step 2b, directly BEFORE the rules of the module: the profile of the seat can only narrow what the rules allow.
         self.seat_clears(command, at).await?;
+        self.rules_allow(cx, command, record, at)
+    }
+
+    /// The rules of the module for the instant `at`.
+    fn rules_allow(
+        &self,
+        cx: &Context,
+        command: &str,
+        record: Option<&str>,
+        at: Utc,
+    ) -> Result<(), Refusal> {
         let verdict = self.core.rules().may(&Ask::new(cx, command, record, at));
         if verdict.is_allowed() {
             return Ok(());
@@ -71,39 +82,31 @@ impl<M: ModuleCore> Conn<M> {
             inv.expect = None;
             inv.step = None;
         }
-        let cx = self.context()?;
+        let Some(seat) = self.seat.as_deref() else {
+            return Err(Refusal::forbidden("no-person"));
+        };
+        let cx = seat.context();
         // The declaration first, before profile and rules: unknown key (its text is cut inside `admit`, the one place),
         // then a command for people only sent by a bot or a run.
         let facts = self.core.declared().admit(&inv.command, &cx)?;
+        // ONE now and ONE stamp per command: kind and activity from the declaration, the arguments of the call, the trail
+        // of the seat's run. The profile is asked about THIS stamp and the module is handed the same one.
+        let at = (self.clock)();
+        let mut command = Command::new(&facts.kind, &facts.activity, &inv.command);
+        command.what = inv;
+        let stamped = seat.stamp(command, at);
         if facts.reads.is_some() {
             // A read word never reaches `apply`; the read door that answers it is not built yet.
             return Err(Refusal::of("unsupported", 501, "read-word"));
         }
-        // ONE now per command: the rules are asked for it and the stamp carries it.
-        let at = (self.clock)();
-        self.permit(&cx, &inv.command, inv.record.as_deref(), at)
-            .await?;
-        // Cloned before the stamp takes `inv`: a conflict names fields of THIS record, whatever `by` says.
-        let record = inv.record.clone();
-        let sent = self.stamp(facts, inv, cx.clone(), at);
+        // A conflict names fields of THIS record, whatever `by` says.
+        let record = stamped.command().what.record.as_deref();
+        self.ports.clears_stamp(seat, &stamped).await?;
+        self.rules_allow(&cx, &stamped.command().what.command, record, at)?;
         self.core
-            .apply(&sent)
+            .apply(&stamped)
             .await
-            .map_err(|r| self.scrub(&cx, r, record.as_deref()))
-    }
-
-    /// The stamp of a command that was let through: kind and activity from the declaration, the arguments of the call,
-    /// the trail of the seat's run (empty without one - never anything a caller sent), the context of the connection.
-    fn stamp(&self, facts: &CommandFacts, inv: Invocation, cx: Context, at: Utc) -> Stamped {
-        let trail = self
-            .seat
-            .as_deref()
-            .and_then(Seat::run)
-            .map(|run| run.trail().clone())
-            .unwrap_or_default();
-        let mut command = Command::new(&facts.kind, &facts.activity, &inv.command).under(trail);
-        command.what = inv;
-        command.stamped_by_connection(cx, at)
+            .map_err(|r| self.scrub(&cx, r, record))
     }
 
     /// Fill `may` and `hidden` from the rules. The module lists the commands it offers; the wrapper only strikes out what the

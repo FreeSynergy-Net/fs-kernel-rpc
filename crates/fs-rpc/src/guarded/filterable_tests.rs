@@ -6,9 +6,7 @@
 //! `if struck || filtered` the fourth.
 #![allow(clippy::field_reassign_with_default)]
 
-#[path = "../../tests/guarded_support/mod.rs"]
-mod guarded_support;
-
+use super::guarded_support;
 use super::{Filterable, Guarded, WHERE_MAX_DEPTH, WHERE_MAX_NODES};
 use fs_interfaces::formsource_capnp::form_source;
 use guarded_support::client::*;

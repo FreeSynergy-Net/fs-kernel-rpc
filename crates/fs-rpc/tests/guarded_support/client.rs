@@ -20,6 +20,7 @@ use fs_interfaces::module::{Actor, ModuleCore};
 use fs_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Guarded, PerConnection, Ports};
 
+use super::held::Held;
 use super::{Notes, Rules};
 
 pub const ALICE: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
@@ -180,9 +181,9 @@ pub async fn introduce(c: &form_source::Client, program: &str, instance: &str) {
     req.send().promise.await.unwrap();
 }
 
-pub fn notes() -> (Guarded<Notes>, Rules) {
+pub fn notes() -> (Held<Notes>, Rules) {
     let rules = Rules::default();
-    (Guarded::new(Notes::new(rules.clone()), ports()), rules)
+    (Held::new(Notes::new(rules.clone()), ports()), rules)
 }
 pub async fn page(
     c: &form_source::Client,

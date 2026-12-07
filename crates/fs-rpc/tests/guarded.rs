@@ -11,9 +11,10 @@
 
 mod guarded_support;
 
+use guarded_support::held::Held;
+
 use fs_interfaces::module::fake::{CREATE as FAKE_CREATE, OwnerOnlyModule, SET as FAKE_SET};
 use fs_interfaces::owner::fake::person;
-use fs_rpc::Guarded;
 use guarded_support::client::*;
 use guarded_support::{CREATE, SET};
 
@@ -21,7 +22,7 @@ use guarded_support::{CREATE, SET};
 #[test]
 fn g1_only_the_owner_changes_and_apply_is_not_called_for_the_stranger() {
     run(async {
-        let mut g = Guarded::new(OwnerOnlyModule::new(), ports());
+        let mut g = Held::new(OwnerOnlyModule::new(), ports());
         let (alice, bob) = (connect(&mut g, "alice"), connect(&mut g, "bob"));
         let made = invoke(&alice, FAKE_CREATE, "", &[("text", "hello")]).await;
         assert!(!made.failed);

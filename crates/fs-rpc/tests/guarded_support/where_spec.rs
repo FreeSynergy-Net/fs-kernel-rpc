@@ -7,7 +7,7 @@ use fs_interfaces::formsource_capnp::form_source;
 use fs_rpc::{Guarded, Problem, READ_COMMAND};
 
 use super::client::{connect, invoke};
-use super::{CREATE, Notes, Rules};
+use super::{CREATE, Rules};
 
 pub const FORM: &str = "notes@1.0.0";
 
@@ -74,7 +74,10 @@ pub async fn ask(c: &form_source::Client, spec: Option<&Spec>) -> Result<Got, St
     }
 }
 
-pub async fn two_notes(rules: &Rules, g: &mut Guarded<Notes>) -> form_source::Client {
+pub async fn two_notes<M: fs_interfaces::module::ModuleCore>(
+    rules: &Rules,
+    g: &mut Guarded<M>,
+) -> form_source::Client {
     let alice = connect(g, "alice");
     invoke(&alice, CREATE, "", &[("text", "one"), ("secret", "s1")]).await;
     invoke(&alice, CREATE, "", &[("text", "two"), ("secret", "s2")]).await;

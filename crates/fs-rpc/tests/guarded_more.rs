@@ -11,12 +11,13 @@
 
 mod guarded_support;
 
+use guarded_support::held::Held;
+
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
 use fs_interfaces::formsource_capnp::form_source;
-use fs_rpc::Guarded;
 use fs_types::Utc;
 use guarded_support::client::*;
 use guarded_support::{CREATE, Notes, Rules, SET};
@@ -38,7 +39,7 @@ fn g5_ask_at_is_now_and_a_right_can_end() {
         let clock = now.clone();
         let rules = Rules::default();
         *rules.cutoff.lock().unwrap() = Some(Utc::from_millis(2_000));
-        let mut g = Guarded::with_clock(
+        let mut g = Held::with_clock(
             Notes::new(rules),
             ports(),
             Rc::new(move || Utc::from_millis(clock.get())),

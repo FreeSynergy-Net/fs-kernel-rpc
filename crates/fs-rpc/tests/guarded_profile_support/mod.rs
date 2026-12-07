@@ -10,10 +10,11 @@ use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::Actor;
 use fs_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS};
 use fs_interfaces::owner::fake::person;
-use fs_rpc::{Caller, Guarded, Ports, Run};
+use fs_rpc::{Caller, Ports, Run};
 use fs_types::Utc;
 
 use crate::guarded_support::client::{ALICE, BOB};
+use crate::guarded_support::held::Held;
 use crate::guarded_support::{Notes, Rules};
 
 /// Pattern: Test double (Fake) - the permits of the named profiles; a name that is not in the map is unknown.
@@ -64,12 +65,9 @@ pub fn ports(permits: &[(&str, Permit)]) -> Ports {
     .with_permits(FakePermits(map))
 }
 
-pub fn guarded(permits: &[(&str, Permit)]) -> (Guarded<Notes>, Rules) {
+pub fn guarded(permits: &[(&str, Permit)]) -> (Held<Notes>, Rules) {
     let rules = Rules::default();
-    (
-        Guarded::new(Notes::new(rules.clone()), ports(permits)),
-        rules,
-    )
+    (Held::new(Notes::new(rules.clone()), ports(permits)), rules)
 }
 
 /// A first run under `name`, started by the person `who` (`alice` or `bob`) at their own seat.
@@ -87,11 +85,11 @@ pub fn start(who: &str, name: &str) -> Rc<Run> {
     .expect("started")
 }
 
-pub fn seat(g: &Guarded<Notes>, id: &str, name: &str) -> form_source::Client {
+pub fn seat(g: &Held<Notes>, id: &str, name: &str) -> form_source::Client {
     let who = if id == "runbob" { "bob" } else { "alice" };
     g.connect_run(&Caller::new(id, None), &start(who, name))
 }
 
-pub fn plain(g: &Guarded<Notes>, id: &str) -> form_source::Client {
+pub fn plain(g: &Held<Notes>, id: &str) -> form_source::Client {
     g.connect(&Caller::new(id, None))
 }

@@ -7,10 +7,15 @@ mod conn;
 mod filterable;
 #[cfg(test)]
 mod filterable_tests;
+#[cfg(test)]
+#[path = "../../tests/guarded_support/mod.rs"]
+mod guarded_support;
 mod hub;
 mod ports;
 mod run;
 mod seat;
+#[cfg(test)]
+mod stamp_tests;
 mod steps;
 mod wire;
 mod wrapper;

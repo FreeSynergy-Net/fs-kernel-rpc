@@ -110,9 +110,9 @@ impl<M: ModuleCore> Guarded<M> {
         self
     }
 
-    /// The wrapped module (for a test or a program that needs its own counters; never a way around the rules).
-    #[must_use]
-    pub fn core(&self) -> &Rc<M> {
+    /// The wrapped module, for the tests inside this crate only: no program reaches the module past its wrapper.
+    #[cfg(test)]
+    pub(crate) fn core(&self) -> &Rc<M> {
         &self.core
     }
 
