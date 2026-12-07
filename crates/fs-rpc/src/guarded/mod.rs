@@ -5,6 +5,8 @@ mod blob;
 mod conditions;
 mod conn;
 mod filterable;
+#[cfg(test)]
+mod filterable_tests;
 mod hub;
 mod ports;
 mod run;
@@ -16,9 +18,6 @@ mod wrapper;
 use wrapper::Clock;
 
 pub use conditions::{ABOUT_RUN, ABOUT_SENDER, Conditions};
-#[cfg(feature = "test-filterable")]
-pub use filterable::Filterable;
-#[cfg(not(feature = "test-filterable"))]
 use filterable::Filterable;
 pub use filterable::{WHERE_MAX_ARGS, WHERE_MAX_DEPTH, WHERE_MAX_NODES, WHERE_MAX_TEXT};
 pub use hub::WatchHub;

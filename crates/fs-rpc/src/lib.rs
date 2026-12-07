@@ -24,6 +24,10 @@
 #![warn(clippy::pedantic)]
 
 pub mod catalog;
+// The tests inside the crate include the test double of `tests/guarded_support`, which names this crate from outside.
+#[cfg(test)]
+extern crate self as fs_rpc;
+
 mod cause;
 pub mod client;
 mod code;
@@ -74,8 +78,6 @@ pub use feed::{
     change_channel, forward, write_change,
 };
 pub use finish::{FINISH_TIMEOUT, finish_underway, run_to_end};
-#[cfg(feature = "test-filterable")]
-pub use guarded::Filterable;
 pub use guarded::{
     ABOUT_RUN, ABOUT_SENDER, ActorOfConnection, AllBots, Conditions, FixedPerson, Guarded,
     LocalPerson, NoPermits, OsUserIsPerson, PersonOfConnection, Ports, READ_COMMAND,

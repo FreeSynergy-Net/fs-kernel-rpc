@@ -5,7 +5,7 @@
 //! that never looks at the filter is never reached with one it did not declare. Deviation: none.
 //!
 //! Until the filter is applied in the door itself (package OM-4e) NO module can declare filters: the only way to hand a
-//! declaration in is `Guarded::filterable`, test equipment behind the feature `test-filterable`. So for every real module
+//! declaration in is `Guarded::filterable`, private to this crate and compiled for its tests only. So for every real module
 //! no form can be filtered = every `where` is `unsupported` - by construction, not by promise.
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
@@ -27,19 +27,19 @@ pub const WHERE_MAX_TEXT: usize = 1024;
 
 /// Pattern: Value Object - the filter leaf kinds each form declared, by the form key as `page` names it (`name@x.y.z`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Filterable(BTreeMap<String, Vec<String>>);
+pub(crate) struct Filterable(BTreeMap<String, Vec<String>>);
 
 impl Filterable {
     /// No form can be filtered.
     #[must_use]
-    pub fn none() -> Self {
+    pub(crate) fn none() -> Self {
         Self::default()
     }
 
-    /// With the filter leaf kinds of `form`; a second call for the same form replaces the first. Test equipment, see the head.
-    #[cfg(feature = "test-filterable")]
+    /// With the filter leaf kinds of `form`; a second call for the same form replaces the first. For the tests of this crate, see the head.
+    #[cfg(test)]
     #[must_use]
-    pub fn with(mut self, form: &str, kinds: &[&str]) -> Self {
+    pub(crate) fn with(mut self, form: &str, kinds: &[&str]) -> Self {
         self.0.insert(
             form.to_owned(),
             kinds.iter().map(|k| (*k).to_owned()).collect(),
@@ -49,7 +49,7 @@ impl Filterable {
 
     /// The filter leaf kinds of `form`; empty = it cannot be filtered.
     #[must_use]
-    pub fn of(&self, form: &str) -> &[String] {
+    pub(crate) fn of(&self, form: &str) -> &[String] {
         self.0.get(form).map_or(&[], Vec::as_slice)
     }
 }

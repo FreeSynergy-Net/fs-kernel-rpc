@@ -1,15 +1,16 @@
-//! `Guarded<M>` with DECLARED filters (test equipment, feature `test-filterable`): what the guard lets through and what the
-//! door answers under a `where` (OM-2c, L1).
+//! `Guarded<M>` with DECLARED filters: what the guard lets through and what the door answers under a `where` (OM-2c, L1).
+//! Inside the crate, because the switch `Guarded::filterable` is private to it (no module can declare filters before OM-4e).
 //!
 //! Pattern: Test (in-process, one `LocalSet` per test). Counter-proofs (mutants): without `query.admit_filter(..)` the first
 //! test turns red; without `!filtered &&` in the loop of `read_page` the third; with `if struck` instead of
 //! `if struck || filtered` the fourth.
 #![allow(clippy::field_reassign_with_default)]
 
+#[path = "../../tests/guarded_support/mod.rs"]
 mod guarded_support;
 
+use super::{Filterable, Guarded, WHERE_MAX_DEPTH, WHERE_MAX_NODES};
 use fs_interfaces::formsource_capnp::form_source;
-use fs_rpc::{Filterable, Guarded, WHERE_MAX_DEPTH, WHERE_MAX_NODES};
 use guarded_support::client::*;
 use guarded_support::where_spec::{FORM, Got, Spec, ask, leaf, reads, two_notes};
 use guarded_support::{Notes, Rules};

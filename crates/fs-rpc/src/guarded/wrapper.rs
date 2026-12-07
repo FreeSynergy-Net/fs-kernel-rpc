@@ -44,6 +44,14 @@ fn system_clock() -> Utc {
 
 /// Pattern: Template Method as a wrapper + Factory per connection - serves `FormSource` for a module `M` (the level is the module's;
 /// of level 3 the wrapper itself knows the `where` of `page`, see [`Filterable`]).
+///
+/// No module can declare filters for a `where` (level 3) yet; the switch is private to this crate. From outside this does
+/// not compile:
+/// ```compile_fail
+/// fn open<M: fs_interfaces::module::ModuleCore>(g: fs_rpc::Guarded<M>) -> fs_rpc::Guarded<M> {
+///     g.filterable(Default::default())
+/// }
+/// ```
 pub struct Guarded<M: ModuleCore> {
     core: Rc<M>,
     ports: Rc<Ports>,
@@ -91,13 +99,13 @@ impl<M: ModuleCore> Guarded<M> {
         }
     }
 
-    /// TEST EQUIPMENT (feature `test-filterable`), not for a module: declares which forms take a `where`. Without it every
-    /// `where` is `unsupported`. It is NOT open to modules until the filter is applied in the door itself (OM-4e): the door
-    /// strikes records and hidden fields AFTER the module answered, so a module that filters would filter on what the asker
-    /// is not given.
-    #[cfg(feature = "test-filterable")]
+    /// Declares which forms take a `where`. NOT public and called only by the tests of this crate: no module can declare
+    /// filters until the filter is applied in the door itself (package OM-4e) - the door strikes records and hidden fields
+    /// AFTER the module answered, so a module that filters would filter on what the asker is not given. With OM-4e this
+    /// switch is deleted, not opened.
+    #[cfg(test)]
     #[must_use]
-    pub fn filterable(mut self, filters: Filterable) -> Self {
+    pub(crate) fn filterable(mut self, filters: Filterable) -> Self {
         self.filters = Rc::new(filters);
         self
     }
