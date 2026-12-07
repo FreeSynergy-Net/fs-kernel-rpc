@@ -10,10 +10,9 @@ use fs_interfaces::module::{
     Applied, Ask, Blob, ChangePage, ChangesQuery, Context, HiddenField, Invocation, ModuleCore,
     Page, PageQuery, Refusal, StepRef, Verdict,
 };
-use fs_interfaces::object::Command;
-
 use fs_types::Utc;
 
+use super::filter_door::Sieve;
 use super::{READ_COMMAND, REVERT_COMMAND, Seat, WATCH_COMMAND};
 use crate::page::check_answer;
 
@@ -23,6 +22,10 @@ const CHANGES_LIMIT: u32 = 1000;
 /// empty page has an empty `next`, so a page that is empty after striking is never handed out with a cursor. When the limit is reached the
 /// answer is an honest refusal (`read-again` 503), not an empty last page: the set may go on, the caller reads again later.
 const MAX_STRUCK_PAGES: usize = 64;
+/// The most work ONE `page` call under a `where` does: plain pages read from the module, and cut records the condition was
+/// asked about. When either reaches it, the answer is a short (or empty) page WITH a cursor; only an empty `next` is the end.
+/// A selective filter over a large set is then slow, not unbounded.
+pub const WHERE_MAX_EXAMINED: usize = 512;
 use super::conn::Conn;
 
 impl<M: ModuleCore> Conn<M> {
@@ -92,9 +95,7 @@ impl<M: ModuleCore> Conn<M> {
         // ONE now and ONE stamp per command: kind and activity from the declaration, the arguments of the call, the trail
         // of the seat's run. The profile is asked about THIS stamp and the module is handed the same one.
         let at = (self.clock)();
-        let mut command = Command::new(&facts.kind, &facts.activity, &inv.command);
-        command.what = inv;
-        let stamped = seat.stamp(command, at);
+        let stamped = seat.stamp(facts, inv, at);
         if facts.reads.is_some() {
             // A read word never reaches `apply`; the read door that answers it is not built yet.
             return Err(Refusal::of("unsupported", 501, "read-word"));
@@ -141,40 +142,43 @@ impl<M: ModuleCore> Conn<M> {
         page.records.len() < before
     }
 
-    pub(super) async fn read_page(&self, query: PageQuery) -> Result<Page, Refusal> {
+    /// The ONE door of a read. A `where` is applied HERE, after the cut: the module is asked for the plain page, the read
+    /// right and the hidden fields strike it, and only then the condition is asked about each record that is left.
+    pub(super) async fn read_page(&self, mut query: PageQuery) -> Result<Page, Refusal> {
         let cx = self.context()?;
-        // The declaration, before anything is spent and before the module is asked: a `where` for a form that declared no
-        // filters is `unsupported`, a leaf kind outside the declared list is `bad-arguments`. A module that never reads
-        // `PageQuery::filter` is so never reached with one - it cannot answer the unfiltered page by not looking.
-        query.admit_filter(self.filters.of(&query.form))?;
+        // Before anything is spent and before the module is asked for a record: a `where` this form does not take fails the
+        // whole call. `open` TAKES the filter out of the query, so none reaches `ModuleRead::page`.
+        let sieve = Sieve::open(&self.core, &mut query)?;
         // Step 2b for a read: ONE step per call; what a pushed `watch` event or a later page costs is not counted here.
         self.seat_clears(READ_COMMAND, (self.clock)()).await?;
-        let filtered = query.filter.is_some();
-        let mut query = query;
         let mut struck = false;
-        for _ in 0..MAX_STRUCK_PAGES {
+        let (mut pages, mut examined) = (0, 0);
+        loop {
             let mut page = self.core.page(&cx, query.clone()).await?;
+            pages += 1;
             struck |= self.screen(&cx, &mut page);
-            if !filtered && page.records.is_empty() && !page.next.is_empty() {
-                // Empty after striking, but the set goes on: without a `where` an empty page never carries a `next`
-                // (formsource.capnp), read on. Under a `where` ONLY an empty `next` is the end (level 3): a short or empty
-                // page with a cursor is the answer, and reading on would undo the module's maximum of examined records.
+            if let Some(sieve) = &sieve {
+                examined += page.records.len();
+                sieve.sift(&mut page.records, (self.clock)()).await;
+            }
+            let spent =
+                sieve.is_some() && (pages >= WHERE_MAX_EXAMINED || examined >= WHERE_MAX_EXAMINED);
+            if page.records.is_empty() && !page.next.is_empty() && !spent {
+                // Nothing to show, but the set goes on: read on.
+                if sieve.is_none() && pages >= MAX_STRUCK_PAGES {
+                    return Err(Refusal::of("read-again", 503, "too-many-struck-pages"));
+                }
                 query.cursor = std::mem::take(&mut page.next);
                 continue;
             }
-            if struck || filtered {
+            if struck || sieve.is_some() {
                 // The module counted before the striking: a count would tell how many records are not there. Under a `where`
-                // the door NEVER answers a count: a module's count under a filter runs over records the asker may not see.
+                // the door NEVER answers a count: it does not read the whole set.
                 page.total = None;
                 page.estimate = None;
             }
             return Ok(page);
         }
-        let mut r = Refusal::default();
-        r.kind = "read-again".into();
-        r.status = 503;
-        r.detail = "too-many-struck-pages".into();
-        Err(r)
     }
 
     pub(super) async fn read_blob(&self, record: &str, field: &str) -> Result<Blob, Refusal> {

@@ -24,7 +24,7 @@ use fs_interfaces::module::{ChangeRef, ModuleCore};
 use fs_types::Utc;
 
 use super::conn::Conn;
-use super::{Filterable, Ports, Run, Seat, WatchHub};
+use super::{Ports, Run, Seat, WatchHub};
 use crate::transport::{Caller, PerConnection};
 
 /// The command key the rules are asked for a `revert` (the wrapper does not know the command of the change; card).
@@ -42,22 +42,14 @@ fn system_clock() -> Utc {
     Utc::from_millis(chrono::Utc::now().timestamp_millis())
 }
 
-/// Pattern: Template Method as a wrapper + Factory per connection - serves `FormSource` for a module `M` (the level is the module's;
-/// of level 3 the wrapper itself knows the `where` of `page`, see [`Filterable`]).
-///
-/// No module can declare filters for a `where` (level 3) yet; the switch is private to this crate. From outside this does
-/// not compile:
-/// ```compile_fail
-/// fn open<M: fs_interfaces::module::ModuleCore>(g: fs_rpc::Guarded<M>) -> fs_rpc::Guarded<M> {
-///     g.filterable(Default::default())
-/// }
-/// ```
+/// Pattern: Template Method as a wrapper + Factory per connection - serves `FormSource` for a module `M` (the level is the module's).
+/// The `where` of `page` (level 3) is the wrapper's work: it is applied to the CUT page with the leaf makers of
+/// [`ModuleRead::filters`](fs_interfaces::module::ModuleRead::filters); the module is never handed one.
 pub struct Guarded<M: ModuleCore> {
     core: Rc<M>,
     ports: Rc<Ports>,
     hub: Rc<WatchHub>,
     clock: Clock,
-    filters: Rc<Filterable>,
 }
 
 impl<M: ModuleCore> Guarded<M> {
@@ -95,19 +87,7 @@ impl<M: ModuleCore> Guarded<M> {
             ports: Rc::new(ports),
             hub,
             clock,
-            filters: Rc::new(Filterable::none()),
         }
-    }
-
-    /// Declares which forms take a `where`. NOT public and called only by the tests of this crate: no module can declare
-    /// filters until the filter is applied in the door itself (package OM-4e) - the door strikes records and hidden fields
-    /// AFTER the module answered, so a module that filters would filter on what the asker is not given. With OM-4e this
-    /// switch is deleted, not opened.
-    #[cfg(test)]
-    #[must_use]
-    pub(crate) fn filterable(mut self, filters: Filterable) -> Self {
-        self.filters = Rc::new(filters);
-        self
     }
 
     /// The wrapped module, for the tests inside this crate only: no program reaches the module past its wrapper.
@@ -146,7 +126,6 @@ impl<M: ModuleCore> Guarded<M> {
                 ports: self.ports.clone(),
                 hub: self.hub.clone(),
                 clock: self.clock.clone(),
-                filters: self.filters.clone(),
             },
             run,
         }
@@ -168,7 +147,6 @@ impl<M: ModuleCore> Guarded<M> {
             clock: self.clock.clone(),
             seat,
             ports: self.ports.clone(),
-            filters: self.filters.clone(),
         })
     }
 

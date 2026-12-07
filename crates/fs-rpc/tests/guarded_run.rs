@@ -16,7 +16,7 @@ use fs_rpc::{Caller, PerConnection, Ports, Run, START_COMMAND, Seat};
 use fs_types::Utc;
 use guarded_profile_support::{guarded, permit, plain, ports, profile, seat, start};
 use guarded_support::client::{invoke, run};
-use guarded_support::{CREATE, SET};
+use guarded_support::{CREATE, SET, declaration};
 
 fn at() -> Utc {
     Utc::from_millis(0)
@@ -50,14 +50,34 @@ fn seconds_are_always_counted() {
         let [unlisted, zero, one] =
             ["unlisted", "zero", "one"].map(|n| run_seat(&p, &start("alice", n)));
         for seat in [&unlisted, &zero, &one] {
-            assert!(p.clears(seat, CREATE, at()).await.is_ok());
+            assert!(
+                p.clears_declared(seat, &declaration(), CREATE, at())
+                    .await
+                    .is_ok()
+            );
         }
         std::thread::sleep(Duration::from_millis(1050));
-        assert!(p.clears(&unlisted, CREATE, at()).await.is_err());
-        assert!(p.clears(&zero, CREATE, at()).await.is_err());
-        assert!(p.clears(&one, CREATE, at()).await.is_ok());
+        assert!(
+            p.clears_declared(&unlisted, &declaration(), CREATE, at())
+                .await
+                .is_err()
+        );
+        assert!(
+            p.clears_declared(&zero, &declaration(), CREATE, at())
+                .await
+                .is_err()
+        );
+        assert!(
+            p.clears_declared(&one, &declaration(), CREATE, at())
+                .await
+                .is_ok()
+        );
         std::thread::sleep(Duration::from_secs(1));
-        assert!(p.clears(&one, CREATE, at()).await.is_err());
+        assert!(
+            p.clears_declared(&one, &declaration(), CREATE, at())
+                .await
+                .is_err()
+        );
     });
 }
 
@@ -86,8 +106,16 @@ fn a_child_run_gets_the_overlap_and_never_more() {
             .await
             .expect("a child");
         let seat = run_seat(&p, &kid);
-        assert!(p.clears(&seat, CREATE, at()).await.is_ok());
-        assert!(p.clears(&seat, SET, at()).await.is_err());
+        assert!(
+            p.clears_declared(&seat, &declaration(), CREATE, at())
+                .await
+                .is_ok()
+        );
+        assert!(
+            p.clears_declared(&seat, &declaration(), SET, at())
+                .await
+                .is_err()
+        );
         assert_eq!(seat.context().run, Some(profile("wide")));
     });
 }
@@ -104,11 +132,27 @@ fn a_child_run_spends_the_budget_of_its_parent() {
         // step 1: run.start
         let kid = child(&p, &parent, "wide", "a").await.expect("a child");
         let seat = run_seat(&p, &kid);
-        assert!(p.clears(&seat, CREATE, at()).await.is_ok());
-        assert!(p.clears(&seat, CREATE, at()).await.is_ok());
-        assert!(p.clears(&seat, CREATE, at()).await.is_err());
+        assert!(
+            p.clears_declared(&seat, &declaration(), CREATE, at())
+                .await
+                .is_ok()
+        );
+        assert!(
+            p.clears_declared(&seat, &declaration(), CREATE, at())
+                .await
+                .is_ok()
+        );
+        assert!(
+            p.clears_declared(&seat, &declaration(), CREATE, at())
+                .await
+                .is_err()
+        );
         let own = run_seat(&p, &parent);
-        assert!(p.clears(&own, CREATE, at()).await.is_err());
+        assert!(
+            p.clears_declared(&own, &declaration(), CREATE, at())
+                .await
+                .is_err()
+        );
     });
 }
 

@@ -12,6 +12,7 @@
 )]
 #![allow(clippy::result_large_err)] // `module::Refusal` is the error type of the contract `ModuleCore`
 
+mod filter_support;
 mod guarded_support;
 
 use guarded_support::held::Held;
@@ -30,7 +31,10 @@ use fs_interfaces::module::{
 use fs_interfaces::object::Stamped;
 use fs_interfaces::owner::fake::person;
 use fs_module::conformance::{Report, run_conformance};
-use fs_module::{FakeCore, FakeFixture, Mode};
+use fs_module::{
+    DeclaredCommand, DeclaredForm, FakeCore, FakeFixture, FilterCase, FormSourceFixture, Mode,
+    Sample,
+};
 use fs_rpc::{Caller, Guarded, PerConnection, Ports};
 use fs_types::{PersonRef, Utc};
 use guarded_support::client::{invoke, run};
@@ -141,8 +145,9 @@ fn has(list: &[String], text: &str) -> bool {
 
 /// The skips that are right by design: "9 card.clear" (the fake LOCKS that set command on purpose, rule 11b uses it), "12 blob" (the
 /// fake has an image, rule 20 reads it), "L2-9 gone" (the contract `module` has no redaction, so `FakeFixture` cannot black out a change; card).
-/// Level 3: "W1-W10 where" (`FakeFixture` declares no filter part; the row W0 "a `where` is never ignored" is NOT skipped and passes
-/// through the wrapper's guard) and "TC1-TC6 tree cursor" (the fake declares no tree; fs-rpc serves none yet).
+/// Level 3: "W1-W10 where" is skipped HERE because `FakeCore` declares no filter makers (W0 "a `where` is never ignored" is
+/// not skipped); the rows themselves run over the wrapper in `g8_the_where_rows_of_the_suite_pass_over_guarded`.
+/// "TC1-TC6 tree cursor": the fake declares no tree; fs-rpc serves none yet.
 const ALLOWED_SKIPS: [&str; 5] = [
     "9 card.clear:",
     "12 blob",
@@ -212,5 +217,62 @@ fn counter_iii_a_stranger_as_the_person_of_the_connection_is_refused_and_applies
         let refused = invoke(&stranger, OWNED_SET, &made.record, &[("text", "x")]).await;
         assert_eq!((refused.failed, refused.status), (true, 403), "{refused:?}");
         assert_eq!(g.core().applied(), 1, "apply never ran for the stranger");
+    });
+}
+
+/// The suite's fixture of the shelf: only its filter part says something; every other row of the suite is not looked at here.
+struct Shelved(FilterCase, form_source::Client);
+
+impl FormSourceFixture for Shelved {
+    fn client(&self) -> form_source::Client {
+        self.1.clone()
+    }
+    fn level(&self) -> u32 {
+        3
+    }
+    fn forms(&self) -> Vec<DeclaredForm> {
+        Vec::new()
+    }
+    fn commands(&self) -> Vec<DeclaredCommand> {
+        Vec::new()
+    }
+    fn samples(&self) -> Vec<Sample> {
+        Vec::new()
+    }
+    fn filter(&self) -> Option<FilterCase> {
+        Some(self.0.clone())
+    }
+}
+
+/// W1-W10 of the conformance kit itself, over `Guarded` with a hidden field and a struck record: no failure, no skip.
+#[test]
+fn g8_the_where_rows_of_the_suite_pass_over_guarded() {
+    use filter_support::{PLAIN, SHELF, Shelf, is, join, leaf};
+    run(async {
+        let (_, owner, second) = filter_support::open(Shelf::new());
+        let mut case = FilterCase::new(SHELF, second, "r0003");
+        case.secret_is = is("secret", "s3");
+        case.secret_not = is("secret", "nope");
+        case.visible_is = is("title", "t3");
+        case.always = leaf("known");
+        case.far = is("title", "far");
+        case.far_records = ["r0700", "r0701", "r0702"].map(String::from).to_vec();
+        let mut deep = leaf("known");
+        for _ in 0..fs_rpc::WHERE_MAX_DEPTH {
+            deep = join("not", vec![deep]);
+        }
+        case.beyond = vec![deep];
+        case.borrowed = leaf("member");
+        case.unfilterable = Some((PLAIN.into(), String::new()));
+        let report = run_conformance(&Shelved(case, owner)).await;
+        let w = |lines: &[String]| -> Vec<String> {
+            lines
+                .iter()
+                .filter(|l| l.starts_with('W'))
+                .cloned()
+                .collect()
+        };
+        assert!(w(&report.failures).is_empty(), "{:?}", w(&report.failures));
+        assert!(w(&report.skipped).is_empty(), "{:?}", w(&report.skipped));
     });
 }

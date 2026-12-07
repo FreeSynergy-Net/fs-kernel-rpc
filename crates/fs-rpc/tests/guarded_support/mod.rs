@@ -15,7 +15,6 @@ pub mod client;
 pub mod held;
 mod rules;
 pub mod scope;
-pub mod where_spec;
 
 pub use rules::Rules;
 
@@ -38,7 +37,7 @@ pub const SEAL: &str = "note.seal";
 /// Declared as the read word `list`.
 pub const LIST: &str = "note.list";
 
-fn declaration() -> Declaration {
+pub fn declaration() -> Declaration {
     let fact = |key, activity| CommandFacts::new(key, "Note", activity);
     Declaration::of(vec![
         fact(CREATE, "Create"),

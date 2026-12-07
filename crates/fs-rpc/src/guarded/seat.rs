@@ -12,12 +12,14 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use fs_interfaces::module::{
-    Actor, Caller as WhoCaller, Claimed, Connection, Context, Refusal, Value,
+    Actor, Caller as WhoCaller, Claimed, CommandFacts, Connection, Context, Declaration,
+    Invocation, Refusal, Value,
 };
 use fs_interfaces::object::{Command, Permit, Stamped, Used};
 use fs_types::{BasicValue, Utc};
 
 use super::conditions::{ABOUT_RUN, ABOUT_SENDER};
+use super::own_words::own_words;
 use super::ports::Ports;
 use super::run::Run;
 use crate::transport::Caller;
@@ -44,14 +46,17 @@ impl Seat {
         self.cx.borrow().clone()
     }
 
-    /// THE stamp of `command` on this connection, the one place of fs-rpc that makes one: the trail of the seat's run (empty
-    /// without a run - never anything a caller sent), the context of the connection, the instant the call is asked for.
-    pub(crate) fn stamp(&self, command: Command, at: Utc) -> Stamped {
+    /// THE stamp of `what` on this connection, the one place of fs-rpc that makes one: kind and activity from the declared
+    /// `facts` (never empty: a [`Declaration`] refuses that), the trail of the seat's run (empty without a run - never anything
+    /// a caller sent), the context of the connection, the instant the call is asked for.
+    pub(crate) fn stamp(&self, facts: &CommandFacts, what: Invocation, at: Utc) -> Stamped {
         let trail = self
             .run
             .as_deref()
             .map(|run| run.trail().clone())
             .unwrap_or_default();
+        let mut command = Command::new(&facts.kind, &facts.activity, &facts.key);
+        command.what = what;
         let stamped = command
             .under(trail)
             .stamped_by_connection(self.context(), at);
@@ -105,14 +110,32 @@ impl Ports {
         })
     }
 
-    /// Step (2b) for the key `command` on `seat`, for a call that is no declared command (a read, a watch, a revert, a run
-    /// start, a module's own contract): such a key has no kind and no activity. A declared command goes through
-    /// `clears_stamp` with the stamp its module is handed.
+    /// Step (2b) for one of the wrapper's OWN words on `seat`: `form.read`, `change.watch`, `change.revert`, `run.start`.
+    /// A key of a module is asked with [`clears_declared`](Self::clears_declared).
     ///
     /// # Errors
-    /// `forbidden`: outside the profile.
+    /// `unknown-command` 404: not a word of the wrapper; `forbidden`: outside the profile.
     pub async fn clears(&self, seat: &Seat, command: &str, at: Utc) -> Result<(), Refusal> {
-        let stamped = seat.stamp(Command::new("", "", command), at);
+        self.clears_declared(seat, own_words(), command, at).await
+    }
+
+    /// Step (2b) for the door of a module's OWN contract: `command` is the capability key the module's `commands.json` gives
+    /// that call, `declared` the module's declaration ([`ModuleRead::declared`](fs_interfaces::module::ModuleRead::declared)).
+    /// A contract method without a declared command is not served.
+    ///
+    /// # Errors
+    /// `unknown-command` 404: not declared; `forbidden`: `human-only`, or outside the profile.
+    pub async fn clears_declared(
+        &self,
+        seat: &Seat,
+        declared: &Declaration,
+        command: &str,
+        at: Utc,
+    ) -> Result<(), Refusal> {
+        let facts = declared.admit(command, &seat.context())?;
+        let mut what = Invocation::default();
+        command.clone_into(&mut what.command);
+        let stamped = seat.stamp(facts, what, at);
         self.clears_stamp(seat, &stamped).await
     }
 

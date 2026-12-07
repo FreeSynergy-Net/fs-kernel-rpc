@@ -18,8 +18,8 @@ use fs_interfaces::object::{
 use fs_rpc::{ABOUT_RUN, ABOUT_SENDER, Caller, Conditions, Ports};
 use fs_types::Utc;
 use guarded_profile_support::{ports, start};
-use guarded_support::CREATE;
 use guarded_support::client::{ALICE, run};
+use guarded_support::{CREATE, declaration};
 
 struct NoBus;
 
@@ -89,7 +89,10 @@ async fn ask(stored: ConditionSpec, answer: Answer) -> (bool, Vec<Vec<Value>>, S
     let seat = p
         .seat(&Caller::new("runalice", None), Some(of.clone()))
         .expect("a seat");
-    let ok = p.clears(&seat, CREATE, Utc::from_millis(0)).await.is_ok();
+    let ok = p
+        .clears_declared(&seat, &declaration(), CREATE, Utc::from_millis(0))
+        .await
+        .is_ok();
     let got = given.borrow().clone();
     (ok, got, of.id().to_owned())
 }
