@@ -1,10 +1,11 @@
-//! `Guarded<M>` as every module gets it (`Guarded::new`, no test feature): a `where` of `page` (`FormSource` level 3) never
+//! `Guarded<M>` as every module gets it (`Guarded::new`): a `where` of `page` (`FormSource` level 3) never
 //! reaches the module (OM-2c, L1 with K1 of the review).
 //!
 //! Pattern: Test (in-process, one `LocalSet` per test). The module of these tests (`Notes`) never looks at
 //! `PageQuery::filter` - it stands for every module written before level 3. Counter-proof (mutant): without the line
 //! `query.admit_filter(..)` in `read_page` the test turns red (the unfiltered page is answered). That NO module can declare
-//! filters is the build itself: without the feature `test-filterable` this file cannot name `Guarded::filterable`.
+//! filters is the build itself: `Guarded::filterable` is private to fs-rpc (doc test `compile_fail` at `Guarded`); the tests
+//! that need it stand inside the crate (`src/guarded/filterable_tests.rs`).
 #![allow(clippy::field_reassign_with_default)]
 
 mod guarded_support;
