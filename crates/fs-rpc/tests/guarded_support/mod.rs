@@ -64,7 +64,7 @@ pub struct Notes {
     pub applied: RefCell<Vec<Context>>,
     /// The stamps `apply` was handed, whole.
     pub sent: RefCell<Vec<Stamped>>,
-    declared: Declaration,
+    pub declared: Declaration,
     /// The `changes` queries the module received (what the wrapper passed on).
     pub queries: RefCell<Vec<ChangesQuery>>,
     /// `revert` answers with a conflict on the secret of the first note (a spy for `scrub`).

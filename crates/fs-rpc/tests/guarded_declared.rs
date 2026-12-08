@@ -6,6 +6,8 @@
 #![allow(clippy::result_large_err)]
 
 mod guarded_support;
+#[path = "guarded_support/link.rs"]
+mod link;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -16,12 +18,12 @@ use fs_interfaces::object::{
     Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS, Trail,
 };
 use fs_interfaces::owner::fake::person;
-use fs_rpc::{Caller, PerConnection, Ports, Run, bind_socket, connect, serve_callers};
+use fs_rpc::{Caller, Ports, Run};
 use fs_types::Utc;
 use guarded_support::client::{ALICE, invoke_if, run};
 use guarded_support::held::Held;
 use guarded_support::{CREATE, LIST, Notes, Rules, SEAL};
-use tokio::sync::oneshot;
+use link::BOTH;
 
 /// The one profile lists the commands that may pass step 2b in these tests.
 struct Lists;
@@ -53,70 +55,6 @@ fn world(actor: Actor) -> (Held<Notes>, Rules) {
         Ports::new(move |_: &Caller| actor, |_: &Caller| Some(person(ALICE))).with_permits(Lists);
     let g = Held::with_clock(Notes::new(rules.clone()), ports, clock);
     (g, rules)
-}
-
-/// What keeps a connection open.
-type Open = (form_source::Client, Box<dyn std::any::Any>);
-
-#[derive(Clone, Copy, Debug)]
-enum Link {
-    LinkedIn,
-    Socket,
-}
-
-const BOTH: [Link; 2] = [Link::LinkedIn, Link::Socket];
-
-impl Link {
-    /// A connection to `g`, of the run `of` if one is given.
-    async fn open(self, g: &Held<Notes>, of: Option<Rc<Run>>) -> Open {
-        match self {
-            Self::LinkedIn => {
-                let caller = Caller::new("in-process", None);
-                let client = match &of {
-                    Some(r) => g.connect_run(&caller, r),
-                    None => g.connect(&caller),
-                };
-                (client, Box::new(()))
-            }
-            Self::Socket => {
-                let dir = tempfile::tempdir().unwrap();
-                let path = dir.path().join("g.sock");
-                let socket = bind_socket(&path).await.unwrap();
-                let (stop, stopped) = oneshot::channel::<()>();
-                let until = async move {
-                    let _ = stopped.await;
-                };
-                match of {
-                    Some(r) => serve(socket, g.door(r), until),
-                    // The same wrapper (module, ports, clock) as the one the test holds: `Door` hands every connection to it.
-                    None => serve(
-                        socket,
-                        Door(g.connect(&Caller::new("on-socket", None))),
-                        until,
-                    ),
-                }
-                let c = connect::<form_source::Client>(&path).await.unwrap();
-                let client = c.client.clone();
-                (client, Box::new((c, stop, dir)))
-            }
-        }
-    }
-}
-
-struct Door(form_source::Client);
-
-impl PerConnection for Door {
-    fn bootstrap(&mut self, _: &Caller) -> capnp::capability::Client {
-        self.0.client.clone()
-    }
-}
-
-fn serve<P: PerConnection + 'static>(
-    socket: fs_rpc::BoundSocket,
-    per: P,
-    until: impl Future<Output = ()> + 'static,
-) {
-    tokio::task::spawn_local(async move { serve_callers(socket, per, until).await.unwrap() });
 }
 
 async fn started(g: &Held<Notes>, frames: &[(&str, &str)]) -> Rc<Run> {

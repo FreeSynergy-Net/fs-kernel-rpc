@@ -104,6 +104,12 @@ impl<M: ModuleCore> Conn<M> {
         let record = stamped.command().what.record.as_deref();
         self.ports.clears_stamp(seat, &stamped).await?;
         self.rules_allow(&cx, &stamped.command().what.command, record, at)?;
+        // No proof is redeemed here yet and a module never redeems one: a `sees` parameter with a value is refused.
+        let args = &stamped.command().what.args;
+        let filled = |p: &str| args.iter().any(|a| a.path == p && !a.text.is_empty());
+        if facts.sees.iter().any(|s| filled(&s.param)) {
+            return Err(Refusal::of("unsupported", 501, "sees"));
+        }
         self.core
             .apply(&stamped)
             .await
