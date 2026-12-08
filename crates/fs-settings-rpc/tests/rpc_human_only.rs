@@ -143,10 +143,12 @@ fn the_default_is_fail_closed_and_a_missing_catalog_shows_a_bot_nothing() {
     assert!(general.values.is_empty());
     assert_eq!(FailClosed.actor(&Caller::new("1000", None)), Actor::Bot);
     let own = OsUserIsPerson;
-    assert_eq!(own.actor(&Caller::new("1000", None)), Actor::Person);
-    for unusable in ["", "a/b", "x y"] {
-        let who = own.actor(&Caller::new(unusable, None));
-        assert_eq!(who, Actor::Bot, "{unusable:?}");
+    let me = fs_rpc::own_user_id().expect("own id");
+    assert_eq!(own.actor(&Caller::new(me.as_str(), None)), Actor::Person);
+    let other = format!("{me}0");
+    for not_me in [other.as_str(), "in-process", "", "a/b", "x y"] {
+        let who = own.actor(&Caller::new(not_me, None));
+        assert_eq!(who, Actor::Bot, "{not_me:?}");
     }
 }
 

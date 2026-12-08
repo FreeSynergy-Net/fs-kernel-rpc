@@ -20,7 +20,7 @@ use super::hold_call::Call;
 const CLOSE_GRACE: Duration = Duration::from_millis(100);
 
 /// Holds a module in this program: `make` runs on a NEW thread (inside its `LocalSet`) and returns the capability, usually
-/// `Guarded::new(core, Ports::new(.., FixedPerson(person))).bootstrap(&Caller::new("in-process", ..)).hook` wrapped as a
+/// `Guarded::new(core, Ports::new(FixedActor(..), FixedPerson(person))).bootstrap(&Caller::new("in-process", ..)).hook` wrapped as a
 /// `Client`; the `Guarded` is built there because it is `Rc`, so `!Send`. The jobs of [`Hold::call`] get that capability.
 /// Dropping the handle ends the thread. Blocks until `make` has run.
 ///

@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+Break (door review S-7, cards LS5-C3, SECURITY; 0.6.0 line): `OsUserIsPerson` (of fs-rpc and, through it, of fs-settings-rpc) answers `Person` only for the id of the user that runs the service (`own_user_id`), else `Bot`; an id that merely looks like one (`in-process`, another user) is no person. A linked link gets its actor from an object the composition root names for THAT link: `Composition::with_link_actor(provider, FixedActor(Actor::Person))`; `Composition::with_actor` is gone, a link not named is a bot. `Composition::as_os_user(user_id)` only sets the caller id the root passes and makes nobody a person. A root that used `as_os_user()` must now name its links, else it can only read as a bot. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Bruch (SICHERHEIT): `OsUserIsPerson` nur noch fuer den eigenen Benutzer; der Akteur eines linked link ist ein Objekt, das die Wurzel je Link nennt; ohne Nennung ein Bot; `as_os_user` bekommt die Kennung von der Wurzel und macht niemanden zur Person. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Break (port to the contract of IB-11, card N1, SECURITY; 0.6.0 line, fs-interfaces `bc611524`): a leaf maker gets the lookup `&dyn Makers` instead of a registry. The door lays its combinators over the leaves of the module of THIS call for one build; the thread local that carried the module to a proxy maker is gone. A condition of a permit beyond the borders of the contract (`ConditionSpec::within_borders`) is never built and counts as `Open`. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Bruch (SICHERHEIT): ein maker bekommt `&dyn Makers`; die Ablage je Thread ist weg; eine gespeicherte Bedingung jenseits der Grenzen wird nie gebaut. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 

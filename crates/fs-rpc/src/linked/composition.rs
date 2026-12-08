@@ -2,9 +2,10 @@
 //!
 //! Pattern: Builder (the choices grow by appending) + a topological order over [`Maker::needs`].
 //!
-//! SECURITY: the defaults are closed. Without [`Composition::with_actor`] every connection is a bot; the owner of the device
-//! comes from the one module the root names, and from nothing else.
+//! SECURITY: the defaults are closed. A link is a bot unless the root names its actor ([`Composition::with_link_actor`]), never
+//! by the shape of an id; the owner of the device comes from the one module the root names, and from nothing else.
 
+use std::collections::BTreeMap;
 use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -20,7 +21,7 @@ use crate::{ActorOfConnection, AllBots};
 pub(super) const IN_PROCESS: &str = "in-process";
 
 type Places = Box<dyn Fn(&str) -> PathBuf + Send>;
-type Actor = Arc<dyn ActorOfConnection + Send + Sync>;
+type Actors = Arc<dyn ActorOfConnection + Send + Sync>;
 type Now = Arc<dyn Fn() -> Utc + Send + Sync>;
 
 /// Pattern: Builder - the choices of the composition root for [`hold_linked`](super::hold_linked). `Send`: they travel to
@@ -29,7 +30,7 @@ type Now = Arc<dyn Fn() -> Utc + Send + Sync>;
 pub struct Composition {
     pub(super) owner_from: String,
     pub(super) places: Places,
-    pub(super) actor: Actor,
+    actors: BTreeMap<String, Actors>,
     pub(super) caller: Caller,
     pub(super) now: Option<Now>,
 }
@@ -44,33 +45,39 @@ impl Composition {
         Self {
             owner_from: owner_from.into(),
             places: Box::new(places),
-            actor: Arc::new(AllBots),
+            actors: BTreeMap::new(),
             caller: caller(),
             now: None,
         }
     }
 
-    /// Who on a connection is a person (a program of one person: [`OsUserIsPerson`](crate::OsUserIsPerson)).
+    /// Who is on the link of the module `provider` (its [`Hold`](crate::Hold)): an object the root names for THIS link, for a
+    /// program of one person [`FixedActor`](crate::FixedActor)`(Actor::Person)`. A link the root does not name is a bot.
     ///
-    /// SECURITY: with `OsUserIsPerson` EVERY caller of EVERY linked handle is the person - all linked connections have the
-    /// same caller, so the actor source cannot tell them apart. A root therefore never gives a linked handle (or a job of
-    /// [`Hold::call`](crate::Hold::call)) to an AI front (MCP included) or to a run, until a bot or run has a linked
-    /// connection of its own; until then they stay on the socket.
-    pub fn with_actor(mut self, actor: impl ActorOfConnection + Send + Sync + 'static) -> Self {
-        self.actor = Arc::new(actor);
+    /// SECURITY: all linked connections have the same caller, so the object cannot tell two holders of one link apart. A root
+    /// therefore never gives a link it named a person (or a job of [`Hold::call`](crate::Hold::call)) to an AI front (MCP
+    /// included) or to a run; until a bot or run has a linked connection of its own they stay on the socket.
+    pub fn with_link_actor(
+        mut self,
+        provider: impl Into<String>,
+        actor: impl ActorOfConnection + Send + Sync + 'static,
+    ) -> Self {
+        self.actors.insert(provider.into(), Arc::new(actor));
         self
     }
 
-    /// The program of ONE person, the one that runs it: every linked connection carries the id the system knows this
-    /// process by (the user id; the SID on Windows) and counts as that person ([`OsUserIsPerson`](crate::OsUserIsPerson)), so
-    /// what is written is written by the same id as over a socket. What [`with_actor`](Self::with_actor) says about who may
-    /// get such a handle holds here too.
-    ///
-    /// # Errors
-    /// The system does not say who runs this process (or has no such id).
-    pub fn as_os_user(mut self) -> io::Result<Self> {
-        self.caller = Caller::new(own_id()?, None);
-        Ok(self.with_actor(crate::OsUserIsPerson))
+    /// Every linked connection (redeemers too) carries `user_id` as its caller id instead of the word `in-process`, so what
+    /// is written is written by the same id as over a socket. The root passes it, usually
+    /// [`own_user_id`](crate::own_user_id). It makes nobody a person ([`with_link_actor`](Self::with_link_actor)).
+    pub fn as_os_user(mut self, user_id: impl Into<String>) -> Self {
+        self.caller = Caller::new(user_id, None);
+        self
+    }
+
+    /// The actor object of the link of `provider`.
+    pub(super) fn actor_of(&self, provider: &str) -> Actors {
+        let named = self.actors.get(provider).cloned();
+        named.unwrap_or_else(|| Arc::new(AllBots))
     }
 
     /// Another "now" than the clock of the system.
@@ -78,22 +85,6 @@ impl Composition {
         self.now = Some(Arc::new(now));
         self
     }
-}
-
-#[cfg(unix)]
-#[allow(clippy::unnecessary_wraps)] // the same call as on Windows
-fn own_id() -> io::Result<String> {
-    Ok(rustix::process::geteuid().as_raw().to_string())
-}
-
-#[cfg(windows)]
-fn own_id() -> io::Result<String> {
-    fs_trusted_path::windows::sid::my_sid_text()
-}
-
-#[cfg(not(any(unix, windows)))]
-fn own_id() -> io::Result<String> {
-    Err(io::ErrorKind::Unsupported.into())
 }
 
 /// The caller of every linked connection of a root that does not say who runs it ([`Composition::as_os_user`]).

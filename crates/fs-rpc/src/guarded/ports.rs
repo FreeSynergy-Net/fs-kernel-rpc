@@ -13,7 +13,7 @@ use fs_types::{PersonRef, Utc};
 use super::conditions::Conditions;
 use super::run_ids::{RandomRunIds, RunIds};
 use crate::clock::{Clock, system_clock};
-use crate::transport::Caller;
+use crate::transport::{Caller, own_user_id};
 
 /// Pattern: Strategy - the person a connection acts for, from the connection alone.
 pub trait PersonOfConnection {
@@ -46,6 +46,18 @@ pub struct AllBots;
 impl ActorOfConnection for AllBots {
     fn actor(&self, _: &Caller) -> Actor {
         Actor::Bot
+    }
+}
+
+/// Pattern: Strategy (a constant) - the actor the composition root names for ONE link it hands out itself (a linked link:
+/// there is no socket to ask who is on it). Deviation: not read from the connection. Whoever holds such a link IS that actor,
+/// so a link named a person is never given to an AI front (MCP included) or to a run.
+#[derive(Clone, Copy, Debug)]
+pub struct FixedActor(pub Actor);
+
+impl ActorOfConnection for FixedActor {
+    fn actor(&self, _: &Caller) -> Actor {
+        self.0
     }
 }
 
@@ -183,15 +195,16 @@ pub fn id_usable(id: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
 }
 
-/// Pattern: Strategy - a connection the transport admitted is the service's own OS user, so a person; one whose id cannot make an
-/// actor ([`id_usable`]) is a bot. Not the default (that is [`AllBots`]): the host chooses it on purpose (ADR 0054 open point 1: a
-/// program that runs as that user is a person for the module, not prevented and not claimed).
+/// Pattern: Strategy - a connection of the service's own OS user ([`own_user_id`]) is a person, every other one a bot, also where
+/// the system does not say who runs the service (fail closed). The shape of an id proves nothing. Not the default (that is
+/// [`AllBots`]): the host chooses it on purpose (ADR 0054 open point 1: a program that runs as that user is a person for the
+/// module, not prevented and not claimed).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct OsUserIsPerson;
 
 impl ActorOfConnection for OsUserIsPerson {
     fn actor(&self, caller: &Caller) -> Actor {
-        if id_usable(caller.id()) {
+        if own_user_id().is_some_and(|me| me == caller.id()) {
             Actor::Person
         } else {
             Actor::Bot

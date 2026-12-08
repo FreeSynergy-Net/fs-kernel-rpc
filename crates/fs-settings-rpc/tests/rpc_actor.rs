@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use fs_rpc::{Caller, CallerError, PerConnection};
 use fs_settings::{InstanceStore, Raw};
-use fs_settings_rpc::{RpcInstanceAdmin, SettingsService};
+use fs_settings_rpc::{Actor, RpcInstanceAdmin, SettingsService};
 use support::{Faked, Spy, dir, key, nobody, serve_on, serve_per, times};
 
 const FORGED: &str = "https://example.org/people/forged";
@@ -32,6 +32,8 @@ fn forged_and_empty_by_do_not_change_the_actor() {
             Some(shared),
         ));
         svc.rights = Arc::new(support::AnyAdmin);
+        // this test is about the actor id, so the host calls the foreign caller a person
+        svc.actors = Arc::new(|_: &Caller| Actor::Person);
         svc.claimed_by = Some(Arc::new(move |by: &str| {
             noted.lock().unwrap().push(by.to_owned());
         }));
@@ -80,6 +82,7 @@ fn each_connection_gets_its_own_caller() {
                 Some(shared),
             ));
             svc.rights = Arc::new(support::AnyAdmin);
+            svc.actors = Arc::new(|_: &Caller| Actor::Person);
             svc.callers()
         },
         callers: vec![
@@ -106,6 +109,31 @@ fn each_connection_gets_its_own_caller() {
             (Some("alice"), "urn:fs:os-user:1001"),
         ]
     );
+}
+
+/// S-7: under `OsUserIsPerson` a caller that is not the service's own user is no person, however usable its id: the write of an
+/// instance value is refused and nothing reaches the port.
+#[test]
+fn a_foreign_caller_is_no_person_by_the_shape_of_its_id() {
+    let tmp = dir();
+    let spy = Spy::new();
+    let shared = spy.clone();
+    let server = serve_per(&tmp.path().join("i.sock"), move || {
+        let mut svc = support::numbers(SettingsService::new_os_user_is_person(
+            shared.clone(),
+            Some(shared),
+        ));
+        svc.rights = Arc::new(support::AnyAdmin);
+        Faked {
+            inner: svc.callers(),
+            callers: vec![Caller::new("in-process", None)],
+            seen: 0,
+        }
+    });
+    let admin = RpcInstanceAdmin::open(&server.socket, "x", times());
+    let refused = admin.write_instance(&key("fs.look.style"), Some(&Raw::Int(1)), &nobody());
+    assert!(refused.is_err());
+    assert!(spy.seen.lock().unwrap().is_empty());
 }
 
 /// The actor comes from `Caller::id` only: the name is display, a name that looks like another id changes nothing.

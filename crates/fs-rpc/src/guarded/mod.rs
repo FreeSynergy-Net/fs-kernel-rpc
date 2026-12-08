@@ -28,7 +28,7 @@ mod wrapper;
 pub use conditions::{ABOUT_RUN, ABOUT_SENDER, Conditions};
 pub use hub::WatchHub;
 pub use ports::{
-    ActorOfConnection, AllBots, FixedPerson, LocalPerson, NoPermits, OsUserIsPerson,
+    ActorOfConnection, AllBots, FixedActor, FixedPerson, LocalPerson, NoPermits, OsUserIsPerson,
     PersonOfConnection, Ports, id_usable,
 };
 pub use proofs::{Linked, Redeemer};

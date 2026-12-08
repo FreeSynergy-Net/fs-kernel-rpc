@@ -185,7 +185,7 @@ async fn make_each(
     for maker in order(makers, &composition.owner_from)? {
         let key = maker.key().to_owned();
         let (stop, underway) = (Stop::new(), Underway::new());
-        let actor = composition.actor.clone();
+        let actor = composition.actor_of(&key);
         let mut start = Start::new((composition.places)(&key), move |c: &Caller| actor.actor(c))
             .with_ending(stop.clone(), underway.clone());
         if let Some(now) = composition.now.clone() {

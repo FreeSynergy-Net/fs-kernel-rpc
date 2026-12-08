@@ -30,14 +30,15 @@ impl ActorOfConnection for FailClosed {
     }
 }
 
-/// A connection of the service's own OS user is a person; one whose id cannot make an actor is a bot. Not the default: the host chooses
-/// it on purpose.
+/// A connection of the service's own OS user is a person, every other one a bot: the rule of [`fs_rpc::OsUserIsPerson`], asked there.
+/// Not the default: the host chooses it on purpose.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct OsUserIsPerson;
 
 impl ActorOfConnection for OsUserIsPerson {
     fn actor(&self, caller: &Caller) -> Actor {
-        if fs_rpc::id_usable(caller.id()) {
+        let own = fs_rpc::ActorOfConnection::actor(&fs_rpc::OsUserIsPerson, caller);
+        if own == fs_interfaces::module::Actor::Person {
             Actor::Person
         } else {
             Actor::Bot

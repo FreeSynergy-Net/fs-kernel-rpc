@@ -105,17 +105,20 @@ fn local_person_gives_every_caller_the_owner_and_no_me_is_no_start() {
     assert_eq!(err, no_me);
 }
 
-/// `OsUserIsPerson`: a usable id is a person, anything else a bot (fail closed); `id_usable` is the one rule.
+/// `OsUserIsPerson`: the id of the user that runs this process is a person, every other one a bot, however usable.
 #[test]
-fn os_user_is_person_only_for_a_usable_id() {
+fn os_user_is_person_only_for_the_own_id() {
     use fs_interfaces::module::Actor;
     let port = OsUserIsPerson;
-    assert_eq!(port.actor(&Caller::new("1000", None)), Actor::Person);
-    assert_eq!(
-        port.actor(&Caller::new("S-1-5-21-1.2_3", None)),
-        Actor::Person
-    );
-    assert_eq!(port.actor(&Caller::new("", None)), Actor::Bot);
-    assert_eq!(port.actor(&Caller::new("a b", None)), Actor::Bot);
+    let me = fs_rpc::own_user_id().expect("own id");
+    assert_eq!(port.actor(&Caller::new(me.as_str(), None)), Actor::Person);
+    for other in [
+        format!("{me}0"),
+        "S-1-5-21-1.2_3".into(),
+        "in-process".into(),
+        String::new(),
+    ] {
+        assert_eq!(port.actor(&Caller::new(other, None)), Actor::Bot);
+    }
     assert!(id_usable("alice-1") && !id_usable("") && !id_usable("a/b"));
 }

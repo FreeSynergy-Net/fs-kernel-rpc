@@ -13,13 +13,21 @@ use std::time::Duration;
 
 use capnp::capability::FromClientHook;
 use fs_interfaces::formsource_capnp::form_source;
+use fs_interfaces::module::Actor;
 use fs_interfaces::owner::fake::person;
-use fs_rpc::{ActorOfConnection, Hold, OsUserIsPerson, hold_linked};
+use fs_rpc::{Composition, FixedActor, Hold, hold_linked};
 use guarded_support::CREATE;
 use guarded_support::client::{ALICE, BOB, invoke_if};
 use linked_support::{composition, maker, registry, slow_write, source};
 
 const LIMIT: Duration = Duration::from_secs(10);
+
+/// The root names each of `links` a person.
+fn persons(composition: Composition, links: &[&str]) -> Composition {
+    links.iter().fold(composition, |c, link| {
+        c.with_link_actor(*link, FixedActor(Actor::Person))
+    })
+}
 
 fn create(hold: &Hold) -> (bool, u16) {
     hold.call(
@@ -52,7 +60,7 @@ fn modules_share_a_thread_and_get_the_owner_of_the_one_source() {
     let (c, seen_c) = maker("b", &["c"]);
     let rules = c.rules.clone();
     let held = hold_linked(
-        composition().with_actor(OsUserIsPerson),
+        persons(composition(), &["a", "b", "c"]),
         registry(vec![a, b, c]),
     )
     .unwrap();
@@ -70,11 +78,27 @@ fn modules_share_a_thread_and_get_the_owner_of_the_one_source() {
     );
 }
 
-/// A root that says nothing about who is a person gets bots: nothing is written.
+/// A root that says nothing about who is a person gets bots, also where the caller carries the id of the user: nothing is
+/// written.
 #[test]
-fn without_an_actor_source_the_handle_is_a_bot() {
+fn without_a_named_actor_a_link_is_a_bot() {
+    for composition in [
+        composition(),
+        composition().as_os_user(fs_rpc::own_user_id().unwrap()),
+    ] {
+        let (a, _) = source();
+        let held = hold_linked(composition, registry(vec![a])).unwrap();
+        assert_eq!(create(&held["a"]), (true, 403));
+    }
+}
+
+/// The actor is named per link: the one named a person writes, the one beside it does not.
+#[test]
+fn an_actor_named_for_one_link_holds_for_that_link_only() {
     let (a, _) = source();
-    let held = hold_linked(composition(), registry(vec![a])).unwrap();
+    let (b, _) = maker("b", &["a"]);
+    let held = hold_linked(persons(composition(), &["b"]), registry(vec![a, b])).unwrap();
+    assert_eq!(create(&held["b"]), (false, 0));
     assert_eq!(create(&held["a"]), (true, 403));
 }
 
@@ -84,7 +108,7 @@ fn dropping_one_handle_waits_for_its_write_and_leaves_the_others() {
     let (a, _) = source();
     let (b, seen_b) = maker("b", &["a"]);
     let mut held = hold_linked(
-        composition().with_actor(OsUserIsPerson),
+        persons(composition(), &["a", "b", "c"]),
         registry(vec![a, b]),
     )
     .unwrap();
@@ -117,7 +141,7 @@ fn a_requested_stop_ends_that_module_only() {
     let (a, _) = source();
     let (b, seen_b) = maker("b", &[]);
     let held = hold_linked(
-        composition().with_actor(OsUserIsPerson),
+        persons(composition(), &["a", "b", "c"]),
         registry(vec![a, b]),
     )
     .unwrap();
@@ -170,24 +194,24 @@ fn a_failing_maker_waits_for_the_writes_of_those_before_it() {
     assert!(seen_a.written.load(Ordering::SeqCst));
 }
 
-/// A program of one person: the caller of the linked connection is the id the system knows this process by, not a word.
-#[cfg(unix)]
+/// The caller of the linked connection is the id the root passes, not a word.
 #[test]
-fn as_os_user_the_linked_caller_carries_the_id_of_the_user() {
+fn as_os_user_the_linked_caller_carries_the_id_the_root_passes() {
     let (a, _) = source();
     let ids = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let seen = ids.clone();
     let composition =
         composition()
-            .as_os_user()
-            .unwrap()
-            .with_actor(move |caller: &fs_rpc::Caller| {
+            .as_os_user("4711")
+            .with_link_actor("a", move |caller: &fs_rpc::Caller| {
                 seen.lock().unwrap().push(caller.id().to_owned());
-                fs_rpc::OsUserIsPerson.actor(caller)
+                Actor::Person
             });
     let held = hold_linked(composition, registry(vec![a])).unwrap();
     assert_eq!(create(&held["a"]), (false, 0));
-    let me = rustix::process::geteuid().as_raw().to_string();
     let ids = ids.lock().unwrap();
-    assert!(!ids.is_empty() && ids.iter().all(|id| *id == me), "{ids:?}");
+    assert!(
+        !ids.is_empty() && ids.iter().all(|id| id == "4711"),
+        "{ids:?}"
+    );
 }

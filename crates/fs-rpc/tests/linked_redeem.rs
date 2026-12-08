@@ -11,12 +11,12 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use capnp::capability::Client;
-use fs_interfaces::module::{CommandFacts, Declaration};
+use fs_interfaces::module::{Actor, CommandFacts, Declaration};
 use fs_interfaces::object::{Command, Dispatch, Keyed, Proof, ProofAsk, Registry, Sight};
 use fs_interfaces::owner::fake::person;
 use fs_rpc::handled::ReadForms;
 use fs_rpc::{
-    Caller, CatalogFile, Composition, FixedPerson, Guarded, Linked, Made, Maker, OsUserIsPerson,
+    Caller, CatalogFile, Composition, FixedActor, FixedPerson, Guarded, Linked, Made, Maker,
     PerConnection, Redeemable, Start, hold_linked,
 };
 use fs_types::PersonRef;
@@ -149,8 +149,10 @@ fn held(specs: &[Spec]) -> (io::Result<()>, Got) {
             }))
             .unwrap();
     }
-    let composition = Composition::new("a", |key| std::path::PathBuf::from("unused").join(key))
-        .with_actor(OsUserIsPerson);
+    let mut composition = Composition::new("a", |key| std::path::PathBuf::from("unused").join(key));
+    for &(key, ..) in specs {
+        composition = composition.with_link_actor(key, FixedActor(Actor::Person));
+    }
     let held = hold_linked(composition, Arc::new(makers)).map(drop);
     (held, got)
 }
