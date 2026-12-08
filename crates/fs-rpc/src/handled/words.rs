@@ -109,7 +109,12 @@ impl ReadWord for Get {
         if no.status < 500 { unknown() } else { no }
     }
 
-    fn answer(
+    /// Without the query there is no record to look for: nothing is found.
+    fn answer(&self, _: &Invocation, _: &Page) -> Result<Applied, Refusal> {
+        Err(unknown())
+    }
+
+    fn answer_for(
         &self,
         asked: &Invocation,
         query: &PageQuery,
@@ -141,8 +146,18 @@ impl ReadWord for List {
         listing(forms, asked, limit)
     }
 
-    fn answer(&self, asked: &Invocation, _: &PageQuery, page: &Page) -> Result<Applied, Refusal> {
+    fn answer(&self, asked: &Invocation, page: &Page) -> Result<Applied, Refusal> {
         Ok(counted(asked, page))
+    }
+
+    /// The page is the one of the query, so the arguments are honoured already.
+    fn answer_for(
+        &self,
+        asked: &Invocation,
+        _: &PageQuery,
+        page: &Page,
+    ) -> Result<Applied, Refusal> {
+        self.answer(asked, page)
     }
 }
 
@@ -168,7 +183,17 @@ impl ReadWord for Search {
         Ok(listing(forms, asked, limit)?.only(spec))
     }
 
-    fn answer(&self, asked: &Invocation, _: &PageQuery, page: &Page) -> Result<Applied, Refusal> {
+    fn answer(&self, asked: &Invocation, page: &Page) -> Result<Applied, Refusal> {
         Ok(counted(asked, page))
+    }
+
+    /// The page is the one of the query, so the arguments are honoured already.
+    fn answer_for(
+        &self,
+        asked: &Invocation,
+        _: &PageQuery,
+        page: &Page,
+    ) -> Result<Applied, Refusal> {
+        self.answer(asked, page)
     }
 }

@@ -66,16 +66,39 @@ pub trait ReadWord: Keyed {
         no
     }
 
-    /// The answer of the command `asked` for the page the door gave for `query`.
+    /// The answer of the command `asked` for the page the door gave. It does not see the query: the door calls
+    /// [`answer_for`](Self::answer_for).
     ///
     /// # Errors
     /// `unknown-record` 404: `get`, and the page does not hold the record (not there, or not shown to this asker - the same
     /// answer).
     #[allow(clippy::result_large_err)]
-    fn answer(
+    fn answer(&self, asked: &Invocation, page: &Page) -> Result<Applied, Refusal>;
+
+    /// The answer of the command `asked` for the page the door gave for `query`; the door calls this one. A word that
+    /// takes anything (a record, an argument, a scope, a filter, a limit) writes its own. The default hands only a bare
+    /// command on to [`answer`](Self::answer), which could not honour more.
+    ///
+    /// # Errors
+    /// Default: `unsupported` 501 if the command or the query holds more than its name and the form; else those of
+    /// [`answer`](Self::answer).
+    #[allow(clippy::result_large_err)]
+    fn answer_for(
         &self,
         asked: &Invocation,
         query: &PageQuery,
         page: &Page,
-    ) -> Result<Applied, Refusal>;
+    ) -> Result<Applied, Refusal> {
+        let mut bare = PageQuery::default();
+        bare.form.clone_from(&query.form);
+        if *query != bare
+            || asked.record.is_some()
+            || !asked.args.is_empty()
+            || asked.expect.is_some()
+            || asked.step.is_some()
+        {
+            return Err(Refusal::of("unsupported", 501, "read-word"));
+        }
+        self.answer(asked, page)
+    }
 }

@@ -6,9 +6,10 @@
 mod guarded_support;
 mod words_support;
 
-use fs_interfaces::module::{Actor, StepRef};
-use fs_interfaces::object::Dispatch;
+use fs_interfaces::module::{Actor, Applied, Invocation, Page, PageQuery, Refusal, StepRef};
+use fs_interfaces::object::{ConditionSpec, Dispatch, Keyed};
 use fs_kernel_rights::{KindSet, RecordKinds};
+use fs_rpc::handled::ReadWord;
 use fs_rpc::{Caller, NeighbourRead, NoPermits, Ports, ProviderName};
 use fs_types::CheckedName;
 use guarded_support::client::{connect, invoke_if, run};
@@ -43,7 +44,7 @@ fn list_and_search_count_only_what_the_page_gives() {
     run(async {
         let g = people(ports());
         let (owner, second) = (link(&g, "owner"), link(&g, "second"));
-        let text = |done: fs_interfaces::module::Applied| done.text;
+        let text = |done: Applied| done.text;
         let all = send(&owner, asked("people.list")).await.map(text);
         assert_eq!(all.expect("a list"), "people-list:4");
         let cut = send(&second, asked("people.list")).await.map(text);
@@ -157,9 +158,61 @@ fn get_reads_the_page_whatever_the_rules_say() {
         let second = link(&g, "second");
         for id in ["nobody", "locked"] {
             pages_asked();
+            rules_asked();
             let no = send(&second, get(id)).await.expect_err(id);
             assert_eq!(no.kind, "unknown-record", "{id}");
             assert_eq!(pages_asked(), [id], "{id}");
+            assert!(rules_asked().iter().any(|r| r == id), "{id}");
         }
     });
+}
+
+/// A word written against 0.6.0 (only `answer`) is handed nothing it cannot see: the default of `answer_for` refuses.
+#[test]
+fn an_old_read_word_fails_closed_on_anything_but_a_bare_command() {
+    struct Old;
+    impl Keyed for Old {
+        fn key(&self) -> &'static str {
+            "old"
+        }
+    }
+    impl ReadWord for Old {
+        fn query(
+            &self,
+            _: &fs_rpc::handled::ReadForms,
+            _: &Invocation,
+        ) -> Result<PageQuery, Refusal> {
+            Ok(PageQuery::default())
+        }
+        fn answer(&self, _: &Invocation, _: &Page) -> Result<Applied, Refusal> {
+            Ok(Applied::default())
+        }
+    }
+    let mut bare = PageQuery::default();
+    "tiles@1.0.0".clone_into(&mut bare.form);
+    let plain = asked("people.old");
+    let answered = |what: &Invocation, query: &PageQuery| {
+        let done = Old.answer_for(what, query, &Page::default());
+        done.map(|_| ()).map_err(|no| (no.kind, no.status))
+    };
+    assert_eq!(answered(&plain, &bare), Ok(()));
+    let mut record = plain.clone();
+    record.record = Some("ada".to_owned());
+    let mut expecting = plain.clone();
+    expecting.expect = Some("1".to_owned());
+    let mut stepping = plain.clone();
+    stepping.step = Some(StepRef::new("r", "s"));
+    let argument = with(plain.clone(), &[("text", "a")]);
+    let mut scoped = bare.clone();
+    "ada".clone_into(&mut scoped.scope);
+    let mut limited = bare.clone();
+    limited.limit = 1;
+    let filtered = bare.clone().only(ConditionSpec::default());
+    let refused = Err(("unsupported".to_owned(), 501));
+    for what in [record, expecting, stepping, argument] {
+        assert_eq!(answered(&what, &bare), refused, "{what:?}");
+    }
+    for query in [scoped, limited, filtered] {
+        assert_eq!(answered(&plain, &query), refused, "{query:?}");
+    }
 }

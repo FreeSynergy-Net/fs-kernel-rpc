@@ -39,6 +39,9 @@ struct Rules;
 
 impl RightsRules for Rules {
     fn may(&self, ask: &Ask<'_>) -> Verdict {
+        if ask.command == "people.get" {
+            RULED.with_borrow_mut(|asked| asked.push(ask.record.unwrap_or_default().to_owned()));
+        }
         let second = *ask.who.person() == person(SECOND);
         let struck = ask.command == READ_COMMAND && ask.record == Some("struck");
         let locked = ask.command == "people.get" && ask.record == Some("locked");
@@ -238,9 +241,15 @@ pub async fn send(link: &dyn Dispatch, what: Invocation) -> Result<Applied, Refu
 
 thread_local! {
     static PAGES: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    static RULED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// The scopes the module was asked a page of since the last call (a test runs on one thread).
 pub fn pages_asked() -> Vec<String> {
     PAGES.take()
+}
+
+/// The records the rules were asked about `people.get` since the last call.
+pub fn rules_asked() -> Vec<String> {
+    RULED.take()
 }

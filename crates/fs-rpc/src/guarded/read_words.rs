@@ -64,6 +64,6 @@ impl<M: ModuleCore> Conn<M> {
         let ruled = self.rules_allow(cx, &asked.command, word.about(&query), at);
         let read = self.read(query.clone()).await;
         let page = ruled.and(read).map_err(|no| word.refused(no))?;
-        word.answer(asked, &query, &page)
+        word.answer_for(asked, &query, &page)
     }
 }
