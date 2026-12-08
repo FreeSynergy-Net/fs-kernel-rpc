@@ -21,10 +21,10 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::sync::oneshot;
 use tokio_util::task::TaskTracker;
 
-use super::composition::{Composition, caller, order};
+use super::composition::{Composition, order};
 use super::{Made, Maker, Start};
 use crate::hold_call::Call;
-use crate::{FINISH_TIMEOUT, Hold, Stop, Underway};
+use crate::{Caller, FINISH_TIMEOUT, Hold, Stop, Underway};
 
 const CLOSE_GRACE: Duration = Duration::from_millis(100);
 
@@ -147,7 +147,7 @@ fn run(
         let served = TaskTracker::new();
         for module in living {
             if let Some(wire) = wires.remove(&module.key) {
-                served.spawn_local(serve(module, wire));
+                served.spawn_local(serve(module, wire, composition.caller.clone()));
             }
         }
         let _ = ready.send(Ok(()));
@@ -186,17 +186,16 @@ async fn make_each(
         let key = maker.key().to_owned();
         let (stop, underway) = (Stop::new(), Underway::new());
         let actor = composition.actor.clone();
-        let mut start = Start::new((composition.places)(&key), move |c: &crate::Caller| {
-            actor.actor(c)
-        })
-        .with_ending(stop.clone(), underway.clone());
+        let mut start = Start::new((composition.places)(&key), move |c: &Caller| actor.actor(c))
+            .with_ending(stop.clone(), underway.clone());
         if let Some(now) = composition.now.clone() {
             start = start.with_clock(Rc::new(move || now()));
         }
         if let Some(owner) = &owner {
             start = start.with_owner(Clone::clone(owner));
         }
-        start = start.with_owners(owners_of(&key, maker.needs(), living)?);
+        let owners = owners_of(&key, maker.needs(), living, &composition.caller)?;
+        start = start.with_owners(owners);
         let module = maker.make(start).await?;
         // Read from the ONE module the root named; what any other module says is never asked.
         let told = (key == composition.owner_from).then(|| module.me());
@@ -219,7 +218,7 @@ async fn make_each(
 ///
 /// # Errors
 /// `InvalidInput`: two needed modules claim one kind (or one provider key): nobody is asked then, the start is refused.
-fn owners_of(key: &str, needs: &[&str], living: &[Living]) -> io::Result<Router> {
+fn owners_of(key: &str, needs: &[&str], living: &[Living], caller: &Caller) -> io::Result<Router> {
     let mut owners = Router::new();
     for need in needs {
         let door = living
@@ -227,7 +226,7 @@ fn owners_of(key: &str, needs: &[&str], living: &[Living]) -> io::Result<Router>
             .find(|l| l.key == *need)
             .and_then(|l| l.module.redeemable());
         if let Some(door) = door {
-            let link = Box::new(door.redeemer_for(key, &caller()));
+            let link = Box::new(door.redeemer_for(key, caller));
             owners.add(link).map_err(|no| {
                 let why = format!("the owners of {key}: {} {}", no.kind, no.detail);
                 io::Error::new(io::ErrorKind::InvalidInput, why)
@@ -244,7 +243,7 @@ async fn finish(key: &str, underway: &Underway) {
 }
 
 /// One module: its ONE connection, its jobs, its end.
-async fn serve(living: Living, wire: Wire) {
+async fn serve(living: Living, wire: Wire, caller: Caller) {
     let Living {
         key,
         mut module,
@@ -256,7 +255,7 @@ async fn serve(living: Living, wire: Wire) {
         mut dropped,
         ended,
     } = wire;
-    let client: Client = module.bootstrap(&caller());
+    let client: Client = module.bootstrap(&caller);
     let jobs = TaskTracker::new();
     loop {
         tokio::select! {

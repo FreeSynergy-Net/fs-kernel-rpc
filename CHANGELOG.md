@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+Appending (LS-5a, SECURITY; 0.6.0 line): `Composition::as_os_user` - a linked program of one person; every linked connection (redeemers too) carries the id of the user that runs the process instead of the word `in-process`, and counts as that person. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Anhaengen (SICHERHEIT): `Composition::as_os_user`; verlinkte Verbindungen tragen die Kennung des Benutzers statt `in-process`. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Break (door review S-6, P-2, SECURITY; 0.6.0 line): every caller value of the door has a bound, in one table (`guarded/wire.rs`). Names (form, scope, record, field, expect, step run and step, run, argument name, proof audience) at most 256 bytes, a cursor 4096, a command 256 arguments; beyond it the call is refused whole (`bad-arguments` 400), on a socket measured before the text is copied. A page limit above 1000 is lowered to 1000. A `where` handed over a linked link now meets the borders of the wire before anything walks it (before, a deep one could end the process by stack overflow). Argument texts and the command key keep their old limits. A module whose record ids or cursors are longer than these bounds can no longer be asked for them. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Bruch (SICHERHEIT): jeder Wert eines Aufrufers hat eine Grenze (eine Tabelle): Namen 256 Byte, cursor 4096, 256 Argumente, sonst `bad-arguments`; ein Seiten-Limit über 1000 wird auf 1000 gesenkt. Ein `where` über den linked link hat dieselben Grenzen wie auf dem Draht. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 

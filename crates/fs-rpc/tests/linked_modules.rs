@@ -14,7 +14,7 @@ use std::time::Duration;
 use capnp::capability::FromClientHook;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::owner::fake::person;
-use fs_rpc::{Hold, OsUserIsPerson, hold_linked};
+use fs_rpc::{ActorOfConnection, Hold, OsUserIsPerson, hold_linked};
 use guarded_support::CREATE;
 use guarded_support::client::{ALICE, BOB, invoke_if};
 use linked_support::{composition, maker, registry, slow_write, source};
@@ -168,4 +168,26 @@ fn a_failing_maker_waits_for_the_writes_of_those_before_it() {
     let result = hold_linked(composition(), registry(vec![a, b]));
     assert_eq!(refusal(result), io::ErrorKind::Other);
     assert!(seen_a.written.load(Ordering::SeqCst));
+}
+
+/// A program of one person: the caller of the linked connection is the id the system knows this process by, not a word.
+#[cfg(unix)]
+#[test]
+fn as_os_user_the_linked_caller_carries_the_id_of_the_user() {
+    let (a, _) = source();
+    let ids = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = ids.clone();
+    let composition =
+        composition()
+            .as_os_user()
+            .unwrap()
+            .with_actor(move |caller: &fs_rpc::Caller| {
+                seen.lock().unwrap().push(caller.id().to_owned());
+                fs_rpc::OsUserIsPerson.actor(caller)
+            });
+    let held = hold_linked(composition, registry(vec![a])).unwrap();
+    assert_eq!(create(&held["a"]), (false, 0));
+    let me = rustix::process::geteuid().as_raw().to_string();
+    let ids = ids.lock().unwrap();
+    assert!(!ids.is_empty() && ids.iter().all(|id| *id == me), "{ids:?}");
 }

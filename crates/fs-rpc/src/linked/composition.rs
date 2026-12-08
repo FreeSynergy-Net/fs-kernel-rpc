@@ -30,6 +30,7 @@ pub struct Composition {
     pub(super) owner_from: String,
     pub(super) places: Places,
     pub(super) actor: Actor,
+    pub(super) caller: Caller,
     pub(super) now: Option<Now>,
 }
 
@@ -44,6 +45,7 @@ impl Composition {
             owner_from: owner_from.into(),
             places: Box::new(places),
             actor: Arc::new(AllBots),
+            caller: caller(),
             now: None,
         }
     }
@@ -59,6 +61,18 @@ impl Composition {
         self
     }
 
+    /// The program of ONE person, the one that runs it: every linked connection carries the id the system knows this
+    /// process by (the user id; the SID on Windows) and counts as that person ([`OsUserIsPerson`](crate::OsUserIsPerson)), so
+    /// what is written is written by the same id as over a socket. What [`with_actor`](Self::with_actor) says about who may
+    /// get such a handle holds here too.
+    ///
+    /// # Errors
+    /// The system does not say who runs this process (or has no such id).
+    pub fn as_os_user(mut self) -> io::Result<Self> {
+        self.caller = Caller::new(own_id()?, None);
+        Ok(self.with_actor(crate::OsUserIsPerson))
+    }
+
     /// Another "now" than the clock of the system.
     pub fn with_clock(mut self, now: impl Fn() -> Utc + Send + Sync + 'static) -> Self {
         self.now = Some(Arc::new(now));
@@ -66,8 +80,24 @@ impl Composition {
     }
 }
 
-/// The caller of every linked connection, made by the root.
-pub(super) fn caller() -> Caller {
+#[cfg(unix)]
+#[allow(clippy::unnecessary_wraps)] // the same call as on Windows
+fn own_id() -> io::Result<String> {
+    Ok(rustix::process::geteuid().as_raw().to_string())
+}
+
+#[cfg(windows)]
+fn own_id() -> io::Result<String> {
+    fs_trusted_path::windows::sid::my_sid_text()
+}
+
+#[cfg(not(any(unix, windows)))]
+fn own_id() -> io::Result<String> {
+    Err(io::ErrorKind::Unsupported.into())
+}
+
+/// The caller of every linked connection of a root that does not say who runs it ([`Composition::as_os_user`]).
+fn caller() -> Caller {
     Caller::new(IN_PROCESS, None)
 }
 
