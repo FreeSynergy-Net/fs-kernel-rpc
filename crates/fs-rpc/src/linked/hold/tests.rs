@@ -5,6 +5,9 @@
 //! readable from nowhere else. Counter-proofs (mutants, run by hand): any `redeem-only` refusal of `proofs/links.rs`
 //! answered otherwise; `bot_seat` -> `seat(.., None)` in `maker.rs`; `for l in living` in place of `needs` in `owners_of`.
 
+use super::links::neighbours_of;
+use fs_kernel_rights::KindSet;
+use fs_types::{CheckedName, KindName};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::io;
@@ -158,5 +161,16 @@ async fn a_module_that_does_not_need_the_owner_gets_no_link() {
             let unknown = Refusal::of("unknown-kind", 404, "Note");
             assert_eq!(refusal, Some(unknown), "{key}");
         }
+    }
+}
+
+#[test]
+fn a_module_that_needs_or_reads_nothing_gets_no_neighbour() {
+    let caller = Caller::new("1000", None);
+    let some = KindSet::of([KindName::parse("Note").expect("a kind")]);
+    for (needs, reads) in [(&[][..], &some), (&["a"][..], &KindSet::NONE)] {
+        let router = neighbours_of("test.holder", needs, reads, &[], &caller).expect("a router");
+        let page = futures::executor::block_on(router.page("Note", PageQuery::default()));
+        assert!(page.is_err(), "nothing is routed");
     }
 }

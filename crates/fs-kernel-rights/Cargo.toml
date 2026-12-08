@@ -10,7 +10,8 @@ publish = ["freesynergy"]
 
 [dependencies]
 fs-interfaces = { version = "0.6.0", registry = "freesynergy" }
-fs-types = { version = "0.1", registry = "freesynergy" }
+# 0.1.3: `KindName`.
+fs-types = { version = "0.1.3", registry = "freesynergy" }
 
 [dev-dependencies]
 # `owner::fake` gives the sample persons of the tests.

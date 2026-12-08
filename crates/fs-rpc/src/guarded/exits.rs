@@ -10,7 +10,7 @@ use fs_interfaces::module::{
     Applied, Blob, ChangePage, ChangesQuery, Context, Follow, Invocation, ModuleCore, Page,
     PageQuery, Refusal, StepRef,
 };
-use fs_interfaces::object::{Proof, ProofAsk};
+use fs_interfaces::object::{Node, Proof, ProofAsk, TreeAsk};
 
 use super::conn::Conn;
 use super::proofs::{Beside, Proofs};
@@ -48,6 +48,10 @@ impl<M: ModuleCore> Conn<M> {
 
     pub(super) async fn read_page(&self, query: PageQuery) -> Result<Page, Refusal> {
         self.page_steps(query).await.map_err(leaving)
+    }
+
+    pub(super) async fn read_tree(&self, ask: TreeAsk) -> Result<Node, Refusal> {
+        self.tree_steps(ask).await.map_err(leaving)
     }
 
     pub(super) async fn read_blob(&self, record: &str, field: &str) -> Result<Blob, Refusal> {

@@ -9,5 +9,5 @@ mod start;
 
 pub use composition::Composition;
 pub use hold::hold_linked;
-pub use maker::{CatalogFile, Made, Maker, Redeemable};
+pub use maker::{CatalogFile, Made, Maker, Readable, Redeemable};
 pub use start::Start;

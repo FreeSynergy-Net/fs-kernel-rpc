@@ -202,7 +202,7 @@ fn write_reason(r: HiddenReason) -> WireReason {
     }
 }
 
-fn write_hidden(mut out: hidden_field::Builder<'_>, path: &str, reason: HiddenReason) {
+pub(super) fn write_hidden(mut out: hidden_field::Builder<'_>, path: &str, reason: HiddenReason) {
     out.set_path(path);
     out.set_reason(write_reason(reason));
 }

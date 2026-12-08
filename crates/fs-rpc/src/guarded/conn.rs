@@ -12,14 +12,16 @@ use std::rc::Rc;
 use fs_interfaces::formsource_capnp::form_source::{
     BlobParams, BlobResults, ChangesParams, ChangesResults, HelloParams, HelloResults,
     IntroduceParams, IntroduceResults, InvokeIfParams, InvokeIfResults, InvokeParams,
-    InvokeResults, PageParams, PageResults, RevertParams, RevertResults, Server, WatchParams,
-    WatchResults,
+    InvokeResults, PageParams, PageResults, RevertParams, RevertResults, Server, TreeParams,
+    TreeResults, WatchParams, WatchResults,
 };
 use fs_interfaces::module::{ChangesQuery, Claimed, ModuleCore, PageQuery, Refusal};
 
 use super::blob::Bytes;
 use super::proofs::{Beside, RecordForms};
 use super::seat::Seat;
+use super::tree_cursors::TreeCursors;
+use super::tree_wire::{read_tree_ask, write_node};
 use super::where_wire::read_where;
 use super::wire::{
     NAME, problem_of, refusal_error, weight, write_applied, write_change_ref, write_conflict,
@@ -42,6 +44,8 @@ pub(super) struct Conn<M: ModuleCore> {
     pub(super) ports: Rc<Ports>,
     /// The record forms of the module: its own read door for a `sees` parameter of an own kind. NOT the proof table.
     pub(super) forms: RecordForms,
+    /// The places of the cursors of `tree`: ONE store for all links of the module.
+    pub(super) cursors: Rc<TreeCursors>,
 }
 
 /// An answer of a write: `failed` + `problem`; a refusal leaves `result` empty.
@@ -93,6 +97,17 @@ impl<M: ModuleCore> Server for Conn<M> {
         let mut out = results.get();
         write_page(out.reborrow().init_page(), &page);
         write_cursor(out.init_next(), &page.next);
+        Ok(())
+    }
+
+    async fn tree(
+        self: Rc<Self>,
+        params: TreeParams,
+        mut results: TreeResults,
+    ) -> Result<(), capnp::Error> {
+        let ask = read_tree_ask(params.get()?.get_ask()?).map_err(|r| refusal_error(&r))?;
+        let node = self.read_tree(ask).await.map_err(|r| refusal_error(&r))?;
+        write_node(results.get().init_root(), &node);
         Ok(())
     }
 

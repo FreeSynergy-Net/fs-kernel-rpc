@@ -31,6 +31,7 @@ pub struct Start {
     stop: Stop,
     underway: Underway,
     owners: Rc<Router>,
+    neighbours: Rc<Router>,
     self_caller: Option<Caller>,
 }
 
@@ -46,6 +47,7 @@ impl Start {
             stop: Stop::new(),
             underway: Underway::new(),
             owners: Rc::default(),
+            neighbours: Rc::default(),
             self_caller: None,
         }
     }
@@ -93,6 +95,19 @@ impl Start {
     pub fn with_owners(mut self, owners: Router) -> Self {
         self.owners = Rc::new(owners);
         self
+    }
+
+    /// What the CORE of this module reads of others, per kind: a linked root adds one [`Reader`](crate::Reader) per needed
+    /// module that publishes a kind this one reads. Empty unless a root says more.
+    pub fn with_neighbours(mut self, neighbours: Router) -> Self {
+        self.neighbours = Rc::new(neighbours);
+        self
+    }
+
+    /// The read links of [`with_neighbours`](Self::with_neighbours).
+    #[must_use]
+    pub fn neighbours(&self) -> Rc<Router> {
+        self.neighbours.clone()
     }
 
     /// The data folder of this module. The module passes it through [`prepare_data_dir`](crate::prepare_data_dir).

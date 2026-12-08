@@ -2,6 +2,11 @@
 
 Version = tag.
 
+## 0.6.1
+
+Appending (TS-2, CO-2, CO-3; SECURITY): the door serves `tree` from the module's `page` and the form's `= parent` relation, over the wire and the linked link, with its own maxima and cursors bound to asker and ask. `fs_kernel_rights::PublishedRead`, `KindSet`, `RecordKinds`; the read link between modules (`Reader`, `Readable`, `Maker::reads`, `Start::with_neighbours`) under the shipped profile `neighbour-read` (`NeighbourRead`), for the kinds a door `publishes`. Nothing is published or read unless named. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Die Tuer liefert `tree`; Module lesen bei Nachbarn nur veroeffentlichte Arten, nur lesend, als Bot. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 ## 0.6.0
 
 The door and the module kit on the contract fs-kernel-interfaces 0.6.0 from the registry. A break (scheme 0.N.x: break = N). `fs-settings-rpc` takes `fs-settings` 0.4.0, `fs-rpc` and `fs-kernel-service-kit` take `fs-objects` 0.2; neither step needed a change of source. Written with AI help (Claude Sonnet 5.5).

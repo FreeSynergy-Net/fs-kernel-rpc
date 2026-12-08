@@ -8,3 +8,8 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.89"
 repository = "https://github.com/FreeSynergy-Net/fs-rpc"
+
+# Until fs-interfaces 0.6.1 is in the registry: the form `offer@1.0.0` (the one form with `= parent`) for the tree tests.
+# Remove at release and require 0.6.1 in the dev-dependencies instead.
+[patch.freesynergy]
+fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces.git", rev = "c4c42e609aed96142cb6339a238d893b0fa8d57b" }

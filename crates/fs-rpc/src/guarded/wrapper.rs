@@ -21,9 +21,11 @@ use capnp::capability::Client;
 use capnp_rpc::new_client;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::{ChangeRef, ModuleCore};
+use fs_kernel_rights::KindSet;
 
 use super::conn::Conn;
 use super::proofs::Proofs;
+use super::tree_cursors::TreeCursors;
 use super::{Ports, Run, Seat, WatchHub};
 use crate::clock::Clock;
 use crate::transport::{Caller, PerConnection};
@@ -38,6 +40,10 @@ pub struct Guarded<M: ModuleCore> {
     clock: Clock,
     /// The proofs of sight of the module: ONE table for all its links.
     pub(super) proofs: Rc<Proofs>,
+    /// The cursors of the trees: ONE store for all links.
+    cursors: Rc<TreeCursors>,
+    /// The kinds neighbours may read; empty unless the maker says so.
+    pub(super) published: KindSet,
 }
 
 impl<M: ModuleCore> Guarded<M> {
@@ -68,6 +74,8 @@ impl<M: ModuleCore> Guarded<M> {
             hub,
             clock,
             proofs: Rc::default(),
+            cursors: Rc::default(),
+            published: KindSet::NONE,
         }
     }
 
@@ -118,6 +126,8 @@ impl<M: ModuleCore> Guarded<M> {
                 hub: self.hub.clone(),
                 clock: self.clock.clone(),
                 proofs: self.proofs.clone(),
+                cursors: self.cursors.clone(),
+                published: self.published.clone(),
             },
             run,
         }
@@ -145,6 +155,7 @@ impl<M: ModuleCore> Guarded<M> {
             seat,
             ports: self.ports.clone(),
             forms: self.proofs.forms.clone(),
+            cursors: self.cursors.clone(),
         }
     }
 

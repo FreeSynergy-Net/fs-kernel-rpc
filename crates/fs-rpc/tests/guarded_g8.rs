@@ -150,7 +150,7 @@ fn has(list: &[String], text: &str) -> bool {
 /// fake has an image, rule 20 reads it), "L2-9 gone" (the contract `module` has no redaction, so `FakeFixture` cannot black out a change; card).
 /// Level 3: "W1-W10 where" is skipped HERE because `FakeCore` declares no filter makers (W0 "a `where` is never ignored" is
 /// not skipped); the rows themselves run over the wrapper in `g8_the_where_rows_of_the_suite_pass_over_guarded`.
-/// "TC1-TC6 tree cursor": the fake declares no tree; fs-rpc serves none yet.
+/// "TC1-TC6 tree cursor": the fake declares no tree; the rows run in `tests/guarded_tree.rs`.
 const ALLOWED_SKIPS: [&str; 5] = [
     "9 card.clear:",
     "12 blob",

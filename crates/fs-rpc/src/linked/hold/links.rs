@@ -1,0 +1,70 @@
+//! The links a linked root hands a module to the modules it needs.
+//!
+//! Pattern: Factory Method per kind of link (redeem-only, read-only), both stamped with the holder's key; a module gets
+//! only what it needs and declared.
+
+use std::io;
+
+use fs_interfaces::object::Router;
+use fs_kernel_rights::KindSet;
+
+use super::Living;
+use crate::Caller;
+
+/// Where the door of the module `key` redeems: one redeem-only link per needed module, stamped with `key`.
+///
+/// # Errors
+/// `InvalidInput`: two needed modules claim one kind (or one provider key): nobody is asked then, the start is refused.
+pub(super) fn owners_of(
+    key: &str,
+    needs: &[&str],
+    living: &[Living],
+    caller: &Caller,
+) -> io::Result<Router> {
+    let mut owners = Router::new();
+    for need in needs {
+        let door = living
+            .iter()
+            .find(|l| l.key == *need)
+            .and_then(|l| l.module.redeemable());
+        if let Some(door) = door {
+            let link = Box::new(door.redeemer_for(key, caller));
+            owners.add(link).map_err(|no| {
+                let why = format!("the owners of {key}: {} {}", no.kind, no.detail);
+                io::Error::new(io::ErrorKind::InvalidInput, why)
+            })?;
+        }
+    }
+    Ok(owners)
+}
+
+/// What the module `key` reads: one read link per needed module that publishes a kind of `reads`, stamped with `key`.
+///
+/// # Errors
+/// `InvalidInput`: two needed modules publish one kind: nobody is asked then, the start is refused.
+pub(super) fn neighbours_of(
+    key: &str,
+    needs: &[&str],
+    reads: &KindSet,
+    living: &[Living],
+    caller: &Caller,
+) -> io::Result<Router> {
+    let mut neighbours = Router::new();
+    if reads.is_empty() {
+        return Ok(neighbours);
+    }
+    for need in needs {
+        let door = living
+            .iter()
+            .find(|l| l.key == *need)
+            .and_then(|l| l.module.readable());
+        let link = door.map(|door| door.reader_for(key, reads, caller));
+        if let Some(link) = link.filter(|link| !link.is_empty()) {
+            neighbours.add(Box::new(link)).map_err(|no| {
+                let why = format!("the neighbours of {key}: {} {}", no.kind, no.detail);
+                io::Error::new(io::ErrorKind::InvalidInput, why)
+            })?;
+        }
+    }
+    Ok(neighbours)
+}

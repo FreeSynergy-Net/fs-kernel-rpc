@@ -15,12 +15,13 @@ use fs_interfaces::module::{
     Actor, Caller as WhoCaller, Claimed, CommandFacts, Connection, Context, Declaration,
     Invocation, Refusal, Value,
 };
-use fs_interfaces::object::{Command, Permit, Stamped, Used};
+use fs_interfaces::object::{Command, Permit, ProfileRef, Stamped, Used};
 use fs_types::{BasicValue, Utc};
 
 use super::WATCH_COMMAND;
 use super::conditions::{ABOUT_RUN, ABOUT_SENDER};
 use super::exits::leaving;
+use super::neighbour::NEIGHBOUR_READ;
 use super::own_words::own_words;
 use super::ports::{ActorOfConnection, AllBots, Ports};
 use super::run::Run;
@@ -38,7 +39,9 @@ thread_local! {
 pub struct Seat {
     cx: RefCell<Context>,
     run: Option<Rc<Run>>,
-    _connection: Connection,
+    /// The profile of a link that is no run (a read link between modules).
+    standing: Option<ProfileRef>,
+    connection: Connection,
 }
 
 impl Seat {
@@ -91,6 +94,24 @@ impl Ports {
         self.seat_asking(self.actor.as_ref(), caller, run)
     }
 
+    /// The seat of a read link between modules: a BOT acting for the person `caller` stands for, under the shipped
+    /// profile `neighbour-read` (stamped here, never named by a caller), its caller named by the holder's key.
+    pub(crate) fn neighbour_seat(&self, caller: &Caller, held_by: &str) -> Option<Seat> {
+        let mut seat = self.bot_seat(caller)?;
+        let profile = ProfileRef::named(NEIGHBOUR_READ).ok()?;
+        let who = WhoCaller::Connection {
+            system_id: caller.id().to_owned(),
+            system_name: Some(held_by.to_owned()),
+        };
+        let person = seat.context().person().clone();
+        let cx = Context::from_connection(who, Actor::Bot, person)
+            .over(&seat.connection)
+            .in_run(profile.clone());
+        seat.cx = RefCell::new(cx);
+        seat.standing = Some(profile);
+        Some(seat)
+    }
+
     /// A seat without a run that is a BOT whatever the actor source of these ports says: for a link between modules.
     pub(crate) fn bot_seat(&self, caller: &Caller) -> Option<Seat> {
         self.seat_asking(&AllBots, caller, None)
@@ -122,7 +143,8 @@ impl Ports {
         Some(Seat {
             cx: RefCell::new(cx),
             run,
-            _connection: connection,
+            standing: None,
+            connection,
         })
     }
 
@@ -189,6 +211,9 @@ impl Ports {
             if cx.actor() == Actor::Person {
                 return Ok(());
             }
+            if let Some(profile) = &seat.standing {
+                return self.clears_standing(profile, stamped).await;
+            }
             return Err(Permit::empty()
                 .check(stamped, &Used::default())
                 .err()
@@ -212,6 +237,22 @@ impl Ports {
         };
         let cleared = asked.answered(&answers)?;
         if !cleared.is_for(stamped) {
+            return Err(Refusal::forbidden("outside-profile"));
+        }
+        Ok(())
+    }
+
+    /// Step (2b) for a seat under a standing profile: the permit is read at every call, nothing is charged, and a
+    /// condition (which nobody asks here) refuses.
+    async fn clears_standing(
+        &self,
+        profile: &ProfileRef,
+        stamped: &Stamped,
+    ) -> Result<(), Refusal> {
+        let permit = self.permits.permit(profile).await?;
+        let asked = permit.check(stamped, &Used::default())?;
+        let open = vec![fs_interfaces::object::Answer::Open; asked.conditions().len()];
+        if !asked.answered(&open)?.is_for(stamped) {
             return Err(Refusal::forbidden("outside-profile"));
         }
         Ok(())

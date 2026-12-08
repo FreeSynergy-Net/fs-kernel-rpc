@@ -22,7 +22,7 @@ fn refused<'a, T: 'a>(refusal: Refusal) -> Reply<'a, T> {
     Box::pin(std::future::ready(Err(refusal)))
 }
 
-/// Pattern: Proxy - the program's own link: commands and pages through the SAME door as a socket connection, and
+/// Pattern: Proxy - the program's own link: commands, pages and trees through the SAME door as a socket connection, and
 /// proofs for its asker. It redeems nothing (it has no module identity).
 pub struct Linked<M: ModuleCore> {
     conn: Conn<M>,
@@ -104,8 +104,9 @@ impl<M: ModuleCore> Dispatch for Linked<M> {
         Box::pin(self.conn.read_page(query))
     }
 
-    fn tree(&self, _ask: TreeAsk) -> Reply<'_, Node> {
-        refused(Refusal::of("unsupported", 501, "tree"))
+    /// The door's own tree, the same function as over a socket.
+    fn tree(&self, ask: TreeAsk) -> Reply<'_, Node> {
+        Box::pin(self.conn.read_tree(ask))
     }
 
     fn prove(&self, ask: ProofAsk) -> Reply<'_, Proof> {

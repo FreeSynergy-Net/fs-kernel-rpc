@@ -9,12 +9,13 @@ use std::rc::Rc;
 
 use fs_interfaces::module::ModuleCore;
 use fs_interfaces::object::Keyed;
+use fs_kernel_rights::KindSet;
 use fs_types::PersonRef;
 use futures::future::LocalBoxFuture;
 
 use super::Start;
 use crate::transport::{Caller, PerConnection};
-use crate::{Guarded, Redeemer};
+use crate::{Guarded, Reader, Redeemer};
 
 /// One file of a module's catalog, compiled in: what an installed module has in its folder (`commands.json`, `forms.json`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,6 +40,12 @@ pub trait Maker: Keyed + Send + Sync {
     /// The provider ids this module requires; they are made before it.
     fn needs(&self) -> &[&str];
 
+    /// The kinds this module reads at the modules it needs; the default is none, and then it gets no read link.
+    fn reads(&self) -> &KindSet {
+        static NOTHING: KindSet = KindSet::NONE;
+        &NOTHING
+    }
+
     /// The module's catalog.
     fn catalog(&self) -> &'static [CatalogFile];
 
@@ -60,6 +67,24 @@ pub trait Made: PerConnection {
     fn redeemable(&self) -> Option<&dyn Redeemable> {
         None
     }
+
+    /// The door other modules read published kinds at, if the module publishes any.
+    fn readable(&self) -> Option<&dyn Readable> {
+        None
+    }
+}
+
+/// Pattern: Factory Method - the read face another module may get of a door: a [`Reader`].
+pub trait Readable {
+    /// The read link of the module `held_by` for what it `reads`, over a BOT seat of its own made from `caller`.
+    /// Called by the composition root alone.
+    fn reader_for(&self, held_by: &str, reads: &KindSet, caller: &Caller) -> Reader;
+}
+
+impl<M: ModuleCore> Readable for Guarded<M> {
+    fn reader_for(&self, held_by: &str, reads: &KindSet, caller: &Caller) -> Reader {
+        self.reader(held_by, reads, caller)
+    }
 }
 
 /// Pattern: Factory Method - the one thing another module may get of a door: a [`Redeemer`].
@@ -78,6 +103,11 @@ impl<M: ModuleCore> Redeemable for Guarded<M> {
 /// A module that is its door and nothing more.
 impl<M: ModuleCore> Made for Guarded<M> {
     fn redeemable(&self) -> Option<&dyn Redeemable> {
+        Some(self)
+    }
+
+    /// A door that publishes nothing hands out readers that route nothing, and the root drops those.
+    fn readable(&self) -> Option<&dyn Readable> {
         Some(self)
     }
 }

@@ -10,10 +10,12 @@ mod filter_door;
 #[path = "../../tests/guarded_support/mod.rs"]
 pub(crate) mod guarded_support;
 mod hub;
+mod neighbour;
 mod own_words;
 mod owner_service;
 mod ports;
 mod proofs;
+mod reader;
 mod run;
 mod run_ids;
 mod scrub;
@@ -21,6 +23,9 @@ mod seat;
 #[cfg(test)]
 mod stamp_tests;
 mod steps;
+mod tree;
+mod tree_cursors;
+mod tree_wire;
 mod where_wire;
 mod wire;
 mod wire_read;
@@ -28,12 +33,14 @@ mod wrapper;
 
 pub use conditions::{ABOUT_RUN, ABOUT_SENDER, Conditions};
 pub use hub::WatchHub;
+pub use neighbour::{NEIGHBOUR_READ, NeighbourRead};
 pub use owner_service::OwnerService;
 pub use ports::{
     ActorOfConnection, AllBots, FixedActor, FixedPerson, LocalPerson, NoPermits, OsUserIsPerson,
     PersonOfConnection, Ports, id_usable,
 };
 pub use proofs::{Linked, Redeemer};
+pub use reader::Reader;
 pub use run::Run;
 pub use run_ids::{RandomRunIds, RunIds};
 pub use seat::Seat;

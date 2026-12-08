@@ -82,12 +82,14 @@ pub use feed::{
     change_channel, forward, write_change,
 };
 pub use finish::{FINISH_TIMEOUT, Underway};
+pub use fs_kernel_rights::KindSet;
 pub use guarded::{
     ABOUT_RUN, ABOUT_SENDER, ActorOfConnection, AllBots, Conditions, FixedActor, FixedPerson,
     Guarded, Linked, LocalPerson, NoPermits, OsUserIsPerson, OwnerService, PersonOfConnection,
     Ports, READ_COMMAND, REVERT_COMMAND, RandomRunIds, Redeemer, Run, RunDoor, RunIds,
     START_COMMAND, Seat, WATCH_COMMAND, WHERE_MAX_EXAMINED, WatchHub, id_usable,
 };
+pub use guarded::{NEIGHBOUR_READ, NeighbourRead, Reader};
 pub use handshake::{connect_matching, connect_matching_with};
 pub use heartbeat::{
     Beat, BeatError, Beating, HangTimes, Heartbeat, Hung, Pulse, SaveOnTerm, Verdict, Watch,
@@ -98,7 +100,7 @@ pub use hold_call::{Job, OnAttach, hold_calling};
 pub use hold_in_process::hold_in_process;
 pub use hold_spec::HoldSpec;
 pub use ids::{from_millis, read_object_id, read_uuid, to_millis, write_object_id, write_uuid};
-pub use linked::{CatalogFile, Composition, Made, Maker, Redeemable, Start, hold_linked};
+pub use linked::{CatalogFile, Composition, Made, Maker, Readable, Redeemable, Start, hold_linked};
 pub use options::{
     FACET_FLAG, LOCAL_OWNER, ServerOptions, default_data_dir, facet_from_args, parse_facet,
     prepare_data_dir,

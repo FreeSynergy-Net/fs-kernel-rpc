@@ -1,0 +1,102 @@
+//! The read link a module is handed to a neighbour it needs.
+//!
+//! Pattern: Protection Proxy over the ONE link standard (`Dispatch`/`Link`) - pages and trees of the published kinds the
+//! holder declared, under a BOT seat the OWNER's door made and stamped with the holder's key. Everything else is refused.
+//! Deviation: none. The person's rights are never carried over, and nothing dials as the same OS user.
+
+#![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
+
+use std::rc::Rc;
+
+use fs_interfaces::module::{Applied, ModuleCore, Page, PageQuery, Refusal};
+use fs_interfaces::object::{
+    Command, Dispatch, Keyed, Link, Node, Proof, ProofAsk, Redeem, Reply, Sight, TreeAsk,
+};
+use fs_kernel_rights::KindSet;
+use fs_types::{CheckedName, KindName};
+
+use super::Guarded;
+use crate::transport::Caller;
+
+fn refused<'a, T: 'a>(why: &str) -> Reply<'a, T> {
+    Box::pin(std::future::ready(Err(Refusal::forbidden(why))))
+}
+
+/// Pattern: Protection Proxy - a neighbour's read-only face.
+pub struct Reader {
+    inner: Box<dyn Link>,
+    kinds: KindSet,
+}
+
+impl Reader {
+    fn reads(&self, kind: &str) -> bool {
+        KindName::parse(kind).is_ok_and(|kind| self.kinds.holds(&kind))
+    }
+
+    /// Whether the neighbour publishes nothing the holder reads.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.kinds.is_empty()
+    }
+}
+
+impl<M: ModuleCore> Guarded<M> {
+    /// The kinds this module publishes to the modules that need it. Its rules must let a bot read them
+    /// (`fs_kernel_rights::PublishedRead`) and its ports must know the profile [`NeighbourRead`](crate::NeighbourRead).
+    /// Called by the composition root's maker, before links are handed out. Nothing named = nothing published.
+    #[must_use]
+    pub fn publishes(mut self, kinds: KindSet) -> Self {
+        self.published = kinds;
+        self
+    }
+
+    /// The read link of the module `held_by`, for the kinds it `reads` AND this module publishes. ONLY the composition
+    /// root calls this, and it hands the link to that module alone.
+    #[must_use]
+    pub fn reader(&self, held_by: &str, reads: &KindSet, caller: &Caller) -> Reader {
+        let seat = self.ports().neighbour_seat(caller, held_by).map(Rc::new);
+        Reader {
+            inner: Box::new(self.linked(seat)),
+            kinds: self.published.meet(reads),
+        }
+    }
+}
+
+impl Keyed for Reader {
+    fn key(&self) -> &str {
+        self.inner.key()
+    }
+}
+
+impl Dispatch for Reader {
+    fn send(&self, _: Command) -> Reply<'_, Applied> {
+        refused("read-only")
+    }
+
+    fn page<'a>(&'a self, kind: &'a str, query: PageQuery) -> Reply<'a, Page> {
+        if !self.reads(kind) {
+            return refused("not-read");
+        }
+        self.inner.page(kind, query)
+    }
+
+    fn tree(&self, ask: TreeAsk) -> Reply<'_, Node> {
+        if !self.reads(&ask.kind) {
+            return refused("not-read");
+        }
+        self.inner.tree(ask)
+    }
+
+    fn prove(&self, _: ProofAsk) -> Reply<'_, Proof> {
+        refused("read-only")
+    }
+
+    fn redeem(&self, _: Redeem) -> Reply<'_, Sight> {
+        refused("read-only")
+    }
+}
+
+impl Link for Reader {
+    fn kinds(&self) -> Vec<String> {
+        self.kinds.iter().map(ToString::to_string).collect()
+    }
+}
