@@ -2,6 +2,11 @@
 
 Version = tag.
 
+## Next (not released; number set at the release)
+
+Break (SECURITY; W-1): `fs-settings-rpc` on the new shape of `fs-settings` (`SettingsStore::program_rules`). `SettingsCore` changes through the write rules (`Surface::writable`, then `save_writable`) in the scope it was opened for (`SettingsCore::writing`; without it the own program); their no is passed on: 403 `forbidden` `settings.locked: <reason>` or `settings.global-only` or `settings.no-right`, 422 `invalid` `settings.does-not-fit` (was 409 `conflict` `locked` and 400 `bad-arguments`). The contract `settings` carries no program rules, so the door of the service holds them: no program value of a global-only key is handed out or written, and `RpcSettingsStore::program_rules` is empty. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Aendern nur ueber die Schreibregeln, Ablehnungen unveraendert weitergegeben; die Programm-Regeln haelt die Tuer. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 ## 0.6.2
 
 Appending: `fs-settings-rpc` also takes `fs-settings` 0.5 (`>=0.4.0, <0.6.0`), so it fits `fs-forms` 0.4.0 and the components 0.5.0; no change of source, `SettingsStore` is the same in both. A consumer must end up with one `fs-settings` in its lock. Written with AI help (Claude Sonnet 5.5).

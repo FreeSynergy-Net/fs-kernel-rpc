@@ -9,7 +9,8 @@ use std::path::Path;
 
 use fs_settings::{
     Health, HistoryPage, Instance, InstanceLogEntry, InstanceStore, LockChange, Place, ProfileSet,
-    Raw, Scope, SettingCode, SettingKey, SettingsStore, Snapshot, Stamp, Stampd, keys,
+    ProgramRules, Raw, Scope, SettingCode, SettingKey, SettingsStore, Snapshot, Stamp, Stampd,
+    keys,
 };
 use fs_types::ObjectId;
 use fs_types::coded::Param;
@@ -47,6 +48,9 @@ impl SettingsStore for RpcInstanceAdmin {
     }
     fn health(&self) -> Health {
         self.inner.health()
+    }
+    fn program_rules(&self) -> ProgramRules {
+        self.inner.program_rules()
     }
     fn instance(&self) -> Instance {
         self.inner.instance()

@@ -6,7 +6,8 @@ use std::sync::Arc;
 
 use fs_settings::{
     Coded, Health, IndexFn, Instance, InstanceLogEntry, InstanceStore, LockChange, Place,
-    ProfileSet, Raw, Scope, SettingCode, SettingKey, SettingsStore, Snapshot, Stamp, Stampd,
+    ProfileSet, ProgramRules, Raw, Scope, SettingCode, SettingKey, SettingsStore, Snapshot, Stamp,
+    Stampd,
 };
 use fs_types::{ObjectId, Utc};
 
@@ -33,6 +34,9 @@ impl<T: SettingsStore + ?Sized> SettingsStore for Held<T> {
     }
     fn health(&self) -> Health {
         self.port.health()
+    }
+    fn program_rules(&self) -> ProgramRules {
+        self.port.program_rules()
     }
     fn instance(&self) -> Instance {
         self.port.instance()

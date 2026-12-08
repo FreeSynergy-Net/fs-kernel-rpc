@@ -44,6 +44,9 @@ impl SettingsStore for Noisy {
     fn health(&self) -> Health {
         Health::Defaults(noise())
     }
+    fn program_rules(&self) -> fs_settings::ProgramRules {
+        self.0.program_rules()
+    }
     fn instance(&self) -> Instance {
         self.0.instance()
     }

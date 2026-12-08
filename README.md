@@ -36,7 +36,7 @@ Current version: 0.6.2.
 
 ## What is not there yet
 
-- It takes fs-types 0.1, fs-interfaces 0.6 and fs-objects 0.2 from the registry `freesynergy` by a version range (`fs-conformance` 0.1 in the tests of `fs-settings-rpc`; `fs-interfaces` and `fs-module` at least 0.6.0; `fs-rpc` takes `fs-types` from 0.1.6 and, in its tests, `fs-interfaces` from 0.6.1); no `git`, no `rev`. `fs-settings-rpc` takes `fs-settings` 0.4 or 0.5 (`>=0.4.0, <0.6.0`; the sources of the two are the same).
+- It takes fs-types 0.1, fs-interfaces 0.6 and fs-objects 0.2 from the registry `freesynergy` by a version range (`fs-conformance` 0.1 in the tests of `fs-settings-rpc`; `fs-interfaces` and `fs-module` at least 0.6.0; `fs-rpc` takes `fs-types` from 0.1.6 and, in its tests, `fs-interfaces` from 0.6.1); no `git`, no `rev`. `fs-settings-rpc` takes `fs-settings` in its new shape (not released yet; see `[patch]` in `Cargo.toml`).
 - The limits listed in the DESIGN file of fs-interfaces (history of this code) are still to be closed before 1.0.
 
 ## Part of FreeSynergy

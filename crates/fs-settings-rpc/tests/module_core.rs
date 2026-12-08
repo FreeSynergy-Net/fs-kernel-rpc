@@ -202,7 +202,7 @@ fn counter_rules_that_allow_everything_show_it_but_the_target_still_refuses() {
     });
 }
 #[test]
-fn a_person_sets_and_resets_and_a_locked_setting_is_409_locked() {
+fn a_person_sets_and_resets_and_a_locked_setting_is_refused() {
     run(async {
         let store = MemoryStore::new();
         lock_pinned(&store);
@@ -214,11 +214,11 @@ fn a_person_sets_and_resets_and_a_locked_setting_is_409_locked() {
         assert_eq!(stored(&store, WEEK), Some(Raw::Int(4)));
         assert!(!invoke(&me, "value.reset", WEEK, &[]).await.failed);
         assert_eq!(stored(&store, WEEK), None);
-        // a locked setting is a state of the data: 409, from the store, whoever asks
+        // a locked setting is a state of the data: the lock rule says it, whoever asks
         let locked = invoke(&me, "value.set", PINNED, &[("value", "false")]).await;
         assert_eq!(
             (locked.failed, locked.status, locked.kind.as_str()),
-            (true, 409, "form-source-conflict"),
+            (true, 403, "form-source-forbidden"),
             "{locked:?}"
         );
         assert_eq!(stored(&store, PINNED), None);
@@ -232,8 +232,8 @@ fn bad_calls_are_refused_and_change_nothing() {
         let mut g = Guarded::new(core(&store), ports());
         let me = connect(&mut g, "person");
         for (command, record, args, status) in [
-            ("value.set", WEEK, vec![("value", "9")], 400),
-            ("value.set", WEEK, vec![("value", "x")], 400),
+            ("value.set", WEEK, vec![("value", "9")], 422),
+            ("value.set", WEEK, vec![("value", "x")], 422),
             ("value.set", WEEK, vec![], 400),
             ("value.set", "", vec![("value", "3")], 400),
             ("value.set", WEEK, vec![("key", AI), ("value", "3")], 400),

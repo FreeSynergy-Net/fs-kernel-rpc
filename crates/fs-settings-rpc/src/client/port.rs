@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use std::sync::PoisonError;
 
 use fs_settings::{
-    Health, Instance, Place, ProfileCode, ProfileSet, Raw, Scope, SettingCode, SettingKey,
-    SettingsStore, Snapshot, Stamp, keys,
+    Health, Instance, Place, ProfileCode, ProfileSet, ProgramRules, Raw, Scope, SettingCode,
+    SettingKey, SettingsStore, Snapshot, Stamp, keys,
 };
 
 use super::RpcSettingsStore;
@@ -154,6 +154,12 @@ impl SettingsStore for RpcSettingsStore {
             c.instance = Some(i.clone());
         }
         i
+    }
+
+    /// The empty set: the contract `settings` has no method for the rules. They are held at the door (`service::overrides`),
+    /// which hands out no program value of a global-only key and refuses to write one (`global-only`).
+    fn program_rules(&self) -> ProgramRules {
+        ProgramRules::default()
     }
 
     fn profile(&self, scope: &Scope, place: Place, profile: u64) -> Snapshot {

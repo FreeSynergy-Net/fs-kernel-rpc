@@ -31,6 +31,9 @@ impl SettingsStore for Counted {
     fn health(&self) -> Health {
         self.read().health()
     }
+    fn program_rules(&self) -> fs_settings::ProgramRules {
+        self.read().program_rules()
+    }
     fn instance(&self) -> Instance {
         self.read().instance()
     }

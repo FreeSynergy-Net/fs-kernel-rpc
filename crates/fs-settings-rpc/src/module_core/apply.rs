@@ -7,35 +7,44 @@ use fs_interfaces::module::{
     Applied, ClearedRevert, Context, Invocation, ModuleCore, Refusal, StepRef,
 };
 use fs_interfaces::object::Stamped;
-use fs_settings::{SettingKey, Settings, SettingsStore, Surface, Target};
+use fs_kernel_decision::Ruling;
+use fs_settings::{NewValue, SettingKey, Settings, SettingsStore, Surface, WriteAsk, WriteScope};
 use fs_types::Utc;
+use fs_types::value_kind::Written;
 
 use super::{RESET, SET, SettingsCore};
-use crate::module_rows::{refusal_of, refuse, value_of};
+use crate::module_rows::{refusal_of, refusal_of_ruling, refuse};
 
 impl<S: SettingsStore + 'static> SettingsCore<S> {
-    /// `value.set` (`text` = `Some`) or `value.reset`.
+    /// `value.set` (`text` = `Some`) or `value.reset` in `scope`: the write rules are asked once (`Surface::writable`), their yes
+    /// is the only thing the write takes (`save_writable`), their no is passed on as they say it.
     fn save(
         settings: &Settings,
         who: &Context,
+        scope: &WriteScope,
         key: &SettingKey,
         text: Option<&str>,
         set: bool,
     ) -> Result<Applied, Refusal> {
-        let d = settings
-            .catalog()
-            .get(key)
-            .ok_or_else(|| refuse("unknown-record", 404, "no such setting"))?;
-        let value = match text {
-            Some(t) => Some(
-                value_of(&d.kind, t)
-                    .ok_or_else(|| refuse("bad-arguments", 400, "value does not fit"))?,
-            ),
-            None => None,
+        let unknown = || refuse("unknown-record", 404, "no such setting");
+        settings.refresh();
+        let surface = Surface::of(settings, who);
+        let written = text.map(Written::new);
+        let change = written.as_ref().map_or(NewValue::Reset, NewValue::Set);
+        let go = match surface.writable(&WriteAsk::change(key, scope, change)) {
+            Ruling::Yes(go) => go,
+            Ruling::No(no) => {
+                let lock = surface.get(key).ok().and_then(|e| e.lock);
+                return Err(refusal_of_ruling(
+                    &no,
+                    lock.as_ref().map(|l| l.reason.as_str()),
+                ));
+            }
+            // a key this actor does not see; and no write on anything that is not a yes
+            Ruling::Nothing => return Err(unknown()),
+            Ruling::NotYet(_) => return Err(refuse("forbidden", 403, "settings.no-right")),
         };
-        Surface::of(settings, who)
-            .save(key, value.as_ref(), Target::ThisProgram)
-            .map_err(|c| refusal_of(&c))?;
+        surface.save_writable(go).map_err(|c| refusal_of(&c))?;
         let mut done = Applied::default();
         key.as_str().clone_into(&mut done.record);
         (if set { "set" } else { "reset" }).clone_into(&mut done.text);
@@ -87,9 +96,9 @@ impl<S: SettingsStore + 'static> ModuleCore for SettingsCore<S> {
         if cx.person().id != self.owner.id {
             return Err(refuse("forbidden", 403, "no-right"));
         }
-        let who = cx.clone();
+        let (who, scope) = (cx.clone(), self.scope.clone());
         self.off(cx, move |settings| {
-            Self::save(settings, &who, &key, text.as_deref(), set)
+            Self::save(settings, &who, &scope, &key, text.as_deref(), set)
         })
         .await
     }

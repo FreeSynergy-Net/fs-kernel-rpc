@@ -6,8 +6,10 @@
 //!
 //! It keeps nothing of its own: it reads and writes through the port `SettingsStore` (via `fs_settings::Settings`). Who may READ
 //! what is the job of [`SettingsRules`], asked by the wrapper before `page`, so the view of a page is the one of a person. A WRITE
-//! is asked again at the target: the owner only, and `Surface::of` with the context of the seat (no bot, no run). A LOCKED setting is no question of rights but a state of the data:
-//! it ends in the refusal 409 `conflict` with the detail `locked`, said by the store. Level 1: no `write_by` log in settings, so no
+//! is asked again at the target: the owner only, then `Surface::writable` with the context of the seat (no bot, no run) in the
+//! scope the module was opened for. A LOCKED setting is a state of the data:
+//! the write rules of fs-settings say it (403 `forbidden`, `settings.locked: <reason>`; also `settings.global-only`, and 422
+//! `invalid` `settings.does-not-fit`). Level 1: no `write_by` log in settings, so no
 //! `changes`, no `revert`, no feed (undo through the own log of settings is a card).
 
 #![allow(clippy::unused_async_trait_impl, clippy::unnecessary_literal_bound)] // the trait is async and says `&str`
@@ -23,7 +25,9 @@ use fs_interfaces::module::{
     Refusal, RightsRules,
 };
 use fs_module::{CommandKind, declaration, read_commands};
-use fs_settings::{Actor, Catalog, NoSystem, ProgramName, Settings, SettingsStore, Surface};
+use fs_settings::{
+    Actor, Catalog, NoSystem, ProgramName, Settings, SettingsStore, Surface, WriteScope,
+};
 use fs_types::PersonRef;
 
 use crate::caller::scoped;
@@ -58,6 +62,8 @@ pub struct SettingsCore<S: SettingsStore> {
     settings: Arc<Settings>,
     rules: SettingsRules,
     store: Arc<S>,
+    /// Where a change goes: said by the place the module was opened, never by a command.
+    scope: WriteScope,
     /// Whose settings these are: only this person changes them.
     owner: PersonRef,
 }
@@ -67,6 +73,7 @@ impl<S: SettingsStore + 'static> SettingsCore<S> {
     #[must_use]
     pub fn new(program: ProgramName, catalog: Catalog, store: Arc<S>, owner: PersonRef) -> Self {
         let rules = SettingsRules::of(&catalog);
+        let scope = WriteScope::Program(program.clone());
         let settings = Arc::new(Settings::open(
             program,
             catalog,
@@ -77,8 +84,17 @@ impl<S: SettingsStore + 'static> SettingsCore<S> {
             settings,
             rules,
             store,
+            scope,
             owner,
         }
+    }
+
+    /// The same module opened for `scope`: `Global` for the settings program (`manage`). Without it a change goes to the own
+    /// program (`open(program)`), the narrower one; a scope that names another program writes nothing (`settings.no-right`).
+    #[must_use]
+    pub fn writing(mut self, scope: WriteScope) -> Self {
+        self.scope = scope;
+        self
     }
 
     /// The store the module reads and writes through.

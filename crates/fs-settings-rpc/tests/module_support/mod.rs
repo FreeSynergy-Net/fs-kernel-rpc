@@ -151,6 +151,7 @@ pub struct Wrote {
     pub kind: String,
     pub status: u16,
     pub record: String,
+    pub detail: String,
 }
 
 pub async fn invoke(
@@ -176,6 +177,7 @@ pub async fn invoke(
         kind: text(a.get_problem().unwrap().get_type()),
         status: a.get_problem().unwrap().get_status(),
         record: text(a.get_result().unwrap().get_record()),
+        detail: text(a.get_problem().unwrap().get_detail()),
     }
 }
 

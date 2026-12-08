@@ -31,6 +31,9 @@ impl SettingsStore for Degraded {
     fn health(&self) -> Health {
         Health::Defaults(degraded_codes())
     }
+    fn program_rules(&self) -> fs_settings::ProgramRules {
+        self.inner.program_rules()
+    }
     fn instance(&self) -> Instance {
         self.inner.instance()
     }
@@ -92,6 +95,9 @@ impl SettingsStore for Combined {
     }
     fn health(&self) -> Health {
         self.person.health()
+    }
+    fn program_rules(&self) -> fs_settings::ProgramRules {
+        self.person.program_rules()
     }
     fn instance(&self) -> Instance {
         self.refresh();

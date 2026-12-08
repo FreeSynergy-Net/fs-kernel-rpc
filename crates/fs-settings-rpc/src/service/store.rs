@@ -13,6 +13,7 @@ use fs_settings::{
 };
 
 use super::listeners::Subscription;
+use super::overrides::Overrides;
 use super::{Door, Shared, blocking, err};
 use crate::settings_capnp::store;
 use crate::wire::{place_of_wire, read_index, read_raw, read_scope, write_index, write_problems};
@@ -123,7 +124,11 @@ where
             }
         } else {
             let port = self.shared.svc.person.clone();
-            blocking(move || port.profile(&scope, place, profile)).await?
+            blocking(move || {
+                let held = Overrides::of(port.program_rules());
+                held.screen(&scope, port.profile(&scope, place, profile))
+            })
+            .await?
         };
         let snapshot = self.shared.guard.snapshot(self.door.view(), snapshot);
         crate::wire::write_snapshot(results.get().init_snapshot(), &snapshot);
@@ -153,6 +158,7 @@ where
         };
         let port = self.shared.svc.person.clone();
         let stamp = blocking(move || {
+            Overrides::of(port.program_rules()).admit(&scope, &key, raw.as_ref())?;
             port.write(&scope, place, profile, &key, raw.as_ref())?;
             Ok::<u64, Coded<SettingCode>>(port.stamp().0)
         })

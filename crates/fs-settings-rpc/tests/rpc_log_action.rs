@@ -25,6 +25,9 @@ impl SettingsStore for OneLine {
     fn health(&self) -> Health {
         self.inner.health()
     }
+    fn program_rules(&self) -> fs_settings::ProgramRules {
+        self.inner.program_rules()
+    }
     fn instance(&self) -> Instance {
         self.inner.instance()
     }

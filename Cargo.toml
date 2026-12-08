@@ -9,3 +9,11 @@ license = "MIT OR Apache-2.0"
 rust-version = "1.89"
 repository = "https://github.com/FreeSynergy-Net/fs-rpc"
 
+
+# NEVER ON main: until fs-settings with `program_rules` and fs-kernel-decision 0.6.3 are in the registry (CLAUDE.md section 4b),
+# the heads of fs-kernel-components `unreviewed/settings-release` and of the fs-kernel-interfaces head it names.
+[patch.freesynergy]
+fs-settings = { git = "https://github.com/FreeSynergy-Net/fs-kernel-components", rev = "1e0629ddded99f119c95df59d371e48f05c7d721" }
+fs-components-words = { git = "https://github.com/FreeSynergy-Net/fs-kernel-components", rev = "1e0629ddded99f119c95df59d371e48f05c7d721" }
+fs-kernel-decision = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "2a8aeab2f0bc730ed54f762c6f96f72fccaa2abb" }
+fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "2a8aeab2f0bc730ed54f762c6f96f72fccaa2abb" }
