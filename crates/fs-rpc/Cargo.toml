@@ -12,7 +12,7 @@ publish = ["freesynergy"]
 # Versions from the registry `freesynergy` (ADR 0093, workflow bibliothek-fassung): taken by a range `0.N`, no `git`, no `rev`.
 fs-types = { version = "0.1", registry = "freesynergy" }
 fs-interfaces = { version = "0.6.0", registry = "freesynergy" }
-fs-objects = { version = "0.1", registry = "freesynergy" }
+fs-objects = { version = "0.2", registry = "freesynergy" }
 capnp = "0.27"
 capnp-rpc = "0.27"
 tokio = { version = "1", features = ["rt", "net", "sync", "macros", "signal", "time", "io-util"] }

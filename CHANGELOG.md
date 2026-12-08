@@ -4,8 +4,8 @@ Version = tag.
 
 ## 0.6.0
 
-The door and the module kit on the contract fs-kernel-interfaces 0.6.0 from the registry. A break (scheme 0.N.x: break = N). Not released yet: `fs-settings-rpc` needs a version of `fs-settings` built on fs-interfaces 0.6; with the `fs-settings` 0.3 of the registry it does not compile. Written with AI help (Claude Sonnet 5.5).
-- Auf Deutsch: Tür und module kit auf dem Vertrag 0.6.0; ein Bruch. Noch nicht veröffentlicht: `fs-settings-rpc` braucht ein `fs-settings` auf fs-interfaces 0.6. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+The door and the module kit on the contract fs-kernel-interfaces 0.6.0 from the registry. A break (scheme 0.N.x: break = N). `fs-settings-rpc` takes `fs-settings` 0.4.0, `fs-rpc` and `fs-kernel-service-kit` take `fs-objects` 0.2; neither step needed a change of source. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Tür und module kit auf dem Vertrag 0.6.0; ein Bruch. `fs-settings` 0.4.0 und `fs-objects` 0.2, ohne Quelländerung. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 
 Fix (review of MK-2/MK-3, cards S1 and S2; module kit SM-3; 0.6.x line): `--instance DOMAIN` and `--facet` were read and silently dropped; they are now refused (exit 2) and gone from `--help`. `--instance` keeps its one meaning, the instance domain: a service that needs a switch of its own names it otherwise (`Switch`, `Words::take`; a word of the shell does not compile). A service that needs the domain or the facet gets a hook when it moves here. The test of the sample socket checks both rows without a runtime folder. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Fix: `--instance` und `--facet` werden abgelehnt statt still verworfen; eigene Schalter eines Dienstes heissen anders. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
