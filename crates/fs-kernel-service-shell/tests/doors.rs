@@ -47,7 +47,7 @@ impl DoorStart for Own {
         DeclarationFile(self.1)
     }
 
-    async fn doors(&self, start: &Start) -> io::Result<Self::Doors> {
+    fn doors(&self, start: &Start) -> impl Future<Output = io::Result<Self::Doors>> {
         let ports = start.ports_with(|_: &Caller| Some(person(ME)));
         let actor = |id: String| {
             let seat = ports.seat(&Caller::new(id, None), None);
@@ -59,7 +59,7 @@ impl DoorStart for Own {
             own: own_user_id().and_then(actor),
             stranger: actor("4000000001".into()),
         });
-        Err(io::Error::other("seen enough"))
+        std::future::ready(Err(io::Error::other("seen enough")))
     }
 }
 

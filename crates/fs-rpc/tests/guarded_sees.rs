@@ -56,8 +56,8 @@ async fn send(
         .then(|| (p.get_status(), p.get_type().unwrap().to_string().unwrap()))
 }
 
-fn not_shown() -> Option<(u16, String)> {
-    Some((403, "form-source-not-shown".to_owned()))
+fn not_shown() -> (u16, String) {
+    (403, "form-source-not-shown".to_owned())
 }
 
 /// An object of another module, or a record the own read door does not show, never reaches `apply`.
@@ -75,7 +75,11 @@ fn what_is_not_shown_never_reaches_apply() {
                 &[("target", "note-1"), ("kind", "")],
                 &[("target", " "), ("kind", "Note")],
             ] {
-                assert_eq!(send(&c, SET, list).await, not_shown(), "{link:?} {list:?}");
+                assert_eq!(
+                    send(&c, SET, list).await,
+                    Some(not_shown()),
+                    "{link:?} {list:?}"
+                );
             }
             assert_eq!(g.core().sent.borrow().len(), 1, "{link:?}: only the create");
         }
@@ -111,7 +115,7 @@ fn an_own_kind_without_a_record_form_is_not_shown() {
             let (c, _keep) = link.open(&g, None).await;
             assert_eq!(send(&c, CREATE, &[]).await, None, "{link:?}");
             let list = [("target", "note-1"), ("kind", "Note")];
-            assert_eq!(send(&c, SET, &list).await, not_shown(), "{link:?}");
+            assert_eq!(send(&c, SET, &list).await, Some(not_shown()), "{link:?}");
         }
     });
 }
@@ -125,7 +129,7 @@ fn the_rules_refuse_before_sees_is_looked_at() {
             let (c, _keep) = link.open(&g, None).await;
             let got = send(&c, SET, &[("target", "other-1")]).await;
             assert_eq!(got.as_ref().map(|(status, _)| *status), Some(403));
-            assert_ne!(got, not_shown(), "{link:?}");
+            assert_ne!(got, Some(not_shown()), "{link:?}");
         }
     });
 }

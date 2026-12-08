@@ -9,168 +9,18 @@
 )]
 
 mod guarded_support;
+mod handled_support;
 
-use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::sync::{Arc, Mutex};
 
-use fs_interfaces::module::{
-    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, CommandFacts,
-    Context, Declaration, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, Refusal,
-    RightsRules, StepRef, Verdict,
-};
-use fs_interfaces::object::{Handler, Handlers, Keyed, Registry, Reply, Stamped};
+use fs_interfaces::module::{Actor, CommandFacts, Declaration, ModuleCore};
+use fs_interfaces::object::Reply;
 use fs_interfaces::owner::fake::person;
-use fs_rpc::handled::{Handled, Parts};
+use fs_rpc::handled::Handled;
 use fs_rpc::{Caller, Guarded, Ports, REVERT_COMMAND};
 use fs_types::Utc;
 use guarded_support::client::{connect, invoke_if, run};
-use guarded_support::held::Held;
-
-const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
-const CREATE: &str = "note.create";
-const SEAL: &str = "note.seal";
-const CHANGE: &str = "018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9eaa";
-
-type Asked = Arc<Mutex<Vec<(String, Utc)>>>;
-
-/// What the test reads afterwards. The test keeps its own handle: `Handled` has no public way to its parts.
-#[derive(Default)]
-struct Spy {
-    units: Cell<u32>,
-    seen: RefCell<Vec<Stamped>>,
-    asked: Asked,
-    reverted_at: RefCell<Vec<Utc>>,
-}
-
-impl Spy {
-    fn ran(&self) -> (u32, usize) {
-        (self.units.get(), self.seen.borrow().len())
-    }
-}
-
-/// Allows everything but a command on the record `no`.
-struct Rules(Asked);
-
-impl RightsRules for Rules {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
-        self.0
-            .lock()
-            .unwrap()
-            .push((ask.command.to_owned(), ask.at));
-        if ask.record == Some("no") {
-            return Verdict::deny("no-right");
-        }
-        Verdict::Allow
-    }
-    fn hidden(&self, _: &Context, _: &str, _: &str) -> Option<HiddenReason> {
-        None
-    }
-}
-
-struct Keep(&'static str);
-
-impl Keyed for Keep {
-    fn key(&self) -> &str {
-        self.0
-    }
-}
-
-impl Handler<Rc<Spy>> for Keep {
-    fn run<'a>(&'a self, state: &'a Rc<Spy>, sent: &'a Stamped) -> Reply<'a, Applied> {
-        Box::pin(async move {
-            state.seen.borrow_mut().push(sent.clone());
-            Ok(Applied::default())
-        })
-    }
-}
-
-struct Tiny {
-    rules: Rules,
-    declared: Declaration,
-    handlers: Handlers<Rc<Spy>>,
-    spy: Rc<Spy>,
-}
-
-impl Tiny {
-    /// Declares `note.create` and the people-only `note.seal`; has a handler for each of `handled`.
-    fn new(spy: &Rc<Spy>, handled: &[&'static str]) -> Self {
-        let mut handlers: Handlers<Rc<Spy>> = Registry::new();
-        for key in handled {
-            assert!(handlers.register(Box::new(Keep(key))).is_ok());
-        }
-        let declared = Declaration::of(vec![
-            CommandFacts::new(CREATE, "Note", "Create"),
-            CommandFacts::new(SEAL, "Note", "Update").for_people_only(),
-        ])
-        .expect("a declaration");
-        Self {
-            rules: Rules(spy.asked.clone()),
-            declared,
-            handlers,
-            spy: spy.clone(),
-        }
-    }
-}
-
-fn none<T>() -> Result<T, Refusal> {
-    Err(Refusal::of("unsupported", 501, "not in this test"))
-}
-
-impl ModuleRead for Tiny {
-    fn level(&self) -> u32 {
-        2
-    }
-    fn provider(&self) -> &str {
-        "tiny"
-    }
-    fn rules(&self) -> &dyn RightsRules {
-        &self.rules
-    }
-    fn declared(&self) -> &Declaration {
-        &self.declared
-    }
-    async fn page(&self, _: &Context, _: PageQuery) -> Result<Page, Refusal> {
-        none()
-    }
-    async fn blob(&self, _: &Context, _: &str, _: &str) -> Result<Blob, Refusal> {
-        none()
-    }
-    async fn changes(&self, _: &Context, _: ChangesQuery) -> Result<ChangePage, Refusal> {
-        none()
-    }
-    fn feed(&self, _: ChangeFeed) {}
-}
-
-impl Parts for Tiny {
-    type Unit = Rc<Spy>;
-
-    fn handlers(&self) -> &Handlers<Rc<Spy>> {
-        &self.handlers
-    }
-    fn unit(&self, _: &Context) -> Rc<Spy> {
-        self.spy.units.set(self.spy.units.get() + 1);
-        self.spy.clone()
-    }
-    /// Every change of this fake was a `note.seal`; the module asks nobody about the sender, the wrapper did.
-    async fn command_of(&self, _: &Context, _: &str) -> Result<Option<String>, Refusal> {
-        Ok(Some(SEAL.to_owned()))
-    }
-    async fn revert(&self, _: ClearedRevert<'_>, _: StepRef, at: Utc) -> Result<Applied, Refusal> {
-        self.spy.reverted_at.borrow_mut().push(at);
-        Ok(Applied::default())
-    }
-}
-
-fn world(actor: Actor) -> (Rc<Spy>, Held<Handled<Tiny>>) {
-    let spy = Rc::new(Spy::default());
-    let core = Handled::new(Tiny::new(&spy, &[CREATE, SEAL])).expect("the two sets are equal");
-    let ports = Ports::new(
-        move |_: &Caller| actor,
-        |c: &Caller| (c.id() != "nobody").then(|| person(OWNER)),
-    );
-    (spy, Held::new(core, ports))
-}
+use handled_support::*;
 
 /// H1 + H2 + H4: an undeclared key is `unknown-command` 404 and makes no unit; one command makes exactly one.
 #[test]

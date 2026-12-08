@@ -112,23 +112,24 @@ fn dropping_one_handle_waits_for_its_write_and_leaves_the_others() {
         registry(vec![a, b]),
     )
     .unwrap();
-    let hold = held.remove("b").unwrap();
+    let dropped = held.remove("b").unwrap();
     let (stop, underway) = seen_b.ending.lock().unwrap().clone().unwrap();
     let written = seen_b.written.clone();
     let flag = written.clone();
-    hold.call(
-        Box::new(move |_| {
-            Box::pin(async move {
-                slow_write(underway, flag);
-                tokio::task::yield_now().await;
-                Ok(())
-            })
-        }),
-        LIMIT,
-    )
-    .unwrap();
+    dropped
+        .call(
+            Box::new(move |_| {
+                Box::pin(async move {
+                    slow_write(underway, flag);
+                    tokio::task::yield_now().await;
+                    Ok(())
+                })
+            }),
+            LIMIT,
+        )
+        .unwrap();
     assert!(!written.load(Ordering::SeqCst));
-    drop(hold);
+    drop(dropped);
     assert!(written.load(Ordering::SeqCst));
     // The stop was asked: the wait ends at once.
     futures::executor::block_on(stop.requested());

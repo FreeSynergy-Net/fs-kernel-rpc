@@ -65,10 +65,10 @@ fn s3_a_denied_a_hidden_and_an_unknown_blob_answer_the_same() {
         );
         // Module AND rules are asked every time, whatever the other says.
         assert_eq!(g.core().spy.blob_asked.get(), asked + 3, "module");
-        let ruled: Vec<_> = (rules.asked.lock().unwrap().iter())
+        let records_asked: Vec<_> = (rules.asked.lock().unwrap().iter())
             .filter_map(|a| a.record.clone())
             .collect();
-        assert_eq!(ruled, ["note-2", "note-1", "note-9"], "rules");
+        assert_eq!(records_asked, ["note-2", "note-1", "note-9"], "rules");
     });
 }
 

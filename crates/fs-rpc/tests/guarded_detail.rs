@@ -23,7 +23,7 @@ type Door = Held<Notes>;
 async fn linked_detail_page(g: &Door) -> String {
     let seat = g.ports().seat(&Caller::new("alice", None), None);
     let mut query = PageQuery::default();
-    query.form = "notes@1.0.0".to_owned();
+    "notes@1.0.0".clone_into(&mut query.form);
     let page = g.linked(seat.map(Rc::new)).page("Note", query).await;
     page.expect_err("refused").detail
 }
@@ -32,9 +32,9 @@ async fn linked_detail_page(g: &Door) -> String {
 async fn details(g: &Door, c: &form_source::Client) -> [String; 4] {
     let mut req = c.invoke_request();
     req.get().set_command(CREATE);
-    let r = req.send().promise.await.expect("answered");
-    let p = r.get().unwrap().get_problem().unwrap();
-    let invoke = p.get_detail().unwrap().to_string().unwrap();
+    let answer = req.send().promise.await.expect("answered");
+    let problem = answer.get().unwrap().get_problem().unwrap();
+    let invoke = problem.get_detail().unwrap().to_string().unwrap();
     let seat = g.ports().seat(&Caller::new("alice", None), None);
     let send = g
         .linked(seat.map(Rc::new))

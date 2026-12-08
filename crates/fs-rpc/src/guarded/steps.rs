@@ -1,7 +1,6 @@
 //! The steps of a call: context, rules, module. Every method of the `FormSource` server goes through these.
 //!
-//! Pattern: Template Method as a wrapper - declaration, stamp, profile, rules, what must be seen, then the module; the order
-//! is written here once.
+//! Pattern: Template Method as a wrapper - declaration, stamp, profile, rules, what must be seen, then the module; the order is written here once.
 //! Deviation: none; a verdict is read only through `is_allowed()`.
 
 #![allow(clippy::field_reassign_with_default)] // the values are `#[non_exhaustive]`: built by Default plus assignment
