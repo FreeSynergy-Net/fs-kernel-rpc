@@ -1,0 +1,22 @@
+[package]
+name = "fs-kernel-service-shell"
+description = "How every FreeSynergy module service starts: its words, the sample, the data folder, the socket, the signal and the exit code"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+
+[dependencies]
+fs-rpc = { path = "../fs-rpc", version = "0.5.0", registry = "freesynergy" }
+fs-interfaces = { version = "0.6.0", registry = "freesynergy" }
+fs-types = { version = "0.1", registry = "freesynergy" }
+
+[dev-dependencies]
+fs-interfaces = { version = "0.6.0", registry = "freesynergy", features = ["fake"] }
+fs-kernel-rights = { path = "../fs-kernel-rights" }
+tempfile = "3"
+
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { version = "1", features = ["process"] }

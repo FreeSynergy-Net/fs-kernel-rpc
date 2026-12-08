@@ -4,6 +4,9 @@ Version = tag.
 
 ## 0.5.0
 
+New crate `fs-kernel-service-shell` (module kit MK-3; 0.6.x line): `ServiceStart` and `serve`, the start each module service copied (words, `--sample`, owner asked once, socket, heartbeat, data folder, `OwnerService`, signal, exit code). Against the group copy: `--actor` is refused (exit 2) instead of ignored. Waiting for the person is the owner source's work (MK-4). No module uses it yet. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: neue crate `fs-kernel-service-shell`: der gemeinsame Start eines module-Dienstes; `--actor` wird abgelehnt; auf die Person wartet die Quelle selbst. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Appending (module kit MK-2, SECURITY; 0.6.x line): `Ports::installation_owner(owner)` and `OwnerService<C>`, the factory of a module of one installation that each service copied: actor `OsUserIsPerson`, every connection acts for the one owner, everything else closed. Not wider than the copies: no other actor or person source, no run door. Who acts as the owner: processes of the OS user the service runs as, nobody else. No module uses it yet. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Anhaengen (SICHERHEIT): die gemeinsame Fabrik eines module einer Installation; als Eigentuemer handelt nur, wer als der OS-Benutzer des Dienstes laeuft. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 
