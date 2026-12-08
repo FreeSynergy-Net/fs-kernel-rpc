@@ -645,8 +645,9 @@ checksum = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
 
 [[package]]
 name = "fs-components-words"
-version = "0.3.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-components?rev=d8757b50a888786c4c540b9b59615b6a3aa90fdd#d8757b50a888786c4c540b9b59615b6a3aa90fdd"
+version = "0.3.1"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "c78858575f69557b2302070b3932c6b823320d77ee29282529ec9110b6404dfa"
 
 [[package]]
 name = "fs-conformance"
@@ -791,8 +792,9 @@ dependencies = [
 
 [[package]]
 name = "fs-settings"
-version = "0.3.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-components?rev=d8757b50a888786c4c540b9b59615b6a3aa90fdd#d8757b50a888786c4c540b9b59615b6a3aa90fdd"
+version = "0.3.1"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "303dc9b0a72aa7dec9030d49a3ffb7ce8ecd3dd575f280c0b00d50ca4e4366d7"
 dependencies = [
  "async-trait",
  "fs-components-words",

@@ -2,7 +2,7 @@
 
 Version = tag.
 
-## Unreleased
+## 0.5.0
 
 Fix (review of the revert bundle, condition K1, SECURITY; 0.6.0 line): after `admit_revert` the door asks the profile of the seat about the command of the change too: a run takes back only what its profile lists (`outside profile`, the command is not named); a person without a run is unchanged. A `revert` of a run now costs TWO steps of its budget (`change.revert` and the command undone), on purpose. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Fix (SICHERHEIT): ein run nimmt nur zurueck, was sein Profil auch selbst erlaubt; der Name des Befehls bleibt in der Tuer; ein `revert` kostet einen run zwei Schritte. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
@@ -92,13 +92,11 @@ Appending (scheme 0.N.x, appending = x; additive, no break): new crate `fs-kerne
 - Appending (additive; review a2 K1 on `handled`, SECURITY): the generic core is closed by construction. `Handled` has no public constructor any more: `Guarded::handled(parts, ports)` / `handled_with_clock` is the one way to it, and its `apply` stamps a command only for a context whose connection a seat of the SAME ports made and that still lives (private ledger written by `Ports::seat`); every other context - built by hand, over an own `Connection`, from other ports, or after its seat ended - gets `forbidden` (`no-seat`) and no stamp. One clock for wrapper and core. `Handled::new`, `with_clock` and `parts()` are gone (never released). Test `tests/handled_seat.rs` (rows H9, H1, H4). Written with the help of Claude (Anthropic, Fable 5.2).
 - Auf Deutsch: Anhängen (additiv; review a2 K1, SICHERHEIT): der generische Kern ist per Bau geschlossen. `Handled` hat keinen öffentlichen Konstruktor mehr, nur `Guarded::handled(parts, ports)`; `apply` stempelt nur für einen Kontext, dessen Verbindung ein Sitz DERSELBEN ports gemacht hat und die noch lebt, sonst `forbidden` (`no-seat`). Eine Uhr für Wrapper und Kern. Test `tests/handled_seat.rs` (Zeilen H9, H1, H4). Mit KI-Hilfe geschrieben (Claude, Fable 5.2).
 
-## 0.5.0
-
 Break (wire log): `fs_settings_rpc::wire_log::write_log_entry` now returns a `Result` (signature break against 0.4.0): an action word the contract does not know is an error (`store-broken{cause=wire, kind=log-action}`), never sent as `set`. Written with the help of Claude (Anthropic).
 - Auf Deutsch: Bruch (Wire-Log): `write_log_entry` gibt jetzt ein `Result` zurück (Signatur-Bruch gegen 0.4.0): ein Aktionswort, das der Vertrag nicht kennt, ist ein Fehler und wird nie als `set` gesendet. Mit KI-Hilfe geschrieben (Claude).
 
-Pins: `fs-interfaces` and `fs-module` 0.5.4 (with `fs-kernel-registry` 0.5.4) from the registry `freesynergy`; `fs-settings` 0.3 by git rev `d8757b50` of fs-kernel-components until 0.3 is in the registry. No source change. Written with the help of Claude (Anthropic).
-- Auf Deutsch: Pins: `fs-interfaces` und `fs-module` 0.5.4 (mit `fs-kernel-registry` 0.5.4) aus dem Registry `freesynergy`; `fs-settings` 0.3 per git rev `d8757b50` aus fs-kernel-components, bis 0.3 im Registry steht. Keine Quelländerung. Mit KI-Hilfe geschrieben (Claude).
+Pins: `fs-interfaces` and `fs-module` 0.5.4 (with `fs-kernel-registry` 0.5.4) from the registry `freesynergy`; `fs-settings` 0.3.1 (with `fs-components-words` 0.3.1) from the same registry. No source change. Written with the help of Claude (Anthropic).
+- Auf Deutsch: Pins: `fs-interfaces` und `fs-module` 0.5.4 (mit `fs-kernel-registry` 0.5.4) aus dem Registry `freesynergy`; `fs-settings` 0.3.1 (mit `fs-components-words` 0.3.1) aus demselben Registry. Keine Quelländerung. Mit KI-Hilfe geschrieben (Claude).
 
 Break (PR-5, review M22/M23): seconds of a run are always counted (an unlisted limit or a listed 0 ends the run after the first full second, so run profiles must list `seconds`). Every read, `watch` and the admin `log` of `fs-settings-rpc` pass `fs_rpc::Ports::clears` first (`form.read`, `change.watch`): a run reads only what its permit lists, a bot without a run reads nothing (`no-right`). New `SettingsService::callers_with` wires the permits and conditions of a host. Written with the help of Claude (Anthropic).
 - Auf Deutsch: Bruch (PR-5, Review M22/M23): die Sekunden eines Laufs werden immer gezählt (nicht gelistet oder 0 beendet den Lauf nach der ersten vollen Sekunde, Lauf-Profile müssen `seconds` listen). Jedes Lesen, `watch` und das Admin-`log` von `fs-settings-rpc` gehen zuerst durch `Ports::clears` (`form.read`, `change.watch`): ein Lauf liest nur, was sein Permit listet, ein Bot ohne Lauf liest nichts. Neu: `SettingsService::callers_with` verdrahtet Permits und Bedingungen des Hosts. Mit KI-Hilfe geschrieben (Claude).
