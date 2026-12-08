@@ -21,10 +21,10 @@ use capnp::capability::Client;
 use capnp_rpc::new_client;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::{ChangeRef, ModuleCore};
-use fs_types::Utc;
 
 use super::conn::Conn;
 use super::{Ports, Run, Seat, WatchHub};
+use crate::clock::Clock;
 use crate::transport::{Caller, PerConnection};
 
 /// The command key the rules are asked for a `revert` (the wrapper does not know the command of the change; card).
@@ -34,13 +34,6 @@ pub const REVERT_COMMAND: &str = "change.revert";
 pub const READ_COMMAND: &str = "form.read";
 /// The command key the rules are asked before a change is delivered to a `watch` subscriber (per change, per record).
 pub const WATCH_COMMAND: &str = "change.watch";
-
-/// The clock of the wrapper: the "now" of `Ask.at` at a living call.
-pub(crate) type Clock = Rc<dyn Fn() -> Utc>;
-
-fn system_clock() -> Utc {
-    Utc::from_millis(chrono::Utc::now().timestamp_millis())
-}
 
 /// Pattern: Template Method as a wrapper + Factory per connection - serves `FormSource` for a module `M` (the level is the module's).
 /// The `where` of `page` (level 3) is the wrapper's work: it is applied to the CUT page with the leaf makers of
@@ -61,15 +54,7 @@ impl<M: ModuleCore> Guarded<M> {
     /// `LocalSet` of the program.
     #[must_use]
     pub fn new(core: M, ports: Ports) -> Self {
-        Self::with_clock(core, ports, Rc::new(system_clock))
-    }
-
-    /// Like [`new`](Self::new) with an own clock for `Ask.at` (tests; never a value from a caller).
-    ///
-    /// # Panics
-    /// As [`new`](Self::new): outside a `LocalSet`, if the module's `feed` calls `spawn_local`.
-    #[must_use]
-    pub fn with_clock(core: M, ports: Ports, clock: Clock) -> Self {
+        let clock = ports.clock.clone();
         let core = Rc::new(core);
         let hub = Rc::new(WatchHub::new());
         let (weak, sink_hub, sink_clock) = (Rc::downgrade(&core), hub.clone(), clock.clone());
@@ -88,6 +73,16 @@ impl<M: ModuleCore> Guarded<M> {
             hub,
             clock,
         }
+    }
+
+    /// [`new`](Self::new) with `clock` put into the ports ([`Ports::clock`]).
+    ///
+    /// # Panics
+    /// As [`new`](Self::new).
+    #[must_use]
+    pub fn with_clock(core: M, mut ports: Ports, clock: Clock) -> Self {
+        ports.clock = clock;
+        Self::new(core, ports)
     }
 
     /// The wrapped module, for the tests inside this crate only: no program reaches the module past its wrapper.

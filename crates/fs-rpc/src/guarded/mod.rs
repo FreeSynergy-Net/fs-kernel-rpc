@@ -21,8 +21,6 @@ mod where_wire;
 mod wire;
 mod wrapper;
 
-pub(crate) use wrapper::Clock;
-
 pub use conditions::{ABOUT_RUN, ABOUT_SENDER, Conditions};
 pub use hub::WatchHub;
 pub use ports::{

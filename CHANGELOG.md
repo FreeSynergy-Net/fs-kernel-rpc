@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+Break (LS-2, SECURITY; 0.6.0 line): the door owns its work under way and its clock. The free functions `run_to_end` and `finish_underway` and their thread-local tracker are gone: `Underway` is a value (`run_to_end`, `finish`); a service takes `serving.underway.clone()` into its module, and the serving waits for exactly that one after a stop. A service that makes its own `Underway` is not waited for. "Now" of a `Guarded` is `Ports::clock` (`Ports::with_clock`, default the system clock, read in one place outside the door); `Guarded::with_clock` puts its clock there. The seconds budget of a run stays on the monotonic clock. Written with the help of AI (Claude Sonnet 5.5).
+- Auf Deutsch: Bruch (LS-2, SICHERHEIT): die Tuer besitzt ihre laufende Arbeit und ihre Uhr. `run_to_end`/`finish_underway` sind jetzt Methoden von `Underway` (ein Dienst nimmt `serving.underway`); die Uhr kommt aus `Ports::clock`. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Break (LS-2, SECURITY; 0.6.0 line): the door owns its stop and its run-id source. `stop_self()` and its process-wide flag are gone: a `Serving` carries its own `Stop` (`serving.stop`, keep a clone and call `request()`); `Control.stop` asks the stop of the serving it came in on; SIGTERM ends a service as before. A run is named by `Ports::run_ids` (`RunIds`, default `RandomRunIds`: `urn:fs:run:<uuid v4>`) instead of the process id and a process-wide counter. Written with the help of AI (Claude Sonnet 5.5).
 - Auf Deutsch: Bruch (LS-2, SICHERHEIT): die Tuer besitzt ihren Stopp und ihre Quelle fuer Lauf-Kennungen. `stop_self()` ist weg (`Serving.stop`); Laeufe heissen `urn:fs:run:<uuid v4>` statt Prozessnummer und Zaehler. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 

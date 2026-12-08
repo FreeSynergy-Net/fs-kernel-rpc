@@ -221,3 +221,17 @@ fn d4_the_stamp_of_a_run_carries_its_trail_and_profile() {
         }
     });
 }
+
+/// LS-2: the clock in the ports is the clock of the door, and the stamp of a command carries its instant.
+#[test]
+fn the_door_asks_the_clock_of_its_ports() {
+    run(async {
+        let ports = Ports::new(|_: &Caller| Actor::Person, |_: &Caller| Some(person(ALICE)))
+            .with_clock(|| Utc::from_millis(4711));
+        let g = Held::new(Notes::new(Rules::default()), ports);
+        let c = g.connect(&Caller::new("me", None));
+        assert!(!invoke_if(&c, CREATE, "", &[("text", "x")], "").await.failed);
+        let sent = g.core().sent.borrow();
+        assert_eq!(sent[0].at(), Utc::from_millis(4711));
+    });
+}

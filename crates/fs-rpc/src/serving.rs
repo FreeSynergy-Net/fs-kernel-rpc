@@ -1,4 +1,5 @@
-//! Who a server is and how it serves, in one value: the identity (`Control.version`), its [`Stop`], and the [`ServeOptions`] (limits, end after a time
+//! Who a server is and how it serves, in one value: the identity (`Control.version`), its [`Stop`] and
+//! [`Underway`], and the [`ServeOptions`] (limits, end after a time
 //! without a connection). It is what `run_until_signal_serving` takes, so a module service gets its idle end through the signal way too.
 //!
 //! Pattern: Builder (the value grows by appending: a later stage adds what a service says it serves, nothing existing changes).
@@ -6,6 +7,7 @@
 use std::time::Duration;
 
 use super::control::ServerIdentity;
+use super::finish::Underway;
 use super::serve_idle::ServeOptions;
 use super::stop::Stop;
 
@@ -26,6 +28,8 @@ pub struct Serving {
     pub heartbeat: bool,
     /// The stop of THIS serving: `Control.stop` asks it, and so does whoever keeps a clone. Every new value has its own.
     pub stop: Stop,
+    /// The work under way of THIS serving: what the service hands to [`Underway::run_to_end`] is waited for after the stop.
+    pub underway: Underway,
 }
 
 impl Serving {
@@ -37,6 +41,7 @@ impl Serving {
             options: ServeOptions::default(),
             heartbeat: false,
             stop: Stop::new(),
+            underway: Underway::new(),
         }
     }
 

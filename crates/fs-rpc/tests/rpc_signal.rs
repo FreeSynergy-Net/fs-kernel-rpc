@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use capnp_rpc::new_client;
 use fs_interfaces::common_capnp::blob;
-use fs_rpc::{bind_socket, run_to_end, run_until_signal};
+use fs_rpc::{ServerIdentity, Serving, Shared, bind_socket, run_until_signal_serving};
 use rustix::process::{Signal, getpid, kill_process};
 
 struct NoBlob;
@@ -36,9 +36,11 @@ fn sigterm_waits_for_the_write_under_way_and_holds_the_socket_meanwhile() {
         path.clone(),
     );
 
-    run_until_signal(&path, || async move {
+    let serving = Serving::new(ServerIdentity::default());
+    let underway = serving.underway.clone();
+    run_until_signal_serving(&path, serving, || async move {
         tokio::task::spawn_local(async move {
-            let work = run_to_end(async move {
+            let work = underway.run_to_end(async move {
                 for _ in 0..5 {
                     tokio::time::sleep(Duration::from_millis(100)).await;
                     seen.set(seen.get() + 1);
@@ -49,10 +51,10 @@ fn sigterm_waits_for_the_write_under_way_and_holds_the_socket_meanwhile() {
             let _ = tokio::time::timeout(Duration::from_millis(50), work).await;
             kill_process(getpid(), Signal::TERM).unwrap();
             tokio::time::sleep(Duration::from_millis(50)).await;
-            refused.set(run_to_end(async {}).await.is_err());
+            refused.set(underway.run_to_end(async {}).await.is_err());
         });
         let root: blob::Client = new_client(NoBlob);
-        Ok(root.client)
+        Ok(Shared(root.client))
     })
     .unwrap();
 

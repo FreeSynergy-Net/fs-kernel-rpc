@@ -25,7 +25,8 @@ use super::wire::{
     cursor_text, invocation, problem_of, read_change_id, read_step, refusal_error, weight,
     write_applied, write_change_ref, write_conflict, write_cursor, write_page,
 };
-use super::{Clock, Ports, WatchHub};
+use super::{Ports, WatchHub};
+use crate::clock::Clock;
 use crate::page::check_answer;
 use crate::problem::invalid_request;
 

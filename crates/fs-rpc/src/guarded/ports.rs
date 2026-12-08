@@ -6,10 +6,11 @@
 use fs_interfaces::module::{Actor, Refusal};
 use fs_interfaces::object::{Permit, Permits, ProfileRef, Reply};
 use fs_interfaces::owner::{LocalOwner, OwnerProblem};
-use fs_types::PersonRef;
+use fs_types::{PersonRef, Utc};
 
 use super::conditions::Conditions;
 use super::run_ids::{RandomRunIds, RunIds};
+use crate::clock::{Clock, system_clock};
 use crate::transport::Caller;
 
 /// Pattern: Strategy - the person a connection acts for, from the connection alone.
@@ -60,6 +61,8 @@ pub struct Ports {
     pub conditions: Option<Conditions>,
     /// The names of the runs this door starts. The default is [`RandomRunIds`].
     pub run_ids: Box<dyn RunIds>,
+    /// The "now" of this door: what the rules are asked for and what a change is stamped with. The default is the clock of the system.
+    pub clock: Clock,
 }
 
 impl Ports {
@@ -75,6 +78,7 @@ impl Ports {
             permits: Box::new(NoPermits),
             conditions: None,
             run_ids: Box::new(RandomRunIds),
+            clock: system_clock(),
         }
     }
 
@@ -82,6 +86,13 @@ impl Ports {
     #[must_use]
     pub fn with_conditions(mut self, conditions: Conditions) -> Self {
         self.conditions = Some(conditions);
+        self
+    }
+
+    /// The same ports, asking `clock` for "now". Chosen by the program that builds the door, never by a caller.
+    #[must_use]
+    pub fn with_clock(mut self, clock: impl Fn() -> Utc + 'static) -> Self {
+        self.clock = std::rc::Rc::new(clock);
         self
     }
 

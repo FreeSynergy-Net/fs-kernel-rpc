@@ -17,7 +17,7 @@ use tokio::sync::oneshot;
 use tokio_util::compat::{TokioAsyncReadCompatExt, TokioAsyncWriteCompatExt};
 
 use super::control::ServerIdentity;
-use super::finish::{FINISH_TIMEOUT, finish_underway};
+use super::finish::FINISH_TIMEOUT;
 use super::serve_idle::{ServeOptions, accept_idle};
 use super::serving::Serving;
 use super::transport::{
@@ -148,7 +148,7 @@ pub async fn connect_with<C: FromClientHook>(
 
 /// A program's main loop: bind `socket` first, so a second start never touches the data of the first;
 /// then serve what `open` builds (and `Control`, see [`stop_server`](super::stop_server)) until Ctrl-C, SIGTERM (a stop request of the system), [`stop_server`](super::stop_server) or the [`Stop`](super::Stop) of the [`Serving`]. Connections wait in the backlog meanwhile.
-/// After the signal it waits up to [`FINISH_TIMEOUT`] for [`run_to_end`](super::run_to_end) work, and
+/// After the signal it waits up to [`FINISH_TIMEOUT`] for [`Underway::run_to_end`](super::Underway::run_to_end) work of the [`Serving`], and
 /// holds the socket and its lock until then, so a successor cannot open the same data during the wait.
 /// A stop that comes while `open` still runs drops `open` and ends the run with `Ok(())`, the socket removed.
 /// Runs its own single-threaded runtime and `LocalSet`.
@@ -218,6 +218,7 @@ where
         options,
         heartbeat,
         stop: asked,
+        underway,
     } = serving;
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -261,7 +262,7 @@ where
                 accept_idle(&bound, make, stop, options).await
             }
         };
-        let finished = finish_underway(FINISH_TIMEOUT).await;
+        let finished = underway.finish(FINISH_TIMEOUT).await;
         drop(beating);
         drop(bound);
         served.and(finished)

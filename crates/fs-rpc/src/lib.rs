@@ -15,7 +15,7 @@
 //! ([`MAX_DETAIL_BYTES`]). An item too large for any message is refused with a cursor past it
 //! ([`Problem::next`]), so what is behind it stays readable.
 //!
-//! A write of more than one step goes through [`run_to_end`], or a client that goes away leaves it half
+//! A write of more than one step goes through [`Underway::run_to_end`], or a client that goes away leaves it half
 //! done. A program that stops waits for such writes ([`run_until_signal`], [`FINISH_TIMEOUT`]).
 //!
 //! Pattern: Facade (declarations).
@@ -30,6 +30,7 @@ extern crate self as fs_rpc;
 
 mod cause;
 pub mod client;
+mod clock;
 mod code;
 mod control;
 mod cursor;
@@ -68,6 +69,7 @@ mod transport;
 mod with_form_source;
 
 pub use cause::RestartCause;
+pub use clock::Clock;
 pub use code::{Param, RpcError, RpcErrorCode, param_keys as rpc_param_keys};
 pub use control::{PROTOCOL, ServerIdentity, stop_server};
 pub use cursor::{PlaceParts, decode_place, encode_place};
@@ -78,7 +80,7 @@ pub use feed::{
     ChangeReceiver, ChangeSender, FEED_CAPACITY, FEED_ENDED_PROBLEM_TYPE, FEED_STALL, Notice,
     change_channel, forward, write_change,
 };
-pub use finish::{FINISH_TIMEOUT, finish_underway, run_to_end};
+pub use finish::{FINISH_TIMEOUT, Underway};
 pub use guarded::{
     ABOUT_RUN, ABOUT_SENDER, ActorOfConnection, AllBots, Conditions, FixedPerson, Guarded,
     LocalPerson, NoPermits, OsUserIsPerson, PersonOfConnection, Ports, READ_COMMAND,
