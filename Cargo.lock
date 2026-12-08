@@ -675,9 +675,9 @@ checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277"
 
 [[package]]
 name = "fs-components-words"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "c909c7b143cc35ee4b0ea06e97e8ad8adc646566f77bd29aa78713f7b7ad3986"
+checksum = "a0f12817a57ebc82907d014faf7c39840cab08a65360192977d8f8453a8a0ebc"
 
 [[package]]
 name = "fs-conformance"
@@ -730,7 +730,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-providers"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "capnp",
  "fs-trusted-path",
@@ -746,7 +746,7 @@ checksum = "e7b736faae07d561616e02ea29e67e3672c48fe0a4950ccb592fd962491b4306"
 
 [[package]]
 name = "fs-kernel-rights"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "fs-interfaces",
  "fs-types",
@@ -754,7 +754,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-kit"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "capnp",
  "fs-interfaces",
@@ -768,7 +768,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-shell"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-rights",
@@ -830,7 +830,7 @@ dependencies = [
 
 [[package]]
 name = "fs-rpc"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -855,9 +855,9 @@ dependencies = [
 
 [[package]]
 name = "fs-settings"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "4213112a29da22e15ab008229f15b1367b99838ede8ff6b664966035ae0090a6"
+checksum = "9c98a8e60566978aa7fed10af905c21b1c2d97fea110c44663a282c027b670a0"
 dependencies = [
  "async-trait",
  "fs-components-words",
@@ -870,7 +870,7 @@ dependencies = [
 
 [[package]]
 name = "fs-settings-rpc"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -888,7 +888,7 @@ dependencies = [
 
 [[package]]
 name = "fs-trusted-path"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "fs-trusted-path",
  "rustix 1.1.6",

@@ -2,6 +2,11 @@
 
 Version = tag.
 
+## 0.6.2
+
+Appending: `fs-settings-rpc` also takes `fs-settings` 0.5 (`>=0.4.0, <0.6.0`), so it fits `fs-forms` 0.4.0 and the components 0.5.0; no change of source, `SettingsStore` is the same in both. A consumer must end up with one `fs-settings` in its lock. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: `fs-settings-rpc` nimmt auch `fs-settings` 0.5; ohne Quelländerung. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 ## 0.6.1
 
 `fs_rpc::ProviderName` is the type of `fs-types` 0.1.6 (a re-export, the same rules for a name); `fs-rpc` takes `fs-types` from 0.1.6, and its tests take `fs-interfaces` 0.6.1 from the registry. Written with AI help (Claude Sonnet 5.5).

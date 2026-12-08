@@ -8,7 +8,7 @@ What is different here: it holds only the runtime. The contracts (schemas and ge
 
 ## What it can do today
 
-Current version: 0.6.1.
+Current version: 0.6.2.
 
 - `catalog::CatalogServer`: answers `TypeCatalog.describe` from a `fs_types::TypeRegistry` (the server half of ADR 0066; it was in fs-types).
 - Serve a contract on a local socket (`serve`, `run_until_signal`; a stop while the program still opens its store ends the run in bounded time, `open` is dropped, no socket stays), connect to it (`connect`, `connect_matching` with version handshake and restart of an old server).
@@ -36,7 +36,7 @@ Current version: 0.6.1.
 
 ## What is not there yet
 
-- It takes fs-types 0.1, fs-interfaces 0.6 and fs-objects 0.2 from the registry `freesynergy` by a version range (`fs-conformance` 0.1 in the tests of `fs-settings-rpc`; `fs-interfaces` and `fs-module` at least 0.6.0; `fs-rpc` takes `fs-types` from 0.1.6 and, in its tests, `fs-interfaces` from 0.6.1); no `git`, no `rev`. `fs-settings-rpc` takes `fs-settings` from 0.4.0.
+- It takes fs-types 0.1, fs-interfaces 0.6 and fs-objects 0.2 from the registry `freesynergy` by a version range (`fs-conformance` 0.1 in the tests of `fs-settings-rpc`; `fs-interfaces` and `fs-module` at least 0.6.0; `fs-rpc` takes `fs-types` from 0.1.6 and, in its tests, `fs-interfaces` from 0.6.1); no `git`, no `rev`. `fs-settings-rpc` takes `fs-settings` 0.4 or 0.5 (`>=0.4.0, <0.6.0`; the sources of the two are the same).
 - The limits listed in the DESIGN file of fs-interfaces (history of this code) are still to be closed before 1.0.
 
 ## Part of FreeSynergy
