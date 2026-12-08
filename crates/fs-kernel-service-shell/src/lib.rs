@@ -12,6 +12,7 @@ mod name;
 mod owner;
 mod serve;
 mod start;
+mod switch;
 mod words;
 
 pub use data::DataDir;
@@ -20,4 +21,5 @@ pub use name::ModuleName;
 pub use owner::DeclarationFile;
 pub use serve::serve;
 pub use start::{About, ModuleService, ServiceStart};
+pub use switch::Switch;
 pub use words::Words;

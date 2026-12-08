@@ -36,7 +36,7 @@ pub fn serve<S: DoorStart>(
         }) => (sample, socket, data),
         Ok(Asked::Help) => {
             println!(
-                "{name} [serve] [--socket PATH] [--data DIR] [--instance DOMAIN] [--sample]\n{}\n--sample serves fixed sample data on its own socket and opens no data folder.",
+                "{name} [serve] [--socket PATH] [--data DIR] [--sample]\n{}\n--sample serves fixed sample data on its own socket and opens no data folder.",
                 start.about().0
             );
             return ExitCode::SUCCESS;

@@ -4,6 +4,9 @@ Version = tag.
 
 ## 0.5.0
 
+Fix (review of MK-2/MK-3, cards S1 and S2; module kit SM-3; 0.6.x line): `--instance DOMAIN` and `--facet` were read and silently dropped; they are now refused (exit 2) and gone from `--help`. `--instance` keeps its one meaning, the instance domain: a service that needs a switch of its own names it otherwise (`Switch`, `Words::take`; a word of the shell does not compile). A service that needs the domain or the facet gets a hook when it moves here. The test of the sample socket checks both rows without a runtime folder. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Fix: `--instance` und `--facet` werden abgelehnt statt still verworfen; eigene Schalter eines Dienstes heissen anders. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Appending (module kit, SM-3, SECURITY; 0.6.x line): a service whose declaration file says `"owner": "optional"` (`DoorStart::declaration`) starts without "me"; the default and everything unreadable is "required", a module of parts is always required, and no word of the command line changes it. Without an owner such a service must refuse every change, revert, lock and administration, the form source and every door that acts for the owner, and give a run nothing; only reading is left. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Anhaengen (SICHERHEIT): ob ein Dienst ohne Eigentuemer startet, steht als Daten in seiner Deklaration; Vorgabe: nein. Ohne Eigentuemer wird nichts geaendert. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 

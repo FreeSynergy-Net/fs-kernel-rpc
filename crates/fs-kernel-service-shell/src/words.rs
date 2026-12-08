@@ -7,7 +7,17 @@ use std::path::PathBuf;
 
 use fs_rpc::ServerOptions;
 
-use crate::ModuleName;
+use crate::{ModuleName, Switch};
+
+/// The words the shell refuses instead of reading and dropping them, each with its reason.
+const REFUSED: &[(&str, &str)] = &[
+    ("--actor", "nobody names an actor"),
+    (
+        "--instance",
+        "no service of this shell takes an instance domain",
+    ),
+    ("--facet", "no service of this shell takes a facet"),
+];
 
 /// Pattern: Value Object - the words after the program name.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -37,8 +47,22 @@ impl Words {
         std::env::args_os().skip(1).collect()
     }
 
+    /// Take the service's own `switch` out of the words; `true`: it was there. A word that stands where `--socket` or
+    /// `--data` wants its value is left, so that stays a mistake.
+    pub fn take(&mut self, switch: Switch) -> bool {
+        let before = self.0.len();
+        let mut value_next = false;
+        self.0.retain(|w| {
+            let keep = value_next || w != switch.word();
+            value_next = w == "--socket" || w == "--data";
+            keep
+        });
+        self.0.len() < before
+    }
+
     /// A leading `serve` is dropped, `--sample` is the shell's own word, `--data` defaults to `default_data` (without one
-    /// and without `--data` only a sample starts), and nobody names an actor.
+    /// and without `--data` only a sample starts), and the words of
+    /// [`REFUSED`] are mistakes.
     pub(crate) fn asked(
         self,
         module: ModuleName,
@@ -48,11 +72,15 @@ impl Words {
         if words.first().is_some_and(|w| w == "serve") {
             words.remove(0);
         }
-        if words.iter().any(|w| {
-            let w = w.to_string_lossy();
-            w == "--actor" || w.starts_with("--actor=")
-        }) {
-            return Err("there is no --actor: nobody names an actor".into());
+        let refused = REFUSED.iter().find(|(word, _)| {
+            words.iter().any(|w| {
+                let w = w.to_string_lossy();
+                w.strip_prefix(word)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with('='))
+            })
+        });
+        if let Some((word, why)) = refused {
+            return Err(format!("there is no {word}: {why}"));
         }
         let sample = words.iter().any(|w| w == "--sample");
         words.retain(|w| w != "--sample");
@@ -80,7 +108,7 @@ mod tests {
     use std::path::PathBuf;
 
     use super::{Asked, Words};
-    use crate::ModuleName;
+    use crate::{ModuleName, Switch};
 
     const NOTE: ModuleName = ModuleName::new("note");
 
@@ -103,7 +131,7 @@ mod tests {
             }) = asked(words)
             else {
                 assert!(fs_rpc::default_socket("note").is_none());
-                return;
+                continue;
             };
             assert_eq!((s, socket.ends_with(file)), (sample, true), "{socket:?}");
             assert!(data.ends_with("modules/note"), "{data:?}");
@@ -118,6 +146,36 @@ mod tests {
         let words: Words = ["--socket", "/x/s"].iter().collect();
         let got = words.asked(NOTE, Some(PathBuf::from("/x/d")));
         assert!(matches!(got, Ok(Asked::Serve { data, .. }) if data.as_os_str() == "/x/d"));
+    }
+
+    #[test]
+    fn no_word_is_read_and_then_dropped() {
+        for (words, named) in [
+            (&["--instance", "example.org"][..], "--instance"),
+            (&["--instance"][..], "--instance"),
+            (&["--instance=example.org"][..], "--instance"),
+            (&["--facet", "notes"][..], "--facet"),
+            (&["--sample", "--facet=notes"][..], "--facet"),
+            (&["--instance-layer"][..], "--instance-layer"),
+        ] {
+            assert!(asked(words).is_err_and(|e| e.contains(named)), "{words:?}");
+        }
+    }
+
+    #[test]
+    fn a_switch_is_taken_only_where_no_value_is_wanted() {
+        const LAYER: Switch = Switch::new("--instance-layer");
+        let mut words: Words = ["serve", "--instance-layer", "--sample"].iter().collect();
+        assert!(words.take(LAYER) && !words.take(LAYER));
+        assert_eq!(words, ["serve", "--sample"].iter().collect());
+        for left in [
+            ["--socket", "--instance-layer"],
+            ["--data", "--instance-layer"],
+        ] {
+            let mut words: Words = left.iter().collect();
+            assert!(!words.take(LAYER), "{left:?}");
+            assert_eq!(words, left.iter().collect());
+        }
     }
 
     #[test]
