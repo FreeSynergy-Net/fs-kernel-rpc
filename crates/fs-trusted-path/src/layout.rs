@@ -23,6 +23,9 @@ pub const MODULES_DIR: &str = "/usr/libexec/freesynergy/modules";
 /// The folder of the self descriptions and frontends of the system level.
 #[cfg(unix)]
 pub const SHARE_DIR: &str = "/usr/share/freesynergy";
+/// The folder of the data packages (`<name>/`: `scaffold.toml`, `forms/`, texts).
+#[cfg(unix)]
+pub const PROGRAMS_DIR: &str = "/usr/share/freesynergy/programs";
 
 /// The program file `stem` in `dir`, with the ending of this system. The one place that makes this name.
 #[must_use]
@@ -44,6 +47,15 @@ pub fn program_file_with(dir: &Path, stem: &str, suffix: &str) -> PathBuf {
 #[must_use]
 pub fn is_ambiguous(dir: &Path, stem: &str, suffix: &str) -> bool {
     !suffix.is_empty() && std::fs::symlink_metadata(dir.join(stem)).is_ok()
+}
+
+/// Does `name` already carry the ending of a program file of `suffix`? (a word that names a program must be the bare name)
+#[must_use]
+pub fn has_suffix(name: &str, suffix: &str) -> bool {
+    !suffix.is_empty()
+        && name
+            .to_ascii_lowercase()
+            .ends_with(&suffix.to_ascii_lowercase())
 }
 
 /// `<folder of the running program>/modules`: the bundled modules.
@@ -73,8 +85,45 @@ pub fn system_modules_dir() -> Option<PathBuf> {
     }
 }
 
+/// The folder of the data packages: Unix [`PROGRAMS_DIR`](self), Windows `<anchor>\programs`; `None` where there is none.
+#[must_use]
+#[allow(clippy::unnecessary_wraps)] // one signature on every system: Unix always has the folder, Windows only if the shell tells
+pub fn system_programs_dir() -> Option<PathBuf> {
+    #[cfg(unix)]
+    {
+        Some(PathBuf::from(PROGRAMS_DIR))
+    }
+    #[cfg(windows)]
+    {
+        crate::known_folder::anchor().map(|a| a.join("programs"))
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        None
+    }
+}
+
+/// The folder of the shared files of the system level (`frontends`, `metainfo`): Unix `/usr/share/freesynergy`, Windows the anchor.
+#[must_use]
+#[allow(clippy::unnecessary_wraps)] // one signature on every system: Unix always has the folder, Windows only if the shell tells
+pub fn system_share_dir() -> Option<PathBuf> {
+    #[cfg(unix)]
+    {
+        Some(PathBuf::from(SHARE_DIR))
+    }
+    #[cfg(windows)]
+    {
+        crate::known_folder::anchor()
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        None
+    }
+}
+
 /// A plain folder name: `[a-z0-9_-]+` (no dot, no slash: no way out of the folder).
-pub(crate) fn plain_name(s: &str) -> bool {
+#[must_use]
+pub fn plain_name(s: &str) -> bool {
     !s.is_empty()
         && s.bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')

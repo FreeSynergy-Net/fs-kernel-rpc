@@ -7,8 +7,10 @@
 //!   `service.exe` is a second candidate the system could start instead: refused (`ambiguous-service`);
 //! - a module of the SYSTEM folder (package manager, installer) also has to pass [`SystemPlaces::check`] for the file (owner, not
 //!   writable by others, no link on the way, Windows: local disk);
-//! - the bundled folder (`modules/` next to the running program) is read first (as the host does), the system folder second; a place
-//!   that does not have the folder of the module is skipped, a place that has it decides (a refusal never falls through to the next).
+//! - a module of the BUNDLED folder (`modules/` next to the running program) is not held to the system owner, but the folder
+//!   `modules`, the module folder and the file must be the system's or this user's, writable by nobody else (`writable`);
+//! - ONE selection rule (RF-7): the bundled folder is tried first, the system folder second; a candidate counts only if it passes its
+//!   check. A refused candidate is never started; it is told ([`Choice::refused`], stderr) and the next place is tried.
 //!
 //! Pattern: Specification (a check over the file system metadata; no state) + Value ([`ModuleRefusal`] names the border hit).
 
@@ -20,9 +22,11 @@ use crate::layout::{
     system_modules_dir,
 };
 use crate::places::SystemPlaces;
+use crate::{Level, PlaceRefusal, Trust};
 
 /// Why there is no program file to start for a module (one border each; the cause word is the text of [`Display`](fmt::Display)).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ModuleRefusal {
     /// The name is not a plain folder name (`[a-z0-9_-]+`).
     BadName,
@@ -34,6 +38,8 @@ pub enum ModuleRefusal {
     NotAFile,
     /// Where program files have an ending, a bare `service` stands next to `service.exe`.
     AmbiguousService,
+    /// A bundled module that another user owns or can write.
+    Writable,
     /// A module of the system folder fails the system check (owner, rights, link on the way, disk).
     NotSystem,
 }
@@ -46,9 +52,19 @@ impl fmt::Display for ModuleRefusal {
             Self::Symlink => "symlink",
             Self::NotAFile => "not-a-file",
             Self::AmbiguousService => "ambiguous-service",
+            Self::Writable => "writable",
             Self::NotSystem => "not-system",
         })
     }
+}
+
+/// What [`ModulePlaces::choose`] found.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Choice {
+    /// The program file of the first candidate that passed; else the refusal of the last candidate, or `no-service` without one.
+    pub file: Result<PathBuf, ModuleRefusal>,
+    /// Every candidate folder that was refused, in the order it was tried.
+    pub refused: Vec<(PathBuf, ModuleRefusal)>,
 }
 
 /// The places where a module folder may be, and how its file is checked.
@@ -91,13 +107,31 @@ impl ModulePlaces {
         self
     }
 
-    /// The program file of the module `name`, checked: the file that is returned is the file to start.
+    /// The program file of the module `name`, checked: the file that is returned is the file to start. A refused candidate is
+    /// written to stderr.
     ///
     /// # Errors
-    /// The first border that is hit, see [`ModuleRefusal`].
+    /// See [`Choice::file`].
     pub fn service(&self, name: &str) -> Result<PathBuf, ModuleRefusal> {
+        let choice = self.choose(name);
+        for (folder, why) in &choice.refused {
+            eprintln!(
+                "fs-trusted-path: module folder {} refused ({why})",
+                folder.display()
+            );
+        }
+        choice.file
+    }
+
+    /// [`Self::service`] with the refused candidates in the answer.
+    #[must_use]
+    pub fn choose(&self, name: &str) -> Choice {
+        let mut refused = Vec::new();
         if !plain_name(name) {
-            return Err(ModuleRefusal::BadName);
+            return Choice {
+                file: Err(ModuleRefusal::BadName),
+                refused,
+            };
         }
         let places = [(&self.bundled, false), (&self.system, true)];
         for (dir, packaged) in places {
@@ -106,12 +140,28 @@ impl ModulePlaces {
             if std::fs::symlink_metadata(&folder).is_err() {
                 continue;
             }
-            return self.check_folder(&folder, packaged);
+            match self.check_folder(&folder, packaged) {
+                Ok(file) => {
+                    return Choice {
+                        file: Ok(file),
+                        refused,
+                    };
+                }
+                Err(why) => refused.push((folder, why)),
+            }
         }
-        Err(ModuleRefusal::NoService)
+        let last = refused.last().map(|(_, why)| *why);
+        Choice {
+            file: Err(last.unwrap_or(ModuleRefusal::NoService)),
+            refused,
+        }
     }
 
-    fn check_folder(&self, folder: &Path, packaged: bool) -> Result<PathBuf, ModuleRefusal> {
+    /// The check of ONE candidate: the program file of the module folder `folder`; `packaged` = it lies in the system folder.
+    ///
+    /// # Errors
+    /// The first border that is hit, see [`ModuleRefusal`].
+    pub fn check_folder(&self, folder: &Path, packaged: bool) -> Result<PathBuf, ModuleRefusal> {
         if is_ambiguous(folder, SERVICE_STEM, &self.suffix) {
             return Err(ModuleRefusal::AmbiguousService);
         }
@@ -125,8 +175,12 @@ impl ModulePlaces {
         if !std::fs::symlink_metadata(&file).is_ok_and(|m| m.is_file()) {
             return Err(ModuleRefusal::NotAFile);
         }
-        if packaged && self.trust.check(&file).is_err() {
-            return Err(ModuleRefusal::NotSystem);
+        if packaged {
+            self.trust
+                .check(&file)
+                .map_err(|_| ModuleRefusal::NotSystem)?;
+        } else {
+            only_mine(folder, &file)?;
         }
         Ok(file)
     }
@@ -140,7 +194,39 @@ pub fn module_service(name: &str) -> Result<PathBuf, ModuleRefusal> {
     ModulePlaces::standard().service(name)
 }
 
+/// The bundled form of the check: the folder of the modules, the module folder and the file, owned by the system or this user
+/// and writable by nobody else.
+fn only_mine(folder: &Path, file: &Path) -> Result<(), ModuleRefusal> {
+    let own = Trust::own();
+    for part in folder.parent().into_iter().chain([folder, file]) {
+        own.system_owned(part, Level::Anchor)
+            .map_err(|why| match why {
+                PlaceRefusal::Symlink => ModuleRefusal::Symlink,
+                _ => ModuleRefusal::Writable,
+            })?;
+    }
+    Ok(())
+}
+
+/// The same folder by identity (device and inode, Windows: volume and file index), after links. Equal path text counts too: it only
+/// makes more folders "the system's", which are held to the stronger check.
 fn same_folder(a: &Path, b: &Path) -> bool {
-    a == b
-        || matches!((std::fs::canonicalize(a), std::fs::canonicalize(b)), (Ok(x), Ok(y)) if x == y)
+    a == b || same_file::is_same_file(a, b).unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::same_folder;
+
+    #[test]
+    fn the_same_folder_is_told_by_identity() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (a, b) = (tmp.path().join("a"), tmp.path().join("b"));
+        std::fs::create_dir(&a).unwrap();
+        std::fs::create_dir(&b).unwrap();
+        assert!(same_folder(&a, &a.join(".")));
+        assert!(same_folder(&a, &tmp.path().join("b").join("..").join("a")));
+        assert!(!same_folder(&a, &b));
+        assert!(!same_folder(&a, &tmp.path().join("missing")));
+    }
 }
