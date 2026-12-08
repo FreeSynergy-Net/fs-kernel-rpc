@@ -23,6 +23,7 @@ use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::{ChangeRef, ModuleCore};
 
 use super::conn::Conn;
+use super::proofs::Proofs;
 use super::{Ports, Run, Seat, WatchHub};
 use crate::clock::Clock;
 use crate::transport::{Caller, PerConnection};
@@ -39,10 +40,12 @@ pub const WATCH_COMMAND: &str = "change.watch";
 /// The `where` of `page` (level 3) is the wrapper's work: it is applied to the CUT page with the leaf makers of
 /// [`ModuleRead::filters`](fs_interfaces::module::ModuleRead::filters); the module is never handed one.
 pub struct Guarded<M: ModuleCore> {
-    core: Rc<M>,
+    pub(super) core: Rc<M>,
     ports: Rc<Ports>,
     hub: Rc<WatchHub>,
     clock: Clock,
+    /// The proofs of sight of the module: ONE table for all its links.
+    pub(super) proofs: Rc<Proofs>,
 }
 
 impl<M: ModuleCore> Guarded<M> {
@@ -72,6 +75,7 @@ impl<M: ModuleCore> Guarded<M> {
             ports: Rc::new(ports),
             hub,
             clock,
+            proofs: Rc::default(),
         }
     }
 
@@ -121,6 +125,7 @@ impl<M: ModuleCore> Guarded<M> {
                 ports: self.ports.clone(),
                 hub: self.hub.clone(),
                 clock: self.clock.clone(),
+                proofs: self.proofs.clone(),
             },
             run,
         }
@@ -136,13 +141,18 @@ impl<M: ModuleCore> Guarded<M> {
     /// the seat once ([`Ports::seat`]) and gives it to both doors, so the connection is one. `None`: refused everything.
     #[must_use]
     pub fn connect_seat(&self, seat: Option<Rc<Seat>>) -> form_source::Client {
-        new_client(Conn {
+        new_client(self.conn(seat))
+    }
+
+    /// One connection of this module, for the socket server and for the linked link.
+    pub(super) fn conn(&self, seat: Option<Rc<Seat>>) -> Conn<M> {
+        Conn {
             core: self.core.clone(),
             hub: self.hub.clone(),
             clock: self.clock.clone(),
             seat,
             ports: self.ports.clone(),
-        })
+        }
     }
 
     fn open(&self, caller: &Caller, run: Option<Rc<Run>>) -> form_source::Client {

@@ -11,6 +11,7 @@ mod guarded_support;
 mod hub;
 mod own_words;
 mod ports;
+mod proofs;
 mod run;
 mod run_ids;
 mod seat;
@@ -27,6 +28,7 @@ pub use ports::{
     ActorOfConnection, AllBots, FixedPerson, LocalPerson, NoPermits, OsUserIsPerson,
     PersonOfConnection, Ports, id_usable,
 };
+pub use proofs::{Linked, Redeemer, shown};
 pub use run::{Run, START_COMMAND};
 pub use run_ids::{RandomRunIds, RunIds};
 pub use seat::Seat;
