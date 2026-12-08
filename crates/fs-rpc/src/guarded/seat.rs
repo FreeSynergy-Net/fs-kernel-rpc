@@ -121,10 +121,12 @@ impl Ports {
 
     /// Step (2b) for the door of a module's OWN contract: `command` is the capability key the module's `commands.json` gives
     /// that call, `declared` the module's declaration ([`ModuleRead::declared`](fs_interfaces::module::ModuleRead::declared)).
-    /// A contract method without a declared command is not served.
+    /// A contract method without a declared command is not served, and none with a `sees` parameter: this step gets no
+    /// arguments and no proofs, so it can show nothing.
     ///
     /// # Errors
-    /// `unknown-command` 404: not declared; `forbidden`: `human-only`, or outside the profile.
+    /// `unknown-command` 404: not declared; `unsupported` 501 `sees`: the command declares a `sees` parameter;
+    /// `forbidden`: `human-only`, or outside the profile.
     pub async fn clears_declared(
         &self,
         seat: &Seat,
@@ -133,6 +135,9 @@ impl Ports {
         at: Utc,
     ) -> Result<(), Refusal> {
         let facts = declared.admit(command, &seat.context())?;
+        if !facts.sees.is_empty() {
+            return Err(Refusal::of("unsupported", 501, "sees"));
+        }
         let mut what = Invocation::default();
         command.clone_into(&mut what.command);
         let stamped = seat.stamp(facts, what, at);

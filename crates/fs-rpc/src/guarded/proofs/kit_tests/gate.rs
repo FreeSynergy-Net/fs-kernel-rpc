@@ -229,6 +229,23 @@ fn nothing_is_redeemed_while_another_parameter_is_incomplete() {
     });
 }
 
+/// EVERY proof is redeemed: a good first one does not carry a second one that its owner refuses (here: another record's).
+#[test]
+fn a_second_proof_the_owner_refuses_refuses_the_command() {
+    local(async {
+        let o = owner();
+        let (door, applied) = receiver(Some(&o));
+        let one = proof(&o, "a", "Task", "t1").await;
+        let other = proof(&o, "a", "Task", "t1").await;
+        let both = [TASK, &[("also", "t2"), ("also_kind", "Task")]].concat();
+        let command = about(TWO, &both)
+            .proving("target", one)
+            .proving("also", other);
+        assert_eq!(send(&door, "a", command).await, Err(not_shown()));
+        assert!(applied.0.borrow().is_empty());
+    });
+}
+
 async fn run(door: &Guarded<Tasks>, profile: &str) -> Rc<Run> {
     let by = seat(door, "a", None).expect("seat");
     let profile = ProfileRef::named(profile).expect("a name");

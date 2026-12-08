@@ -9,11 +9,11 @@ use fs_interfaces::owner::fake::person;
 use fs_types::Utc;
 
 use super::guarded_support::client::{ALICE, invoke_if, run};
-use super::guarded_support::{CREATE, Notes, Rules, declaration};
+use super::guarded_support::{CREATE, Notes, Rules, SET, declaration};
 use super::seat::MADE;
 use super::{Guarded, Ports, READ_COMMAND, REVERT_COMMAND, START_COMMAND, WATCH_COMMAND};
 use crate::transport::Caller;
-use fs_interfaces::module::Actor;
+use fs_interfaces::module::{Actor, CommandFacts, Declaration, Refusal};
 
 struct Lists;
 
@@ -152,5 +152,24 @@ fn a_contract_door_takes_the_module_declaration_or_serves_nothing() {
             made(),
             [(CREATE.to_owned(), "Note".to_owned(), "Create".to_owned())]
         );
+    });
+}
+
+/// This door gets no arguments and no proofs: a command with a `sees` parameter is not served, the one beside it is.
+#[test]
+fn a_contract_door_serves_no_command_that_must_see() {
+    run(async {
+        let (g, _) = run_seat().await;
+        let person = g.ports().seat(&Caller::new("a", None), None).expect("seat");
+        let declared = Declaration::of(vec![
+            CommandFacts::new(CREATE, "Note", "Create"),
+            CommandFacts::new(SET, "Note", "Update").seeing("target", "kind"),
+        ])
+        .expect("declared");
+        let (ports, at) = (g.ports(), Utc::from_millis(0));
+        let no = ports.clears_declared(&person, &declared, SET, at).await;
+        assert_eq!(no, Err(Refusal::of("unsupported", 501, "sees")));
+        let yes = ports.clears_declared(&person, &declared, CREATE, at).await;
+        assert_eq!(yes, Ok(()));
     });
 }
