@@ -13,7 +13,7 @@ publish = ["freesynergy"]
 conformance = ["fs-settings/conformance"]
 
 [dependencies]
-fs-rpc = { path = "../fs-rpc", version = "0.6.0", registry = "freesynergy" }
+fs-rpc = { path = "../fs-rpc", version = "0.6.1", registry = "freesynergy" }
 # Versions from the registry `freesynergy`, taken by a range.
 fs-settings = { version = "0.4.0", registry = "freesynergy" }
 fs-types = { version = "0.1", registry = "freesynergy" }

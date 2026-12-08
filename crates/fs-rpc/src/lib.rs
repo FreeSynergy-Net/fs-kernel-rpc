@@ -52,7 +52,6 @@ mod linked;
 mod options;
 mod page;
 mod problem;
-mod provider_name;
 mod pump;
 mod reconnect;
 mod saved;
@@ -84,6 +83,7 @@ pub use feed::{
 };
 pub use finish::{FINISH_TIMEOUT, Underway};
 pub use fs_kernel_rights::{KindSet, RecordKinds};
+pub use fs_types::ProviderName;
 pub use guarded::{
     ABOUT_RUN, ABOUT_SENDER, ActorOfConnection, AllBots, Conditions, FixedActor, FixedPerson,
     Guarded, Linked, LocalPerson, NoPermits, OsUserIsPerson, OwnerService, PersonOfConnection,
@@ -115,7 +115,6 @@ pub use problem::{
     failed, invalid_request, is_unimplemented, keys as problem_keys, too_large, too_large_by,
     unsupported,
 };
-pub use provider_name::ProviderName;
 pub use reconnect::{
     Backoff, ReconnectEnd, ReconnectTimes, Reconnected, Resync, Session, keep_connected,
 };

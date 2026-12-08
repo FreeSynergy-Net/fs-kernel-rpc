@@ -3,15 +3,9 @@ resolver = "2"
 members = ["crates/fs-trusted-path", "crates/fs-rpc", "crates/fs-settings-rpc", "crates/fs-kernel-service-kit", "crates/fs-kernel-providers", "crates/fs-kernel-rights", "crates/fs-kernel-service-shell"]
 
 [workspace.package]
-version = "0.6.0"
+version = "0.6.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.89"
 repository = "https://github.com/FreeSynergy-Net/fs-rpc"
 
-# NOT FOR A TAG. Needed by the TESTS only (the libraries build against the registry's 0.6.0): the form `offer@1.0.0`, the
-# one form with `= parent`, for the tree tests. It is in fs-kernel-interfaces v0.6.1 (= this rev), which is tagged but not
-# yet in the registry's index. Before this repo is tagged: once the index has fs-interfaces 0.6.1, drop this block and
-# require "0.6.1" in the dev-dependencies of fs-rpc.
-[patch.freesynergy]
-fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces.git", rev = "c4c42e609aed96142cb6339a238d893b0fa8d57b" }

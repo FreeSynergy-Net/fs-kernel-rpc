@@ -9,7 +9,7 @@ repository.workspace = true
 publish = ["freesynergy"]
 
 [dependencies]
-fs-trusted-path = { path = "../fs-trusted-path", version = "0.6.0", registry = "freesynergy" }
+fs-trusted-path = { path = "../fs-trusted-path", version = "0.6.1", registry = "freesynergy" }
 fs-types = { version = "0.1", registry = "freesynergy" }
 capnp = "0.27"
 
