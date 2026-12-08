@@ -13,6 +13,7 @@ use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 use tokio::sync::oneshot;
 
 use super::Hold;
+use super::hold::joining;
 use super::hold_call::Call;
 
 /// Let the closing of the capability reach the module (bounded: the owner of the handle waits for the thread).
@@ -63,7 +64,7 @@ pub fn hold_in_process(
         })?;
     let hold = Hold {
         stop: Some(stop),
-        thread: Some(thread),
+        end: Some(joining(thread)),
         calls: Some(sender),
     };
     answer

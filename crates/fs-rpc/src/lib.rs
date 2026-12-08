@@ -99,7 +99,7 @@ pub use hold_call::{Job, OnAttach, hold_calling};
 pub use hold_in_process::hold_in_process;
 pub use hold_spec::HoldSpec;
 pub use ids::{from_millis, read_object_id, read_uuid, to_millis, write_object_id, write_uuid};
-pub use linked::{CatalogFile, Made, Maker, Redeemable, Start};
+pub use linked::{CatalogFile, Composition, Made, Maker, Redeemable, Start, hold_linked};
 pub use options::{
     FACET_FLAG, LOCAL_OWNER, ServerOptions, default_data_dir, facet_from_args, parse_facet,
     prepare_data_dir,

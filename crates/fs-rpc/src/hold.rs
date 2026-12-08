@@ -58,7 +58,8 @@ impl<F: Fn(HoldEvent) + Send + 'static> HoldObserver for F {
 /// Pattern: RAII - the handle is the registration with the module; dropping it signs off (and waits for the end of the thread).
 pub struct Hold {
     pub(super) stop: Option<oneshot::Sender<()>>,
-    pub(super) thread: Option<JoinHandle<()>>,
+    /// Waits until what is held has ended (its own thread, or its module on a shared one).
+    pub(super) end: Option<Box<dyn FnOnce() + Send + Sync>>,
     /// Jobs for the thread ([`Hold::call`]); only a hold made by `hold_calling` has it.
     pub(super) calls: Option<UnboundedSender<Call>>,
 }
@@ -67,10 +68,17 @@ impl Drop for Hold {
     fn drop(&mut self) {
         drop(self.calls.take());
         drop(self.stop.take());
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
+        if let Some(end) = self.end.take() {
+            end();
         }
     }
+}
+
+/// The end of a hold that has a thread of its own: wait for it.
+pub(super) fn joining(thread: JoinHandle<()>) -> Box<dyn FnOnce() + Send + Sync> {
+    Box::new(move || {
+        let _ = thread.join();
+    })
 }
 
 /// No session: the connection is only kept (pings), nothing is subscribed on it.
@@ -153,7 +161,7 @@ where
         .spawn(move || run::<C, S>(spec, session, observer, stopped, ready))?;
     let hold = Hold {
         stop: Some(stop),
-        thread: Some(thread),
+        end: Some(joining(thread)),
         calls,
     };
     // On `Err` the handle drops here: the stop is sent and the thread joined.

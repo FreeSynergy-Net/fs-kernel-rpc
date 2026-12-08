@@ -1,0 +1,107 @@
+//! What the composition root of a linked program chooses, and the order the modules are made in.
+//!
+//! Pattern: Builder (the choices grow by appending) + a topological order over [`Maker::needs`].
+//!
+//! SECURITY: the defaults are closed. Without [`Composition::with_actor`] every connection is a bot; the owner of the device
+//! comes from the one module the root names, and from nothing else.
+
+use std::io;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use fs_interfaces::object::Registry;
+use fs_types::Utc;
+
+use super::Maker;
+use crate::transport::Caller;
+use crate::{ActorOfConnection, AllBots};
+
+/// The word the system id of a linked connection says. No rule grants anything by it.
+pub(super) const IN_PROCESS: &str = "in-process";
+
+type Places = Box<dyn Fn(&str) -> PathBuf + Send>;
+type Actor = Arc<dyn ActorOfConnection + Send + Sync>;
+type Now = Arc<dyn Fn() -> Utc + Send + Sync>;
+
+/// Pattern: Builder - the choices of the composition root for [`hold_linked`](super::hold_linked). `Send`: they travel to
+/// the module thread.
+#[must_use]
+pub struct Composition {
+    pub(super) owner_from: String,
+    pub(super) places: Places,
+    pub(super) actor: Actor,
+    pub(super) now: Option<Now>,
+}
+
+impl Composition {
+    /// `owner_from`: the provider id of the module that is the source of persons (made first; it needs no module).
+    /// `places`: the data folder of the module with this provider id.
+    pub fn new(
+        owner_from: impl Into<String>,
+        places: impl Fn(&str) -> PathBuf + Send + 'static,
+    ) -> Self {
+        Self {
+            owner_from: owner_from.into(),
+            places: Box::new(places),
+            actor: Arc::new(AllBots),
+            now: None,
+        }
+    }
+
+    /// Who on a connection is a person (a program of one person: [`OsUserIsPerson`](crate::OsUserIsPerson)).
+    pub fn with_actor(mut self, actor: impl ActorOfConnection + Send + Sync + 'static) -> Self {
+        self.actor = Arc::new(actor);
+        self
+    }
+
+    /// Another "now" than the clock of the system.
+    pub fn with_clock(mut self, now: impl Fn() -> Utc + Send + Sync + 'static) -> Self {
+        self.now = Some(Arc::new(now));
+        self
+    }
+}
+
+/// The caller of every linked connection, made by the root.
+pub(super) fn caller() -> Caller {
+    Caller::new(IN_PROCESS, None)
+}
+
+fn refused(why: String) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, why)
+}
+
+/// The provider ids in the order they are made: `first`, then every module after what it needs.
+///
+/// # Errors
+/// `InvalidInput`: no maker for `first`, `first` needs a module, a need without a maker, or needs in a circle.
+pub(super) fn order<'a>(
+    makers: &'a Registry<dyn Maker>,
+    first: &str,
+) -> io::Result<Vec<&'a dyn Maker>> {
+    let source = makers
+        .get(first)
+        .ok_or_else(|| refused(format!("no maker for the owner source {first}")))?;
+    if !source.needs().is_empty() {
+        return Err(refused(format!("the owner source {first} needs a module")));
+    }
+    let mut made = vec![source];
+    let mut left: Vec<&dyn Maker> = makers.iter().filter(|m| m.key() != first).collect();
+    while !left.is_empty() {
+        let at = left
+            .iter()
+            .position(|m| {
+                m.needs()
+                    .iter()
+                    .all(|need| made.iter().any(|done| done.key() == *need))
+            })
+            .ok_or_else(|| {
+                let keys: Vec<&str> = left.iter().map(|m| m.key()).collect();
+                refused(format!(
+                    "needs that cannot be met (missing or in a circle): {}",
+                    keys.join(", ")
+                ))
+            })?;
+        made.push(left.remove(at));
+    }
+    Ok(made)
+}
