@@ -1,4 +1,5 @@
-//! How every module service starts, written once. A module states [`ServiceStart`]; [`serve`] does the rest.
+//! How every module service starts, written once. A module states [`ServiceStart`] (or, with doors of its own,
+//! [`DoorStart`]); [`serve`] does the rest.
 //!
 //! Pattern: Facade (declarations).
 
@@ -6,13 +7,15 @@
 #![warn(clippy::pedantic)]
 
 mod data;
+mod doors;
 mod name;
 mod serve;
 mod start;
 mod words;
 
 pub use data::DataDir;
+pub use doors::DoorStart;
 pub use name::ModuleName;
 pub use serve::serve;
-pub use start::{About, ServiceStart};
+pub use start::{About, ModuleService, ServiceStart};
 pub use words::Words;

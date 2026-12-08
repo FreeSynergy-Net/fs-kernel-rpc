@@ -1,27 +1,24 @@
 //! The one start of a module service.
 //!
-//! Pattern: Template Method over [`fs_rpc::run_until_signal_serving`] with the hooks of [`ServiceStart`]. The order: words,
-//! owner (never in a sample), signals, socket, heartbeat, data folder, store, serving.
+//! Pattern: Template Method over [`fs_rpc::run_until_signal_serving`] with the hooks of [`DoorStart`]. The order: words,
+//! owner (never in a sample), signals, socket, heartbeat, data folder, doors, serving.
 //! Extends: `fs_rpc::run_until_signal_serving`
 
 use std::io::{self, Write};
-use std::path::Path;
 use std::process::ExitCode;
 
 use fs_interfaces::owner::LocalOwner;
-use fs_rpc::handled::Handled;
-use fs_rpc::{OwnerService, Serving, run_until_signal_serving};
-use fs_types::PersonRef;
+use fs_rpc::{OsUserIsPerson, Serving, Start, run_until_signal_serving};
 
 use crate::words::Asked;
-use crate::{DataDir, ServiceStart, Words};
+use crate::{DataDir, DoorStart, Words};
 
 /// Serve the module of `start` as the words ask. `owner` is asked ONCE and only without `--sample`; a source that has to
 /// wait for the person does that itself. Without an owner nothing is bound and nothing is opened: no owner is made up.
 ///
 /// The exit code: 0 after a signal, `Control.stop` or `--help`; 2 for a mistake in the words; 1 when there is no owner or
 /// the serving failed. What went wrong is one line on `err`.
-pub fn serve<S: ServiceStart>(
+pub fn serve<S: DoorStart>(
     start: &S,
     args: Words,
     owner: &dyn LocalOwner,
@@ -29,7 +26,7 @@ pub fn serve<S: ServiceStart>(
 ) -> ExitCode {
     let identity = start.identity();
     let name = identity.program.clone();
-    let (sample, socket, data) = match args.asked(start.module()) {
+    let (sample, socket, data) = match args.asked(start.module(), start.default_data()) {
         Ok(Asked::Serve {
             sample,
             socket,
@@ -61,14 +58,18 @@ pub fn serve<S: ServiceStart>(
             }
         }
     };
-    let program = name.clone();
     let serving = Serving::new(identity).with_heartbeat();
+    let ending = serving.clone();
     let served = run_until_signal_serving(&socket, serving, || async move {
-        let (parts, me) = open(start, me, &data).await?;
-        let core = Handled::new(parts).map_err(|refused| io::Error::other(refused.detail))?;
-        Ok(OwnerService::new(core, me).reporting(move |why| {
-            eprintln!("{program}: connection dropped, the system did not say who it is: {why}");
-        }))
+        if sample {
+            return start.sample_doors();
+        }
+        let data = DataDir::prepare(&data)?;
+        let mut value = Start::new(data.path(), OsUserIsPerson).with_serving(&ending);
+        if let Some(me) = me {
+            value = value.with_owner(me);
+        }
+        start.doors(&value).await
     });
     match served {
         Ok(()) => ExitCode::SUCCESS,
@@ -81,17 +82,4 @@ pub fn serve<S: ServiceStart>(
             }
         }
     }
-}
-
-/// The parts and the person they serve: the store of the owner, or without one the sample.
-async fn open<S: ServiceStart>(
-    start: &S,
-    me: Option<PersonRef>,
-    data: &Path,
-) -> io::Result<(S::Parts, PersonRef)> {
-    let Some(me) = me else {
-        return start.sample();
-    };
-    let data = DataDir::prepare(data)?;
-    Ok((start.open(&data, &me).await?, me))
 }

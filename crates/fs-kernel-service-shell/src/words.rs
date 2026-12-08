@@ -5,7 +5,7 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use fs_rpc::{ServerOptions, default_data_dir};
+use fs_rpc::ServerOptions;
 
 use crate::ModuleName;
 
@@ -37,9 +37,13 @@ impl Words {
         std::env::args_os().skip(1).collect()
     }
 
-    /// A leading `serve` is dropped, `--sample` is the shell's own word, `--data` defaults to `modules/<name>`, and
-    /// nobody names an actor.
-    pub(crate) fn asked(self, module: ModuleName) -> Result<Asked, String> {
+    /// A leading `serve` is dropped, `--sample` is the shell's own word, `--data` defaults to `default_data` (without one
+    /// and without `--data` only a sample starts), and nobody names an actor.
+    pub(crate) fn asked(
+        self,
+        module: ModuleName,
+        default_data: Option<PathBuf>,
+    ) -> Result<Asked, String> {
         let mut words = self.0;
         if words.first().is_some_and(|w| w == "serve") {
             words.remove(0);
@@ -52,31 +56,37 @@ impl Words {
         }
         let sample = words.iter().any(|w| w == "--sample");
         words.retain(|w| w != "--sample");
-        if !words.iter().any(|w| w == "--data")
-            && let Some(dir) = default_data_dir(&module.data())
-        {
+        let mut named = words.iter().any(|w| w == "--data");
+        if !named && let Some(dir) = default_data {
             words.extend(["--data".into(), dir.into_os_string()]);
+            named = true;
         }
-        Ok(match ServerOptions::parse(&module.socket(sample), words)? {
-            None => Asked::Help,
-            Some(options) => Asked::Serve {
-                sample,
-                socket: options.socket,
-                data: options.data,
-            },
+        let Some(options) = ServerOptions::parse(&module.socket(sample), words)? else {
+            return Ok(Asked::Help);
+        };
+        if !named && !sample {
+            return Err("there is no default data folder here: pass --data".into());
+        }
+        Ok(Asked::Serve {
+            sample,
+            socket: options.socket,
+            data: options.data,
         })
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+
     use super::{Asked, Words};
     use crate::ModuleName;
 
     const NOTE: ModuleName = ModuleName::new("note");
 
     fn asked(words: &[&str]) -> Result<Asked, String> {
-        words.iter().collect::<Words>().asked(NOTE)
+        let data = fs_rpc::default_data_dir(&NOTE.data());
+        words.iter().collect::<Words>().asked(NOTE, data)
     }
 
     #[test]
@@ -98,6 +108,16 @@ mod tests {
             assert_eq!((s, socket.ends_with(file)), (sample, true), "{socket:?}");
             assert!(data.ends_with("modules/note"), "{data:?}");
         }
+    }
+
+    #[test]
+    fn without_a_data_folder_nothing_else_is_taken() {
+        let words: Words = ["--socket", "/x/s"].iter().collect();
+        let got = words.asked(NOTE, None);
+        assert!(got.is_err_and(|e| e.contains("--data")));
+        let words: Words = ["--socket", "/x/s"].iter().collect();
+        let got = words.asked(NOTE, Some(PathBuf::from("/x/d")));
+        assert!(matches!(got, Ok(Asked::Serve { data, .. }) if data.as_os_str() == "/x/d"));
     }
 
     #[test]

@@ -20,7 +20,7 @@ use fs_interfaces::object::{Handlers, Registry};
 use fs_interfaces::owner::fake::person;
 use fs_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_kernel_rights::OwnerOnly;
-use fs_kernel_service_shell::{DataDir, ModuleName, ServiceStart};
+use fs_kernel_service_shell::{DataDir, ModuleName, ModuleService, ServiceStart};
 use fs_rpc::ServerIdentity;
 use fs_rpc::handled::Parts;
 use fs_types::{PersonRef, Utc};
@@ -34,7 +34,7 @@ pub struct Note {
 }
 
 impl Note {
-    fn new(me: PersonRef) -> Self {
+    pub fn new(me: PersonRef) -> Self {
         Self {
             rules: OwnerOnly::new(me),
             declared: Declaration::of(Vec::new()).expect("nothing declared"),
@@ -90,14 +90,17 @@ impl Parts for Note {
 #[derive(Default)]
 pub struct Start(pub RefCell<Vec<Option<(PathBuf, PersonRef)>>>);
 
-impl ServiceStart for Start {
-    type Parts = Note;
+impl ModuleService for Start {
     fn module(&self) -> ModuleName {
         ModuleName::new("note")
     }
     fn identity(&self) -> ServerIdentity {
         ServerIdentity::new("fs-note-service", "0.0.0")
     }
+}
+
+impl ServiceStart for Start {
+    type Parts = Note;
     fn sample(&self) -> io::Result<(Note, PersonRef)> {
         self.0.borrow_mut().push(None);
         Ok((Note::new(person(ME)), person(ME)))

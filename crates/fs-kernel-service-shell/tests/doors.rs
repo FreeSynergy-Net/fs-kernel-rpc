@@ -1,0 +1,108 @@
+//! A service with doors of its own: what the shell hands it, and when it does not ask at all. The doors answer an error
+//! on purpose, so nothing is left serving.
+
+mod support;
+
+use std::cell::RefCell;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use fs_interfaces::module::Actor;
+use fs_interfaces::owner::LocalOwner;
+use fs_interfaces::owner::fake::person;
+use fs_kernel_service_shell::{DoorStart, ModuleName, ModuleService, Words, serve};
+use fs_rpc::handled::Handled;
+use fs_rpc::{Caller, OwnerService, ServerIdentity, Start, own_user_id};
+use fs_types::PersonRef;
+use support::{ME, Me, NoMe, Note};
+
+/// What `doors` was handed: the folder, the owner, who is a person (own user, a stranger).
+#[derive(Debug, PartialEq)]
+struct Handed {
+    data: PathBuf,
+    owner: Option<PersonRef>,
+    own: Option<Actor>,
+    stranger: Option<Actor>,
+}
+
+#[derive(Default)]
+struct Own(RefCell<Vec<Handed>>);
+
+impl ModuleService for Own {
+    fn module(&self) -> ModuleName {
+        ModuleName::new("own")
+    }
+    fn identity(&self) -> ServerIdentity {
+        ServerIdentity::new("fs-own-service", "0.0.0")
+    }
+}
+
+impl DoorStart for Own {
+    type Doors = OwnerService<Handled<Note>>;
+
+    async fn doors(&self, start: &Start) -> io::Result<Self::Doors> {
+        let ports = start.ports_with(|_: &Caller| Some(person(ME)));
+        let actor = |id: String| {
+            let seat = ports.seat(&Caller::new(id, None), None);
+            seat.map(|s| s.context().actor())
+        };
+        self.0.borrow_mut().push(Handed {
+            data: start.data().to_owned(),
+            owner: start.owner().cloned(),
+            own: own_user_id().and_then(actor),
+            stranger: actor("4000000001".into()),
+        });
+        Err(io::Error::other("seen enough"))
+    }
+}
+
+fn run(own: &Own, dir: &Path, extra: &[&str], owner: &dyn LocalOwner) -> (ExitCode, String) {
+    let words: Words = [
+        "--socket".into(),
+        dir.join("s").into_os_string(),
+        "--data".into(),
+        dir.join("data").into_os_string(),
+    ]
+    .into_iter()
+    .chain(extra.iter().map(Into::into))
+    .collect();
+    let mut err = Vec::new();
+    let got = serve(own, words, owner, &mut err);
+    (got, String::from_utf8(err).unwrap())
+}
+
+#[test]
+fn doors_of_its_own_get_the_checked_folder_the_owner_and_only_the_own_user_as_a_person() {
+    let dir = tempfile::tempdir().unwrap();
+    let own = Own::default();
+    let (_, said) = run(&own, dir.path(), &[], &Me);
+    assert!(said.contains("seen enough"), "{said}");
+    let want = Handed {
+        data: dir.path().join("data").canonicalize().unwrap(),
+        owner: Some(person(ME)),
+        own: Some(Actor::Person),
+        stranger: Some(Actor::Bot),
+    };
+    assert_eq!(*own.0.borrow(), vec![want]);
+}
+
+#[test]
+fn without_an_owner_its_doors_are_never_asked() {
+    let dir = tempfile::tempdir().unwrap();
+    let own = Own::default();
+    let (got, _) = run(&own, dir.path(), &[], &NoMe);
+    assert_eq!(format!("{got:?}"), format!("{:?}", ExitCode::FAILURE));
+    assert!(own.0.borrow().is_empty());
+    assert!(!dir.path().join("s").exists() && !dir.path().join("data").exists());
+}
+
+#[test]
+fn a_service_without_a_sample_serves_none() {
+    let dir = tempfile::tempdir().unwrap();
+    let own = Own::default();
+    let (got, said) = run(&own, dir.path(), &["--sample"], &NoMe);
+    assert_eq!(format!("{got:?}"), format!("{:?}", ExitCode::FAILURE));
+    assert!(said.contains("no sample"), "{said}");
+    assert!(own.0.borrow().is_empty() && !dir.path().join("data").exists());
+}

@@ -3,6 +3,7 @@
 //! Pattern: Template Method (the hooks of [`serve`](crate::serve)).
 
 use std::io;
+use std::path::PathBuf;
 
 use fs_rpc::ServerIdentity;
 use fs_rpc::handled::Parts;
@@ -14,12 +15,8 @@ use crate::{DataDir, ModuleName};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct About(pub &'static str);
 
-/// Pattern: Template Method hooks - the difference of one module service; [`serve`](crate::serve) is the method.
-#[allow(async_fn_in_trait)]
-pub trait ServiceStart {
-    /// The parts of the module.
-    type Parts: Parts + 'static;
-
+/// Pattern: Template Method hooks - what every module service says about itself.
+pub trait ModuleService {
     /// The module's name: socket and data folder follow from it.
     fn module(&self) -> ModuleName;
 
@@ -30,6 +27,20 @@ pub trait ServiceStart {
     fn about(&self) -> About {
         About::default()
     }
+
+    /// The data folder when no `--data` names one: `modules/<name>`. `None`: there is none here, so `--data` is needed.
+    fn default_data(&self) -> Option<PathBuf> {
+        fs_rpc::default_data_dir(&self.module().data())
+    }
+}
+
+/// Pattern: Template Method hooks - a module of [`Parts`]: the shell puts it behind the one door of its owner
+/// (`fs_rpc::OwnerService`). It never starts without an owner. A service with doors of its own states
+/// [`DoorStart`](crate::DoorStart) instead.
+#[allow(async_fn_in_trait)]
+pub trait ServiceStart: ModuleService {
+    /// The parts of the module.
+    type Parts: Parts + 'static;
 
     /// The fixed sample and the sample person its rules know. No folder, no store, nothing of the real person.
     ///

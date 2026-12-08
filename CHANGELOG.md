@@ -4,6 +4,9 @@ Version = tag.
 
 ## 0.5.0
 
+Break (module kit, SM-3; 0.6.x line; nothing released uses the shell): `ModuleService` holds what every service says (name, identity, about, `default_data`), `ServiceStart` extends it. New `DoorStart::doors(&fs_rpc::Start)`, a Factory Method for a service with doors of its own (two doors on one seat); every `ServiceStart` is one, with the door of its owner. The shell makes the `Start` (checked folder, `OsUserIsPerson`, stop, owner). Without a default data folder `--data` is required. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Ein Dienst mit eigenen Tueren baut sie ueber `DoorStart`; Akteur, Ordner und Eigentuemer waehlt weiter die shell. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Appending (module kit MK-6; 0.6.x line): `fs_kernel_service_kit::forms::FormTable<S>` by `FormKey` (`name@major.minor`, the patch does not count): the forms a module draws as entries instead of a `match`; `served` answers `unknown-form` 404 with the forms there are. No module uses it yet. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Anhaengen: `FormTable<S>`: die Forms eines module als Eintraege statt `match`. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 
