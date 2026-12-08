@@ -49,6 +49,11 @@ impl Composition {
     }
 
     /// Who on a connection is a person (a program of one person: [`OsUserIsPerson`](crate::OsUserIsPerson)).
+    ///
+    /// SECURITY: with `OsUserIsPerson` EVERY caller of EVERY linked handle is the person - all linked connections have the
+    /// same caller, so the actor source cannot tell them apart. A root therefore never gives a linked handle (or a job of
+    /// [`Hold::call`](crate::Hold::call)) to an AI front (MCP included) or to a run, until a bot or run has a linked
+    /// connection of its own; until then they stay on the socket.
     pub fn with_actor(mut self, actor: impl ActorOfConnection + Send + Sync + 'static) -> Self {
         self.actor = Arc::new(actor);
         self
