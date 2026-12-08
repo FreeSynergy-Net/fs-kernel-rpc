@@ -1,0 +1,143 @@
+//! What LEAVES the door (contract IB-5): `may` holds declared keys only (W-3), every refusal passes
+//! `Refusal::or_internal` (W-5) on the wire, over the linked link and at the ports; a module without scopes refuses a
+//! scope.
+//!
+//! Pattern: Test double (Fake: a module that lists a key it never declared and refuses with half-filled values).
+#![allow(
+    clippy::result_large_err,
+    clippy::unused_async_trait_impl,
+    clippy::unnecessary_literal_bound
+)]
+
+mod filter_support;
+mod guarded_support;
+mod outgoing_support;
+
+use std::rc::Rc;
+
+use filter_support::Shelf;
+use fs_interfaces::module::PageQuery;
+use fs_interfaces::object::{Dispatch, Frame};
+use fs_rpc::{Caller, Guarded};
+use fs_types::Utc;
+use guarded_support::client::{connect, ports, run, watch_in};
+use guarded_support::held::Held;
+use outgoing_support::{DO, HALF, Odd, Store, exits, linked_exits, profile};
+
+/// W-3: the module lists, the wrapper strikes what is not declared (also its own words), on the set and per record.
+#[test]
+fn may_holds_declared_keys_only() {
+    run(async {
+        let mut g = Guarded::new(Odd::default(), ports());
+        let c = connect(&mut g, "alice");
+        let mut req = c.page_request();
+        req.get().set_form("odd@1.0.0");
+        let answer = req.send().promise.await.expect("a page");
+        let page = answer.get().expect("results").get_page().expect("a page");
+        let words = |list: capnp::text_list::Reader<'_>| -> Vec<String> {
+            list.iter()
+                .map(|t| t.expect("text").to_string().expect("utf8"))
+                .collect()
+        };
+        assert_eq!(words(page.get_may().expect("may")), [DO], "the set");
+        let record = page.get_records().expect("records").get(0);
+        assert_eq!(words(record.get_may().expect("may")), [DO], "the record");
+
+        let seat = g.ports().seat(&Caller::new("alice", None), None);
+        let link = g.linked(seat.map(Rc::new));
+        let mut query = PageQuery::default();
+        query.form = "odd@1.0.0".into();
+        let page = link.page("Odd", query).await.expect("a page");
+        assert_eq!(page.may, [DO], "the set, linked");
+        assert_eq!(page.records[0].may, [DO], "the record, linked");
+    });
+}
+
+/// W-5: a half-filled refusal of a module leaves every exit as `internal` 500 with nothing of what it carried; a whole
+/// one leaves unchanged.
+#[test]
+fn a_half_filled_refusal_leaves_as_internal() {
+    run(async {
+        let mut wrong = Vec::new();
+        for (kind, status) in HALF {
+            let g = Held::new(Odd::default(), ports());
+            g.core().bad.set(Some((kind, status)));
+            for (exit, left) in exits(&g).await.into_iter().chain(linked_exits(&g).await) {
+                if !left.is_internal() {
+                    wrong.push(format!("{kind:?}/{status} {exit}: {left:?}"));
+                }
+            }
+        }
+        assert_eq!(wrong, Vec::<String>::new());
+    });
+}
+
+/// W-5, the control: a whole refusal keeps its kind, status, detail and conflict at every exit.
+#[test]
+fn a_whole_refusal_leaves_unchanged() {
+    run(async {
+        let g = Held::new(Odd::default(), ports());
+        g.core().bad.set(Some(("rejected", 422)));
+        let mut wrong = Vec::new();
+        for (exit, left) in exits(&g).await.into_iter().chain(linked_exits(&g).await) {
+            if !left.is("rejected", 422) {
+                wrong.push(format!("{exit}: {left:?}"));
+            }
+        }
+        assert_eq!(wrong, Vec::<String>::new());
+    });
+}
+
+/// W-5 at the ports a module's own contract asks: what the store of profiles refuses half-filled.
+#[test]
+fn the_ports_do_not_hand_on_a_half_filled_refusal() {
+    run(async {
+        let ports = ports().with_permits(Store);
+        let at = Utc::from_millis(0);
+        let me = Caller::new("alice", None);
+        let by = ports.seat(&me, None).expect("a seat");
+        let first =
+            |name: &'static str| ports.start_run(&by, profile(name), Frame::new("w", name), at);
+        // The store breaks while the profile of the run itself is read.
+        let broken = first("broken").await.expect("a first run");
+        let seat = ports.seat(&me, Some(broken)).expect("a seat");
+        let no = ports
+            .clears_declared(&seat, &outgoing_support::declared(), DO, at)
+            .await
+            .expect_err("no");
+        assert_eq!((no.kind.as_str(), no.status), ("internal", 500), "clears");
+        // The store breaks while the profile asked for a child is read.
+        let starts = first("starts").await.expect("a first run");
+        let seat = ports.seat(&me, Some(starts)).expect("a seat");
+        let Err(no) = ports
+            .start_run(&seat, profile("broken"), Frame::new("w", "child"), at)
+            .await
+        else {
+            panic!("a child of a broken profile");
+        };
+        assert_eq!((no.kind.as_str(), no.status), ("internal", 500), "start");
+    });
+}
+
+/// A module without `resolve_scope` has no scopes: `changes` and `watch` of one answer `unknown-scope`.
+#[test]
+fn a_module_without_scopes_refuses_a_scope() {
+    run(async {
+        let mut g = Guarded::new(Shelf::new(), ports());
+        let c = connect(&mut g, "alice");
+        let mut req = c.changes_request();
+        req.get().set_scope("x");
+        let Err(err) = req.send().promise.await else {
+            panic!("changes of a scope");
+        };
+        assert!(
+            err.to_string().contains("form-source-unknown-scope"),
+            "{err}"
+        );
+        let (_, _, answer) = watch_in(&c, "x").await;
+        assert!(answer.is_err(), "watch of a scope");
+        assert_eq!(g.hub().watchers(), 0);
+        let (_, _, answer) = watch_in(&c, "").await;
+        assert!(answer.is_ok(), "no scope is all");
+    });
+}

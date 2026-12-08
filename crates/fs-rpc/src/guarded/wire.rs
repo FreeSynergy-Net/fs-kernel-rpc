@@ -16,9 +16,9 @@ use fs_interfaces::module::{
     Applied, ChangeRef, Conflict, HiddenReason, Invocation, Origin, Page, PageQuery, RecordView,
     Refusal,
 };
+use fs_interfaces::object::{SPEC_ARGS_MAX, SPEC_DEPTH_MAX, SPEC_NODES_MAX, SPEC_TEXT_MAX};
 use uuid::Uuid;
 
-use super::where_wire::{WHERE_MAX_ARGS, WHERE_MAX_DEPTH, WHERE_MAX_NODES, WHERE_MAX_TEXT};
 use crate::ids::write_uuid;
 use crate::problem::{Problem, invalid_request};
 
@@ -53,10 +53,11 @@ pub(super) const NAME: Bound = Bound::new(256, "a name is too long");
 pub(super) const CURSOR: Bound = Bound::new(4096, "a cursor is too long");
 /// The number of arguments of a command.
 pub(super) const ARGUMENTS: Bound = Bound::new(256, "too many arguments");
-pub(super) const WHERE_DEPTH: Bound = Bound::new(WHERE_MAX_DEPTH, "where: too deep");
-pub(super) const WHERE_NODES: Bound = Bound::new(WHERE_MAX_NODES, "where: too large");
-pub(super) const WHERE_ARGS: Bound = Bound::new(WHERE_MAX_ARGS, "where: too many arguments");
-pub(super) const WHERE_TEXT: Bound = Bound::new(WHERE_MAX_TEXT, "where: a text is too long");
+// The four borders of a `where` are the contract's: one set for the wire, the flat form and the makers.
+pub(super) const WHERE_DEPTH: Bound = Bound::new(SPEC_DEPTH_MAX, "where: too deep");
+pub(super) const WHERE_NODES: Bound = Bound::new(SPEC_NODES_MAX, "where: too large");
+pub(super) const WHERE_ARGS: Bound = Bound::new(SPEC_ARGS_MAX, "where: too many arguments");
+pub(super) const WHERE_TEXT: Bound = Bound::new(SPEC_TEXT_MAX, "where: a text is too long");
 /// The most records or changes one call asks a module for. A limit is "at most": a larger one is lowered, not refused.
 pub(super) const PAGE_LIMIT: u32 = 1000;
 

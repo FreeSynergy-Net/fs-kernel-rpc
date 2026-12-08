@@ -22,7 +22,7 @@ fn a_bot_without_a_run_gets_no_proof_and_a_person_passes_the_profile_step() {
         let w = world().await;
         let bot = w.owner.linked(seat(&w.owner, "bot", None));
         let ask = ProofAsk::new(sight(), AUDIENCE);
-        assert_eq!(bot.prove(ask.clone()).await, Err(not_shown()));
+        assert_eq!(bot.prove(ask.clone()).await.err(), Some(not_shown()));
         MADE.with_borrow_mut(Vec::clear);
         w.asker.prove(ask).await.expect("a proof");
         let asked: Vec<String> = MADE.with_borrow(|made| {
@@ -39,7 +39,7 @@ fn nobody_is_no_audience_and_no_identity() {
     local(async {
         let w = world().await;
         let ask = ProofAsk::new(sight(), "");
-        assert_eq!(w.asker.prove(ask).await, Err(not_shown()));
+        assert_eq!(w.asker.prove(ask).await.err(), Some(not_shown()));
         let by = seat(&w.owner, "a", None).expect("seat");
         let cx = by.context();
         let asker = Asker {

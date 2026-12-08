@@ -42,4 +42,4 @@ tempfile = "3"
 # The fake module "only the owner may change" and the sample persons (`owner::fake`) for tests/guarded.rs.
 fs-interfaces = { version = "0.5.4", registry = "freesynergy", features = ["fake", "conformance"] }
 # The suite of the contract `module_v1` (run_conformance, FakeCore, FakeFixture) for tests/guarded_g8.rs; the same registry range as fs-interfaces.
-fs-module = { version = "0.5.4", registry = "freesynergy" }
+fs-module = { version = "0.5.4", registry = "freesynergy", features = ["fake"] }

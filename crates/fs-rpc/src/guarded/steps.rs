@@ -8,8 +8,8 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value (the trait of the module returns it as it is)
 
 use fs_interfaces::module::{
-    Applied, Ask, Blob, ChangePage, ChangesQuery, Context, HiddenField, Invocation, ModuleCore,
-    Page, PageQuery, Refusal, StepRef, Verdict,
+    Applied, Ask, Blob, ChangePage, ChangesQuery, Context, Follow, HiddenField, Invocation,
+    ModuleCore, Page, PageQuery, Refusal, StepRef, Verdict,
 };
 use fs_types::Utc;
 
@@ -77,7 +77,7 @@ impl<M: ModuleCore> Conn<M> {
         }))
     }
 
-    pub(super) async fn write(
+    pub(super) async fn write_steps(
         &self,
         mut inv: Invocation,
         level_two: bool,
@@ -116,8 +116,8 @@ impl<M: ModuleCore> Conn<M> {
             .map_err(|r| self.scrub(&cx, r, record))
     }
 
-    /// Fill `may` and `hidden` from the rules. The module lists the commands it offers; the wrapper only strikes out what the
-    /// rules refuse, and a hidden field loses its value (nothing leaks through `values`).
+    /// Fill `may` and `hidden` from the rules. The module lists the commands it offers; the wrapper only strikes out what is
+    /// not declared and what the rules refuse, and a hidden field loses its value (nothing leaks through `values`).
     /// Returns whether a record was struck out by the read right.
     pub(super) fn screen(&self, cx: &Context, page: &mut Page) -> bool {
         let rules = self.core.rules();
@@ -129,12 +129,14 @@ impl<M: ModuleCore> Conn<M> {
                 .may(&Ask::new(cx, READ_COMMAND, Some(&r.id), at))
                 .is_allowed()
         });
-        page.may
-            .retain(|c| rules.may(&Ask::new(cx, c, None, at)).is_allowed());
+        let declared = self.core.declared();
+        let offered = |c: &str, record: Option<&str>| {
+            declared.get(c).is_some() && rules.may(&Ask::new(cx, c, record, at)).is_allowed()
+        };
+        page.may.retain(|c| offered(c, None));
         for rec in &mut page.records {
             let id = rec.id.clone();
-            rec.may
-                .retain(|c| rules.may(&Ask::new(cx, c, Some(&id), at)).is_allowed());
+            rec.may.retain(|c| offered(c, Some(&id)));
             let paths: Vec<String> = rec.values.iter().map(|v| v.path.clone()).collect();
             for path in paths {
                 if let Some(reason) = rules.hidden(cx, &id, &path) {
@@ -150,7 +152,7 @@ impl<M: ModuleCore> Conn<M> {
 
     /// The ONE door of a read. A `where` is applied HERE, after the cut: the module is asked for the plain page, the read
     /// right and the hidden fields strike it, and only then the condition is asked about each record that is left.
-    pub(super) async fn read_page(&self, mut query: PageQuery) -> Result<Page, Refusal> {
+    pub(super) async fn page_steps(&self, mut query: PageQuery) -> Result<Page, Refusal> {
         let cx = self.context()?;
         // The borders of both links, before the form is looked up.
         admit_query(&mut query)?;
@@ -189,7 +191,7 @@ impl<M: ModuleCore> Conn<M> {
         }
     }
 
-    pub(super) async fn read_blob(&self, record: &str, field: &str) -> Result<Blob, Refusal> {
+    pub(super) async fn blob_steps(&self, record: &str, field: &str) -> Result<Blob, Refusal> {
         let cx = self.context()?;
         self.permit(&cx, READ_COMMAND, Some(record), (self.clock)())
             .await?;
@@ -199,7 +201,11 @@ impl<M: ModuleCore> Conn<M> {
         self.core.blob(&cx, record, field).await
     }
 
-    pub(super) async fn revert(&self, change: &str, step: StepRef) -> Result<Applied, Refusal> {
+    pub(super) async fn revert_steps(
+        &self,
+        change: &str,
+        step: StepRef,
+    ) -> Result<Applied, Refusal> {
         let cx = self.context()?;
         let at = (self.clock)();
         self.permit(&cx, REVERT_COMMAND, Some(change), at).await?;
@@ -209,7 +215,7 @@ impl<M: ModuleCore> Conn<M> {
             .map_err(|r| self.scrub(&cx, r, None))
     }
 
-    pub(super) async fn changes(&self, query: ChangesQuery) -> Result<ChangePage, Refusal> {
+    pub(super) async fn changes_steps(&self, query: ChangesQuery) -> Result<ChangePage, Refusal> {
         let cx = self.context()?;
         self.seat_clears(READ_COMMAND, (self.clock)()).await?;
         let mut query = query;
@@ -237,6 +243,20 @@ impl<M: ModuleCore> Conn<M> {
             .sum();
         check_answer(weight).map_err(|_| Refusal::forbidden("too-large"))?;
         Ok(page)
+    }
+
+    /// Step 2b for `watch` (one step for the subscription; the events pushed later are not counted), then `unknown-form`
+    /// and `unknown-scope` before anything is subscribed: first the fixed id of the scope (a rename must not move the
+    /// subscription), then the filter on that id.
+    pub(super) async fn follow_steps(
+        &self,
+        cx: &Context,
+        form: &str,
+        scope: &str,
+    ) -> Result<Follow, Refusal> {
+        self.seat_clears(WATCH_COMMAND, (self.clock)()).await?;
+        let id = self.core.resolve_scope(cx, form, scope).await?;
+        self.core.follows(cx, form, &id)
     }
 
     /// A conflict names the current value of a field: a field this person may not see is emptied (a right to change is not a right to see).

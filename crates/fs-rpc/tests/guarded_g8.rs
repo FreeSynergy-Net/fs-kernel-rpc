@@ -148,7 +148,12 @@ fn has(list: &[String], text: &str) -> bool {
 /// Level 3: "W1-W10 where" is skipped HERE because `FakeCore` declares no filter makers (W0 "a `where` is never ignored" is
 /// not skipped); the rows themselves run over the wrapper in `g8_the_where_rows_of_the_suite_pass_over_guarded`.
 /// "TC1-TC6 tree cursor": the fake declares no tree; fs-rpc serves none yet.
-const ALLOWED_SKIPS: [&str; 5] = [
+/// "HR1".."HR3": `FakeCore` declares no command for people only here; the rule is the module's (`ModuleCore::revert`), the
+/// rows over the wrapper need a second seat that is another actor (card).
+const ALLOWED_SKIPS: [&str; 8] = [
+    "HR1 ",
+    "HR2 ",
+    "HR3 ",
     "9 card.clear:",
     "12 blob",
     "L2-9 gone",
@@ -258,7 +263,7 @@ fn g8_the_where_rows_of_the_suite_pass_over_guarded() {
         case.far = is("title", "far");
         case.far_records = ["r0700", "r0701", "r0702"].map(String::from).to_vec();
         let mut deep = leaf("known");
-        for _ in 0..fs_rpc::WHERE_MAX_DEPTH {
+        for _ in 0..fs_interfaces::object::SPEC_DEPTH_MAX {
             deep = join("not", vec![deep]);
         }
         case.beyond = vec![deep];

@@ -4,6 +4,7 @@
 mod blob;
 mod conditions;
 mod conn;
+mod exits;
 mod filter_door;
 #[cfg(test)]
 #[path = "../../tests/guarded_support/mod.rs"]
@@ -30,9 +31,13 @@ pub use ports::{
     PersonOfConnection, Ports, id_usable,
 };
 pub use proofs::{Linked, Redeemer};
-pub use run::{Run, START_COMMAND};
+pub use run::Run;
 pub use run_ids::{RandomRunIds, RunIds};
 pub use seat::Seat;
 pub use steps::WHERE_MAX_EXAMINED;
-pub use where_wire::{WHERE_MAX_ARGS, WHERE_MAX_DEPTH, WHERE_MAX_NODES, WHERE_MAX_TEXT};
-pub use wrapper::{Guarded, READ_COMMAND, REVERT_COMMAND, RunDoor, WATCH_COMMAND};
+pub use wrapper::{Guarded, RunDoor};
+
+// The words of the wrapper are the contract's. The rules are asked `READ_COMMAND` per record of `page` (a refused record is
+// struck out) and at `blob`, `WATCH_COMMAND` per delivered change, `REVERT_COMMAND` at `revert` (the wrapper does not know
+// the command of the change): a rule that lists commands needs these lines.
+pub use fs_interfaces::module::{READ_COMMAND, REVERT_COMMAND, START_COMMAND, WATCH_COMMAND};

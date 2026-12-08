@@ -169,7 +169,7 @@ fn a_linked_where_passes_the_borders_of_the_wire() {
             ("depth", deep(8), deep(9)),
             ("far too deep", deep(8), deep(2_000)),
             ("nodes", wide(63), wide(64)),
-            ("args", with_args(8, "a", "b"), with_args(9, "a", "b")),
+            ("args", with_args(16, "a", "b"), with_args(17, "a", "b")),
             ("kind", leaf(&t(1024)), leaf(&t(1025))),
             (
                 "name",

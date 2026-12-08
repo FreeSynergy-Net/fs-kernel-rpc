@@ -9,8 +9,9 @@
     clippy::result_large_err // `Refusal` is the contract's own value
 )]
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
 use capnp::capability::FromClientHook;
 use fs_interfaces::formsource_capnp::form_source;
@@ -20,8 +21,8 @@ use fs_interfaces::module::{
     StepRef, Value, Verdict,
 };
 use fs_interfaces::object::{
-    ABOUT, ABOUT_KIND, ABOUT_RECORD, Answer, Condition, ConditionMaker, ConditionSpec, Dispatch,
-    Keyed, Registry, Stamped, Verdict as Answered,
+    ABOUT, ABOUT_KIND, ABOUT_RECORD, Answer, Answering as Answered, Condition, ConditionMaker,
+    ConditionSpec, Dispatch, Keyed, Registry, Stamped,
 };
 use fs_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Guarded, PerConnection, Ports, READ_COMMAND};
@@ -38,6 +39,9 @@ pub const STRUCK: &str = "r0001";
 /// More than one call examines (`WHERE_MAX_EXAMINED`), fewer than the page walk of the conformance kit allows.
 pub const RECORDS: usize = 800;
 
+/// Shared with the makers, which are `Send + Sync`.
+pub type Facts = Arc<Mutex<Vec<Vec<String>>>>;
+
 /// What the module saw.
 #[derive(Default)]
 pub struct Seen {
@@ -47,7 +51,7 @@ pub struct Seen {
     /// A `where` reached `ModuleRead::page`.
     pub handed: Cell<bool>,
     /// The names of the `about.` facts every leaf was built with.
-    pub facts: RefCell<Vec<Vec<String>>>,
+    pub facts: Facts,
 }
 
 /// One filter leaf of the shelf.
@@ -63,7 +67,7 @@ enum What {
     Peeks,
 }
 
-struct Maker(&'static str, What, Rc<Seen>);
+struct Maker(&'static str, What, Facts);
 
 impl Keyed for Maker {
     fn key(&self) -> &str {
@@ -102,7 +106,7 @@ impl ConditionMaker for Maker {
         if !spec.parts.is_empty() || !once || !own.iter().all(|p| takes.contains(p)) {
             return Err(Refusal::of("bad-arguments", 400, "not mine"));
         }
-        self.2.facts.borrow_mut().push(
+        self.2.lock().expect("facts").push(
             spec.args
                 .iter()
                 .map(|a| a.path.clone())
@@ -173,7 +177,7 @@ impl Shelf {
             .chain(keys.iter().map(|k| (*k, What::Known)))
         {
             makers
-                .register(Box::new(Maker(key, what, seen.clone())))
+                .register(Box::new(Maker(key, what, seen.facts.clone())))
                 .expect("a leaf");
         }
         Self {

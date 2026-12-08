@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use fs_interfaces::module::{Actor, Link, Refusal};
+use fs_interfaces::module::{Actor, ConnectionMark, Refusal};
 use fs_interfaces::object::{Proof, Redeem, Sight};
 use fs_types::PersonRef;
 use sha2::{Digest, Sha256};
@@ -27,7 +27,7 @@ pub(super) struct Asker {
     pub(super) actor: Actor,
     pub(super) person: PersonRef,
     /// The mark of the asking connection: the cap counts by it, and the row dies with it.
-    pub(super) connection: Link,
+    pub(super) connection: ConnectionMark,
 }
 
 struct Row {
@@ -110,13 +110,13 @@ impl Table {
     #[allow(clippy::needless_bitwise_bool)] // on purpose: no comparison is skipped
     pub(super) fn redeem(&mut self, audience: Option<&str>, redeem: &Redeem) -> Option<Sight> {
         self.sweep();
-        let key = digest(redeem.proof.expose());
+        let key = digest(redeem.proof().expose());
         let found = self.rows.get(&key);
         let meant = found.is_some_and(|row| audience == Some(row.audience.as_str()));
         let same = found.is_some_and(|row| {
-            (row.sight == redeem.expected)
-                & (row.asker.actor == redeem.actor)
-                & (row.asker.person == redeem.person)
+            (&row.sight == redeem.expected())
+                & (row.asker.actor == redeem.actor())
+                & (&row.asker.person == redeem.person())
         });
         let used = meant.then(|| self.rows.remove(&key)).flatten();
         used.filter(|_| same).map(|row| row.sight)

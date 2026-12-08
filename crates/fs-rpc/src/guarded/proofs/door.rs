@@ -110,23 +110,25 @@ impl<M: ModuleCore> Conn<M> {
     /// # Errors
     /// `not-shown`: no seat, a run, outside the profile, not seen or not there; `unsupported` 501: the module proves
     /// nothing of this kind; `too-many-proofs` 429: the cap.
-    pub(super) async fn prove(&self, proofs: &Proofs, ask: ProofAsk) -> Result<Proof, Refusal> {
+    pub(in super::super) async fn prove_steps(
+        &self,
+        proofs: &Proofs,
+        ask: ProofAsk,
+    ) -> Result<Proof, Refusal> {
         let Some(seat) = self.seat.as_deref().filter(|s| s.run().is_none()) else {
             return Err(not_shown());
         };
-        let ProofAsk {
-            sight, audience, ..
-        } = ask;
-        let Some(form) = proofs.forms.borrow().get(&sight.kind).cloned() else {
+        let (sight, audience) = (ask.sight().clone(), ask.audience().to_owned());
+        let Some(form) = proofs.forms.borrow().get(sight.kind()).cloned() else {
             return Err(Refusal::of("unsupported", 501, "prove"));
         };
         // The audience is kept in the table: empty or beyond the bounds is nobody.
         let nobody = audience.is_empty() || NAME.admit(audience.len()).is_err();
-        if !PROVABLE.contains(&sight.word.as_str()) || nobody {
+        if !PROVABLE.contains(&sight.word()) || nobody {
             return Err(not_shown());
         }
         let (cx, at) = (seat.context(), (self.clock)());
-        self.read_door(&cx, form, &sight.record, at).await?;
+        self.read_door(&cx, form, sight.record(), at).await?;
         let asker = Asker {
             actor: cx.actor(),
             person: cx.person().clone(),

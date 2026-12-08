@@ -134,6 +134,17 @@ impl Ports {
         command: &str,
         at: Utc,
     ) -> Result<(), Refusal> {
+        let out = self.declared_steps(seat, declared, command, at).await;
+        out.map_err(Refusal::or_internal)
+    }
+
+    async fn declared_steps(
+        &self,
+        seat: &Seat,
+        declared: &Declaration,
+        command: &str,
+        at: Utc,
+    ) -> Result<(), Refusal> {
         let facts = declared.admit(command, &seat.context())?;
         if !facts.sees.is_empty() {
             return Err(Refusal::of("unsupported", 501, "sees"));

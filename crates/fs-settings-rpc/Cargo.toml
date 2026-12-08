@@ -34,5 +34,6 @@ rustix = { version = "1", features = ["process"] }
 fs-conformance = { version = "0.1", registry = "freesynergy" }
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "net", "sync", "macros", "time", "rt-multi-thread"] }
-# The sample persons for tests/module_core.rs (the suite of `module_v1` is the dependency fs-module above).
+# The sample persons for tests/module_core.rs, and the suite of `module_v1` (a test feature: no product build enables it).
 fs-interfaces = { version = "0.5.4", registry = "freesynergy", features = ["fake"] }
+fs-module = { version = "0.5.4", registry = "freesynergy", features = ["conformance"] }

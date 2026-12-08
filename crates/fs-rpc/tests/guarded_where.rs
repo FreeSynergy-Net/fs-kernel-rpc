@@ -12,7 +12,8 @@ use fs_interfaces::common_capnp::condition_spec;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::Value;
 use fs_interfaces::object::ConditionSpec;
-use fs_rpc::{Problem, WHERE_MAX_DEPTH, WHERE_MAX_EXAMINED};
+use fs_interfaces::object::SPEC_DEPTH_MAX;
+use fs_rpc::{Problem, WHERE_MAX_EXAMINED};
 use guarded_support::client::run;
 
 const NONE: [&str; 0] = [];
@@ -232,7 +233,7 @@ fn w8_a_where_beyond_the_maximum_is_refused_never_cut() {
     run(async {
         let (_, _, second) = open(Shelf::new());
         let mut deep = leaf("known");
-        for _ in 0..WHERE_MAX_DEPTH {
+        for _ in 0..SPEC_DEPTH_MAX {
             deep = join("not", vec![deep]);
         }
         let got = page(&second, SHELF, Some(&deep), 10, b"").await;
@@ -291,7 +292,7 @@ fn a_leaf_is_told_the_record_and_its_shown_values_and_nothing_else() {
     run(async {
         let (seen, _, second) = open(Shelf::new());
         first(&second, &is("title", "t3")).await;
-        let facts = seen.facts.borrow();
+        let facts = seen.facts.lock().expect("facts");
         // The first build is the check without facts.
         assert_eq!(facts[0], NONE);
         assert_eq!(facts[1], ["about.record", "about.value.title"]);

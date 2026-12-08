@@ -58,7 +58,13 @@ fn one_command_makes_one_stamp_and_the_module_gets_it() {
         assert_eq!(made.len(), 1, "one stamp for one command");
         let sent = g.core().sent.borrow();
         let (one, got) = (&made[0], &sent[0]);
-        assert_eq!(one.command(), got.command());
+        // `Command` has no equality (it can carry proofs): every other part of it.
+        let (a, b) = (one.command(), got.command());
+        assert_eq!(
+            (&a.kind, &a.activity, &a.what, &a.trail),
+            (&b.kind, &b.activity, &b.what, &b.trail)
+        );
+        assert!(a.proofs.is_empty() && b.proofs.is_empty());
         assert_eq!(one.at(), got.at());
         assert_eq!(got.command().kind, "Note");
         assert_eq!(got.command().activity, "Create");

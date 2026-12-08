@@ -8,17 +8,10 @@
 use fs_interfaces::common_capnp::condition_spec;
 use fs_interfaces::module::{Refusal, Value};
 use fs_interfaces::object::ConditionSpec;
+#[cfg(doc)]
+use fs_interfaces::object::{SPEC_ARGS_MAX, SPEC_DEPTH_MAX, SPEC_NODES_MAX, SPEC_TEXT_MAX};
 
 use super::wire::{WHERE_ARGS, WHERE_DEPTH, WHERE_NODES, WHERE_TEXT, bad_arguments as beyond};
-
-/// The deepest tree of a `where` this wrapper reads.
-pub const WHERE_MAX_DEPTH: usize = 8;
-/// The most nodes (combinators and leaves) of a `where` this wrapper reads.
-pub const WHERE_MAX_NODES: usize = 64;
-/// The most arguments of one leaf.
-pub const WHERE_MAX_ARGS: usize = 8;
-/// The longest kind, argument name or argument text, in bytes.
-pub const WHERE_MAX_TEXT: usize = 1024;
 
 fn text(r: capnp::Result<capnp::text::Reader<'_>>) -> Result<String, Refusal> {
     let t = r
@@ -53,17 +46,17 @@ fn node(
     Ok(spec)
 }
 
-/// The `where` of a `page` call as a [`ConditionSpec`], within the maximum of this wrapper.
+/// The `where` of a `page` call as a [`ConditionSpec`], within the borders of the contract.
 ///
 /// # Errors
-/// `bad-arguments` 400: deeper than [`WHERE_MAX_DEPTH`], more nodes than [`WHERE_MAX_NODES`], more arguments than
-/// [`WHERE_MAX_ARGS`], a text longer than [`WHERE_MAX_TEXT`], or not readable. A part is never dropped.
+/// `bad-arguments` 400: deeper than [`SPEC_DEPTH_MAX`], more nodes than [`SPEC_NODES_MAX`], more arguments than
+/// [`SPEC_ARGS_MAX`], a text longer than [`SPEC_TEXT_MAX`], or not readable. A part is never dropped.
 pub(super) fn read_where(r: condition_spec::Reader<'_>) -> Result<ConditionSpec, Refusal> {
     node(r, 1, &mut 0)
 }
 
 /// The same borders for a `where` that came over no wire (a linked link). It stops at the first one crossed, so it
-/// never walks deeper than [`WHERE_MAX_DEPTH`] allows.
+/// never walks deeper than [`SPEC_DEPTH_MAX`] allows.
 ///
 /// # Errors
 /// `bad-arguments` 400: as [`read_where`].

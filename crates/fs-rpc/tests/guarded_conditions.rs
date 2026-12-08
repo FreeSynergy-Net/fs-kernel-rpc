@@ -7,13 +7,12 @@
 mod guarded_profile_support;
 mod guarded_support;
 
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
 use fs_interfaces::module::{Applied, Page, PageQuery, Refusal, Value};
 use fs_interfaces::object::{
-    Answer, Budget, Command, Condition, ConditionMaker, ConditionSpec, Dispatch, Keyed, Node,
-    Permit, Registry, Reply, SECONDS, STEPS, TreeAsk, Verdict,
+    Answer, Answering, Budget, Command, Condition, ConditionMaker, ConditionSpec, Dispatch, Keyed,
+    Node, Permit, Registry, Reply, SECONDS, STEPS, TreeAsk,
 };
 use fs_rpc::{ABOUT_RUN, ABOUT_SENDER, Caller, Conditions, Ports};
 use fs_types::Utc;
@@ -42,12 +41,12 @@ impl Dispatch for NoBus {
 struct Fixed(Answer);
 
 impl Condition for Fixed {
-    fn fulfilled<'a>(&'a self, _: &'a dyn Dispatch, _: Utc) -> Verdict<'a> {
+    fn fulfilled<'a>(&'a self, _: &'a dyn Dispatch, _: Utc) -> Answering<'a> {
         Box::pin(std::future::ready(self.0))
     }
 }
 
-type Given = Rc<RefCell<Vec<Vec<Value>>>>;
+type Given = Arc<Mutex<Vec<Vec<Value>>>>;
 
 /// The maker `test.is`: records its arguments, answers what it is set to.
 struct Is(Given, Answer);
@@ -64,7 +63,7 @@ impl ConditionMaker for Is {
         spec: &ConditionSpec,
         _: &Registry<dyn ConditionMaker>,
     ) -> Result<Box<dyn Condition>, Refusal> {
-        self.0.borrow_mut().push(spec.args.clone());
+        self.0.lock().expect("given").push(spec.args.clone());
         Ok(Box::new(Fixed(self.1)))
     }
 }
@@ -93,7 +92,7 @@ async fn ask(stored: ConditionSpec, answer: Answer) -> (bool, Vec<Vec<Value>>, S
         .clears_declared(&seat, &declaration(), CREATE, Utc::from_millis(0))
         .await
         .is_ok();
-    let got = given.borrow().clone();
+    let got = given.lock().expect("given").clone();
     (ok, got, of.id().to_owned())
 }
 

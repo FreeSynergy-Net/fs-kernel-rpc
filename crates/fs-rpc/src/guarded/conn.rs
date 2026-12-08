@@ -17,7 +17,6 @@ use fs_interfaces::formsource_capnp::form_source::{
 };
 use fs_interfaces::module::{ChangesQuery, Claimed, ModuleCore, PageQuery, Refusal};
 
-use super::WATCH_COMMAND;
 use super::blob::Bytes;
 use super::proofs::{Beside, RecordForms};
 use super::seat::Seat;
@@ -227,20 +226,9 @@ impl<M: ModuleCore> Server for Conn<M> {
         let (form, scope) = (name(p.get_form()?)?, name(p.get_scope()?)?);
         let sink = p.get_sink()?;
         let cx = self.context().map_err(|r| refusal_error(&r))?;
-        // Step 2b for `watch`: one step for the subscription; the events pushed later are not counted.
-        self.seat_clears(WATCH_COMMAND, (self.clock)())
-            .await
-            .map_err(|r| refusal_error(&r))?;
-        // `unknown-form` and `unknown-scope` are RPC exceptions like at `page`, before anything is subscribed: first the fixed id of the
-        // scope (a rename must not move the subscription), then the filter on that id.
-        let id = self
-            .core
-            .resolve_scope(&cx, &form, &scope)
-            .await
-            .map_err(|r| refusal_error(&r))?;
         let follow = self
-            .core
-            .follows(&cx, &form, &id)
+            .follow(&cx, &form, &scope)
+            .await
             .map_err(|r| refusal_error(&r))?;
         // The feed is gone for good: nothing could ever be told to a new subscriber (503).
         if self.hub.is_closed() {

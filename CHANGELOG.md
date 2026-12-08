@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+Break (port to the contract of IB-1 to IB-6, SECURITY; 0.6.0 line): `may` of a page and of a record holds declared keys only (W-3); every refusal that leaves the door, the linked link or `Ports::clears` / `clears_declared` / `start_run` goes through `Refusal::or_internal` (W-5); `WHERE_MAX_DEPTH`, `_NODES`, `_ARGS`, `_TEXT` are gone for the contract's `SPEC_*` (arguments of a leaf 8 -> 16); `READ_COMMAND`, `WATCH_COMMAND`, `REVERT_COMMAND`, `START_COMMAND` are the contract's, re-exported; a scope of a module without `resolve_scope` is `unknown-scope` (the settings module declares its own program). Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Bruch (SICHERHEIT): `may` enthaelt nur deklarierte Befehle; jede Ablehnung nach aussen geht durch `or_internal`; die Grenzen eines `where` sind die des Vertrags (16 Argumente); ein module ohne Bereiche lehnt jeden Bereich ab. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Appending (LS-5a, SECURITY; 0.6.0 line): `Composition::as_os_user` - a linked program of one person; every linked connection (redeemers too) carries the id of the user that runs the process instead of the word `in-process`, and counts as that person. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Anhaengen (SICHERHEIT): `Composition::as_os_user`; verlinkte Verbindungen tragen die Kennung des Benutzers statt `in-process`. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 

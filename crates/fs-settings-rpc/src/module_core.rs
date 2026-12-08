@@ -247,6 +247,17 @@ impl<S: SettingsStore + 'static> ModuleRead for SettingsCore<S> {
         Ok(ChangePage::default())
     }
 
+    /// The scopes of `page`: none, or the program itself. The contract's default refuses every scope.
+    async fn resolve_scope(
+        &self,
+        _cx: &Context,
+        _form: &str,
+        scope: &str,
+    ) -> Result<String, Refusal> {
+        self.check_scope(scope)?;
+        Ok(scope.to_owned())
+    }
+
     fn feed(&self, _sink: ChangeFeed) {
         // Level 1: no change feed (a program that writes through the store is told by the stamp, not here).
     }

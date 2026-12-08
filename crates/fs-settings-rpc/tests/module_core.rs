@@ -73,6 +73,14 @@ impl<M: ModuleCore> ModuleRead for Lax<M> {
     fn on_feed_break(&self, sink: FeedBreak) {
         self.inner.on_feed_break(sink);
     }
+    async fn resolve_scope(
+        &self,
+        cx: &Context,
+        form: &str,
+        scope: &str,
+    ) -> Result<String, Refusal> {
+        self.inner.resolve_scope(cx, form, scope).await
+    }
     fn follows(&self, cx: &Context, form: &str, scope: &str) -> Result<Follow, Refusal> {
         self.inner.follows(cx, form, scope)
     }

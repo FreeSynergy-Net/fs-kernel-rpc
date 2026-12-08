@@ -11,7 +11,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 
-use fs_interfaces::module::{Actor, Refusal};
+use fs_interfaces::module::{Actor, Refusal, START_COMMAND};
 use fs_interfaces::object::{
     DEPTH, Frame, Permit, Permits, ProfileRef, SECONDS, STEPS, Trail, Used,
 };
@@ -19,9 +19,6 @@ use fs_types::{PersonRef, Utc};
 
 use super::ports::Ports;
 use super::seat::Seat;
-
-/// The command key a run needs in its permit to start a run of its own.
-pub const START_COMMAND: &str = "run.start";
 
 /// Pattern: Entity - one run. Made only by [`Ports::start_run`]; there is no way to change its profile or to reset what it used.
 /// One `Rc<Run>` shared by several connections (or several doors of one program) is ONE budget.
@@ -137,6 +134,17 @@ impl Ports {
     /// # Errors
     /// `forbidden`: as above, or `asked` of a child is unknown; `loop` 508: same call, or too deep.
     pub async fn start_run(
+        &self,
+        by: &Seat,
+        asked: ProfileRef,
+        frame: Frame,
+        at: Utc,
+    ) -> Result<Rc<Run>, Refusal> {
+        let out = self.start_steps(by, asked, frame, at).await;
+        out.map_err(Refusal::or_internal)
+    }
+
+    async fn start_steps(
         &self,
         by: &Seat,
         asked: ProfileRef,

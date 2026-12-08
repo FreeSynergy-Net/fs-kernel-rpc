@@ -252,15 +252,14 @@ fn the_text_is_256_bit_and_each_link_does_only_its_own() {
             Err(fs_interfaces::object::not_shown())
         );
         // A kind that was not made provable is proven to nobody; so is a word outside the floor.
-        let mut other = ask.clone();
-        other.sight.kind = "Note".into();
+        let note = Sight::new("Note", "t1", "get").expect("a sight");
+        let other = fs_interfaces::object::ProofAsk::new(note, AUDIENCE);
         assert_eq!(
             w.asker.prove(other).await.expect_err("no").kind,
             "unsupported"
         );
-        let mut word = ask;
-        word.sight.word = "delete".into();
-        assert_eq!(w.asker.prove(word).await.expect_err("no").kind, "not-shown");
+        let no = Sight::new("Task", "t1", "delete").expect_err("no sight to ask with");
+        assert_eq!(no.kind, "unprovable-word");
     });
 }
 
