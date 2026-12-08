@@ -30,7 +30,6 @@ fn get_has_one_answer_for_everything_it_does_not_show() {
         assert_eq!(by_argument.expect("found").record, "ada");
         // Struck by `form.read`, refused for the command, refused as a scope by the module, not there, a record of
         // another id than the module answers: the same refusal.
-        let long = "x".repeat(300);
         let no = send(&second, get("nobody")).await.expect_err("not there");
         assert_eq!((no.kind.as_str(), no.status), ("unknown-record", 404));
         for id in ["struck", "locked", "stranger", "swapped"] {
