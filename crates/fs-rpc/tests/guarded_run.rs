@@ -156,7 +156,7 @@ fn a_child_run_spends_the_budget_of_its_parent() {
     });
 }
 
-/// The depth of the budget is the limit of `Trail::enter`; the same call is a loop at once.
+/// The depth of the budget is the limit of `Trail::enter`; the same call is a loop at once. Which of the two stays inside.
 #[test]
 fn the_depth_of_the_budget_limits_runs_starting_runs() {
     run(async {
@@ -168,7 +168,8 @@ fn the_depth_of_the_budget_limits_runs_starting_runs() {
         assert_eq!(no.err().expect("too deep").status, 508);
         let two = start("alice", "two");
         let same = child(&p, &two, "two", "two").await;
-        assert_eq!(same.err().expect("same call").detail, "same-call");
+        let same = same.err().expect("same call");
+        assert_eq!((same.status, same.detail.as_str()), (508, ""));
         let kid = child(&p, &two, "two", "a").await.expect("one level");
         assert_eq!(kid.trail().frames().len(), 2);
         let no = child(&p, &kid, "two", "b").await;

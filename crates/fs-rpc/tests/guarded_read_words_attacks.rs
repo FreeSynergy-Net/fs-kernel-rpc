@@ -148,3 +148,18 @@ fn the_wire_answers_as_the_linked_link_does() {
         );
     });
 }
+
+/// RW-T1: a record the rules refuse costs the same asks as one that is not there, so the time does not tell them apart.
+#[test]
+fn get_reads_the_page_whatever_the_rules_say() {
+    run(async {
+        let g = people(ports());
+        let second = link(&g, "second");
+        for id in ["nobody", "locked"] {
+            pages_asked();
+            let no = send(&second, get(id)).await.expect_err(id);
+            assert_eq!(no.kind, "unknown-record", "{id}");
+            assert_eq!(pages_asked(), [id], "{id}");
+        }
+    });
+}

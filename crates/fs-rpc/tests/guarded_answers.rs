@@ -143,9 +143,9 @@ fn s10_the_refusal_after_struck_pages_says_nothing_of_them() {
         req.get().set_form("notes@1.0.0");
         let e = req.send().promise.await.err().expect("refused");
         let wire = Problem::from_error(&e).expect("a problem");
-        assert_eq!((wire.status, wire.detail.as_str()), (503, "read-again"));
+        assert_eq!((wire.status, wire.detail.as_str()), (503, ""));
         let no = linked_page(&g, "").await.expect_err("refused");
-        assert_eq!((no.status, no.detail.as_str()), (503, "read-again"));
+        assert_eq!((no.status, no.detail.as_str()), (503, ""));
     });
 }
 

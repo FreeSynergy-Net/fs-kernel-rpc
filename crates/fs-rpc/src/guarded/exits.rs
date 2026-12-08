@@ -23,15 +23,31 @@ fn unprintable(c: char) -> bool {
     c.is_control() || matches!(c, '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
-/// The ONE exit of a refusal: [`Refusal::or_internal`], then its detail without unprintable characters (each becomes a
-/// space) and cut to [`DETAIL_MAX`] at a character.
-pub(super) fn leaving(refusal: Refusal) -> Refusal {
-    let mut refusal = refusal.or_internal();
-    let mut end = refusal.detail.len().min(DETAIL_MAX);
-    while !refusal.detail.is_char_boundary(end) {
+/// The first status of the server side: from here on a refusal speaks about the inside of a service, not about the call.
+const SERVER_SIDE: u16 = 500;
+
+/// A text of a module or a port without unprintable characters (each becomes a space), cut to [`DETAIL_MAX`] at a
+/// character.
+fn readable(text: &str) -> String {
+    let mut end = text.len().min(DETAIL_MAX);
+    while !text.is_char_boundary(end) {
         end -= 1;
     }
-    refusal.detail = refusal.detail[..end].replace(unprintable, " ");
+    text[..end].replace(unprintable, " ")
+}
+
+/// The ONE exit of a refusal: [`Refusal::or_internal`]; a server-side one keeps its word and status ONLY - its detail
+/// goes to the log of the service and its conflict is dropped; the detail of any other is made [`readable`].
+pub(super) fn leaving(refusal: Refusal) -> Refusal {
+    let mut refusal = refusal.or_internal();
+    if refusal.status >= SERVER_SIDE {
+        if !refusal.detail.is_empty() {
+            let (kind, detail) = (readable(&refusal.kind), readable(&refusal.detail));
+            eprintln!("fs-rpc door: {} {kind}: {detail}", refusal.status);
+        }
+        return Refusal::of(&refusal.kind, refusal.status, "");
+    }
+    refusal.detail = readable(&refusal.detail);
     refusal
 }
 

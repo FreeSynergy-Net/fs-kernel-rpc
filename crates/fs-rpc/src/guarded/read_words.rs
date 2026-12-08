@@ -59,12 +59,11 @@ impl<M: ModuleCore> Conn<M> {
         let query = word.query(&forms, asked)?;
         self.ports.clears_stamp(seat, stamped).await?;
         let cx = stamped.who();
-        self.rules_allow(cx, &asked.command, word.about(&query), at)
-            .map_err(|no| word.refused(no))?;
-        let page = self
-            .read(query.clone())
-            .await
-            .map_err(|no| word.refused(no))?;
+        // Both are asked every time, whatever the other says, as at `blob`: a record the rules refuse costs what one that
+        // is not there costs, so the time does not tell them apart. A refusal of the rules comes before one of the read.
+        let ruled = self.rules_allow(cx, &asked.command, word.about(&query), at);
+        let read = self.read(query.clone()).await;
+        let page = ruled.and(read).map_err(|no| word.refused(no))?;
         word.answer(asked, &query, &page)
     }
 }

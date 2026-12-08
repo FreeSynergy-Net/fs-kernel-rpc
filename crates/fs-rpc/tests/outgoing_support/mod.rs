@@ -173,6 +173,14 @@ impl Left {
             && !self.conflict
     }
 
+    /// The word and the status, nothing of what the module said besides.
+    pub fn is_bare(&self, kind: &str, status: u16) -> bool {
+        self.kind.contains(kind)
+            && self.status.is_none_or(|s| s == status)
+            && !self.detail.contains(SECRET)
+            && !self.conflict
+    }
+
     pub fn is(&self, kind: &str, status: u16) -> bool {
         self.kind.contains(kind)
             && self.status.is_none_or(|s| s == status)

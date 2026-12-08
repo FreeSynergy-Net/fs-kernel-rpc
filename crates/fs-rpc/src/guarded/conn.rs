@@ -18,6 +18,7 @@ use fs_interfaces::formsource_capnp::form_source::{
 use fs_interfaces::module::{ChangesQuery, Claimed, ModuleCore, PageQuery, Refusal};
 
 use super::blob::Bytes;
+use super::exits::leaving;
 use super::proofs::{Beside, RecordForms};
 use super::read_words::ReadKinds;
 use super::seat::Seat;
@@ -250,11 +251,8 @@ impl<M: ModuleCore> Server for Conn<M> {
             .map_err(|r| refusal_error(&r))?;
         // The feed is gone for good: nothing could ever be told to a new subscriber (503).
         if self.hub.is_closed() {
-            let mut r = Refusal::default();
-            r.kind = "feed-closed".into();
-            r.status = 503;
-            r.detail = "the feed of the module is closed".into();
-            return Err(refusal_error(&r));
+            let closed = Refusal::of("feed-closed", 503, "the feed of the module is closed");
+            return Err(refusal_error(&leaving(closed)));
         }
         results
             .get()

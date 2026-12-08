@@ -192,7 +192,7 @@ impl Ports {
     /// arguments and no proofs, so it can show nothing.
     ///
     /// # Errors
-    /// `unknown-command` 404: not declared; `unsupported` 501 `sees`: the command declares a `sees` parameter;
+    /// `unknown-command` 404: not declared; `unsupported` 501: the command declares a `sees` parameter;
     /// `forbidden`: `human-only`, outside the profile, or `run-seat` (`change.watch` on a seat of a run).
     pub async fn clears_declared(
         &self,

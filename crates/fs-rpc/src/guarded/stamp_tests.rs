@@ -174,7 +174,7 @@ fn a_contract_door_serves_no_command_that_must_see() {
         .expect("declared");
         let (ports, at) = (g.ports(), Utc::from_millis(0));
         let no = ports.clears_declared(&person, &declared, SET, at).await;
-        assert_eq!(no, Err(Refusal::of("unsupported", 501, "sees")));
+        assert_eq!(no, Err(Refusal::of("unsupported", 501, "")));
         let yes = ports.clears_declared(&person, &declared, CREATE, at).await;
         assert_eq!(yes, Ok(()));
     });

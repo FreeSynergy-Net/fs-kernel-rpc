@@ -91,6 +91,7 @@ impl ModuleRead for Store {
         (form == LIST).then_some(&self.leaves)
     }
     async fn page(&self, _: &Context, q: PageQuery) -> Result<Page, Refusal> {
+        PAGES.with_borrow_mut(|asked| asked.push(q.scope.clone()));
         let mut all = records();
         if q.form == RECORD {
             if q.scope == "stranger" {
@@ -233,4 +234,13 @@ pub fn command(what: Invocation) -> Command {
 
 pub async fn send(link: &dyn Dispatch, what: Invocation) -> Result<Applied, Refusal> {
     link.send(command(what)).await
+}
+
+thread_local! {
+    static PAGES: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The scopes the module was asked a page of since the last call (a test runs on one thread).
+pub fn pages_asked() -> Vec<String> {
+    PAGES.take()
 }

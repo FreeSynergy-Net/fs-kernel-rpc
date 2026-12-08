@@ -157,3 +157,28 @@ fn a_refusal_of_a_blob_leaves_as_the_one_no() {
         }
     });
 }
+
+/// A server-side refusal (500 and up) leaves every exit with its word and status and nothing else of what the module
+/// said, whatever the word.
+#[test]
+fn security_a_server_side_refusal_leaves_without_detail() {
+    run(async {
+        let mut wrong = Vec::new();
+        for (kind, status) in [
+            ("store-broken", 500),
+            ("internal", 500),
+            ("unsupported", 501),
+            ("read-again", 503),
+            ("loop", 599),
+        ] {
+            let g = Held::new(Odd::default(), ports());
+            g.core().bad.set(Some((kind, status)));
+            for (exit, left) in exits(&g).await.into_iter().chain(linked_exits(&g).await) {
+                if !left.is_bare(kind, status) {
+                    wrong.push(format!("{kind}/{status} {exit}: {left:?}"));
+                }
+            }
+        }
+        assert_eq!(wrong, Vec::<String>::new());
+    });
+}
