@@ -109,7 +109,8 @@ impl Start {
         self.self_caller.as_ref()
     }
 
-    /// The owner of the device. `None` only for the module that is the source of persons.
+    /// The owner of the device. `None`: the root gave none, as for the module that is the source of persons or a service
+    /// whose declaration says its owner is optional; [`ports`](Self::ports) then fails.
     #[must_use]
     pub fn owner(&self) -> Option<&PersonRef> {
         self.owner.as_ref()
