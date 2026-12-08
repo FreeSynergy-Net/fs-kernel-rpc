@@ -26,6 +26,9 @@ use super::{Made, Maker, Start};
 use crate::hold_call::Call;
 use crate::{Caller, FINISH_TIMEOUT, Hold, Stop, Underway};
 
+#[cfg(test)]
+mod tests;
+
 const CLOSE_GRACE: Duration = Duration::from_millis(100);
 
 /// What the thread of the handle keeps of one module.

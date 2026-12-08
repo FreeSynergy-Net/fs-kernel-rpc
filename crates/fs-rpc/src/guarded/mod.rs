@@ -8,7 +8,7 @@ mod exits;
 mod filter_door;
 #[cfg(test)]
 #[path = "../../tests/guarded_support/mod.rs"]
-mod guarded_support;
+pub(crate) mod guarded_support;
 mod hub;
 mod own_words;
 mod ports;
