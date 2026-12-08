@@ -23,6 +23,6 @@ jobs:
         with:
           components: rustfmt,clippy
           cache-key: windows
-      - run: cargo fmt --check -p fs-trusted-path -p fs-rpc -p fs-kernel-service-kit -p fs-kernel-providers
-      - run: cargo clippy -p fs-trusted-path -p fs-rpc -p fs-kernel-service-kit -p fs-kernel-providers --all-targets --all-features --locked -- -D warnings -W clippy::pedantic
-      - run: cargo test -p fs-trusted-path -p fs-rpc -p fs-kernel-service-kit -p fs-kernel-providers --all-features --locked --no-fail-fast
+      - run: cargo fmt --check -p fs-trusted-path -p fs-rpc -p fs-kernel-service-kit -p fs-kernel-providers -p fs-kernel-rights -p fs-kernel-service-shell
+      - run: cargo clippy -p fs-trusted-path -p fs-rpc -p fs-kernel-service-kit -p fs-kernel-providers -p fs-kernel-rights -p fs-kernel-service-shell --all-targets --all-features --locked -- -D warnings -W clippy::pedantic
+      - run: cargo test -p fs-trusted-path -p fs-rpc -p fs-kernel-service-kit -p fs-kernel-providers -p fs-kernel-rights -p fs-kernel-service-shell --all-features --locked --no-fail-fast

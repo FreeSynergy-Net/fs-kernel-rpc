@@ -8,7 +8,7 @@ What is different here: it holds only the runtime. The contracts (schemas and ge
 
 ## What it can do today
 
-Current version: 0.5.0.
+Current version: 0.6.0.
 
 - `catalog::CatalogServer`: answers `TypeCatalog.describe` from a `fs_types::TypeRegistry` (the server half of ADR 0066; it was in fs-types).
 - Serve a contract on a local socket (`serve`, `run_until_signal`; a stop while the program still opens its store ends the run in bounded time, `open` is dropped, no socket stays), connect to it (`connect`, `connect_matching` with version handshake and restart of an old server).
@@ -36,7 +36,7 @@ Current version: 0.5.0.
 
 ## What is not there yet
 
-- It takes fs-types 0.1, fs-interfaces 0.5 and fs-objects 0.1 from the registry `freesynergy` by a version range (`fs-conformance` 0.1 in the tests of `fs-settings-rpc`; `fs-interfaces` and `fs-module` at least 0.5.4); no `git`, no `rev`, except `fs-settings` 0.3, pinned by git rev of fs-kernel-components until it is in the registry.
+- It takes fs-types 0.1, fs-interfaces 0.6 and fs-objects 0.1 from the registry `freesynergy` by a version range (`fs-conformance` 0.1 in the tests of `fs-settings-rpc`; `fs-interfaces` and `fs-module` at least 0.6.0); no `git`, no `rev`. `fs-settings-rpc` does not compile yet: the `fs-settings` 0.3 of the registry is built on fs-interfaces 0.5.
 - The limits listed in the DESIGN file of fs-interfaces (history of this code) are still to be closed before 1.0.
 
 ## Part of FreeSynergy
@@ -45,10 +45,10 @@ FreeSynergy is a family of programs that are free for everyone, forever, and tha
 
 ## For developers
 
-- Library crates: `fs-trusted-path` (`crates/fs-trusted-path`; the system-place check and the Windows identity/rights basics that `fs-rpc` uses), `fs-rpc` (`crates/fs-rpc`; it was the module `rpc` of fs-interfaces up to v0.0.25: `fs_interfaces::rpc::X` is now `fs_rpc::X`), `fs-settings-rpc` and `fs-kernel-service-kit` (`crates/fs-kernel-service-kit`; the parts every module service shares: command arguments, refusals, change values, change feed). `fs-starter` (the program shell) moved to the repo `fs-starter` in 0.0.4.
-- Dependencies from the registry `freesynergy`: `fs-types` 0.1, `fs-interfaces` 0.5, `fs-objects` 0.1 (only `ObjectId` and `Envelope` of the v4 layer, no feature `v5`).
+- Library crates: `fs-trusted-path` (`crates/fs-trusted-path`; the system-place check and the Windows identity/rights basics that `fs-rpc` uses), `fs-rpc` (`crates/fs-rpc`; it was the module `rpc` of fs-interfaces up to v0.0.25: `fs_interfaces::rpc::X` is now `fs_rpc::X`), `fs-settings-rpc`, `fs-kernel-service-kit` (`crates/fs-kernel-service-kit`; the parts every module service shares: command arguments, refusals, change values, change feed, form table), `fs-kernel-providers` (`crates/fs-kernel-providers`), `fs-kernel-rights` (`crates/fs-kernel-rights`; the shared answer "only the owner") and `fs-kernel-service-shell` (`crates/fs-kernel-service-shell`; the one start of a module service). `fs-starter` (the program shell) moved to the repo `fs-starter` in 0.0.4.
+- Dependencies from the registry `freesynergy`: `fs-types` 0.1, `fs-interfaces` 0.6, `fs-objects` 0.1 (only `ObjectId` and `Envelope` of the v4 layer, no feature `v5`).
 - No code generation here: the generated Cap'n Proto modules (`common_capnp` and so on) come from fs-interfaces; there is no `build.rs` and no schema compiler.
-- Use it from the registry: `fs-rpc = { version = "0.5", registry = "freesynergy" }` once that version is published; Cargo unites the compatible versions of fs-types and fs-interfaces, so your lock holds one copy of the generated types.
+- Use it from the registry: `fs-rpc = { version = "0.6", registry = "freesynergy" }` once that version is published; Cargo unites the compatible versions of fs-types and fs-interfaces, so your lock holds one copy of the generated types.
 - Gates: `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings -W clippy::pedantic`, `cargo test --workspace --all-features`.
 - Licence: MIT OR Apache-2.0.
 
