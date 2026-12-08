@@ -22,7 +22,7 @@ use fs_interfaces::module::{
 };
 use fs_interfaces::object::{
     ABOUT_KIND, ABOUT_RECORD, Answer, Answering as Answered, Bound, Condition, ConditionMaker,
-    ConditionSpec, Dispatch, Keyed, Registry, Stamped,
+    ConditionSpec, Dispatch, Keyed, Makers, Registry, Stamped,
 };
 use fs_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Guarded, PerConnection, Ports, READ_COMMAND};
@@ -84,11 +84,7 @@ fn arg<'a>(bound: &'a Bound, path: &str) -> Option<&'a str> {
 }
 
 impl ConditionMaker for Maker {
-    fn make(
-        &self,
-        bound: &Bound,
-        _: &Registry<dyn ConditionMaker>,
-    ) -> Result<Box<dyn Condition>, Refusal> {
+    fn make(&self, bound: &Bound, _: &dyn Makers) -> Result<Box<dyn Condition>, Refusal> {
         let takes: &[&str] = match self.1 {
             What::Is => &["field", "value"],
             _ => &[],

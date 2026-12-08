@@ -12,7 +12,8 @@ use std::sync::{Arc, Mutex};
 use fs_interfaces::module::{Applied, Page, PageQuery, Refusal, Value};
 use fs_interfaces::object::{
     Answer, Answering, Bound, Budget, Command, Condition, ConditionMaker, ConditionSpec, Dispatch,
-    Keyed, Node, Permit, Registry, Reply, SECONDS, STEPS, TreeAsk,
+    Keyed, Makers, Node, Permit, Reply, SECONDS, SPEC_DEPTH_MAX, SPEC_NODES_MAX, SPEC_TEXT_MAX,
+    STEPS, TreeAsk,
 };
 use fs_rpc::{ABOUT_RUN, ABOUT_SENDER, Caller, Conditions, Ports};
 use fs_types::Utc;
@@ -58,11 +59,7 @@ impl Keyed for Is {
 }
 
 impl ConditionMaker for Is {
-    fn make(
-        &self,
-        bound: &Bound,
-        _: &Registry<dyn ConditionMaker>,
-    ) -> Result<Box<dyn Condition>, Refusal> {
+    fn make(&self, bound: &Bound, _: &dyn Makers) -> Result<Box<dyn Condition>, Refusal> {
         // What was stored, then what it is asked about: the two come apart.
         let got = [bound.args(), bound.facts()].concat();
         self.0.lock().expect("given").push(got);
@@ -139,5 +136,31 @@ fn an_unknown_argument_name_is_refused() {
 fn a_kind_nobody_registered_clears_nothing() {
     run(async {
         assert!(!ask(spec("run.sealed", &[]), Answer::Yes).await.0);
+    });
+}
+
+/// Card N1: `about()` checks no border and a leaf never measures one, so the door does, before anything is built.
+#[test]
+fn a_stored_description_beyond_the_borders_is_never_built() {
+    run(async {
+        let long = "x".repeat(SPEC_TEXT_MAX + 1);
+        let mut wide = spec("test.is", &[]);
+        wide.parts = vec![spec("test.is", &[]); SPEC_NODES_MAX];
+        let mut deep = spec("test.is", &[]);
+        for _ in 0..SPEC_DEPTH_MAX {
+            let part = deep;
+            deep = spec("test.is", &[]);
+            deep.parts = vec![part];
+        }
+        for stored in [spec("test.is", &[("level", &long)]), wide, deep] {
+            let (ok, got, _) = ask(stored, Answer::Yes).await;
+            assert!(!ok && got.is_empty());
+        }
+        let inside = "x".repeat(SPEC_TEXT_MAX);
+        assert!(
+            ask(spec("test.is", &[("level", &inside)]), Answer::Yes)
+                .await
+                .0
+        );
     });
 }

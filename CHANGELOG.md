@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+Break (port to the contract of IB-11, card N1, SECURITY; 0.6.0 line, fs-interfaces `bc611524`): a leaf maker gets the lookup `&dyn Makers` instead of a registry. The door lays its combinators over the leaves of the module of THIS call for one build; the thread local that carried the module to a proxy maker is gone. A condition of a permit beyond the borders of the contract (`ConditionSpec::within_borders`) is never built and counts as `Open`. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Bruch (SICHERHEIT): ein maker bekommt `&dyn Makers`; die Ablage je Thread ist weg; eine gespeicherte Bedingung jenseits der Grenzen wird nie gebaut. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Break (door review S-3, S-4, S-5, S-10, S-8, SECURITY; 0.6.0 line): `blob` answers ONE refusal (`forbidden` 403, detail `not-shown`) for a record the rules refuse, a hidden field and anything the module refuses (unknown record, a fault); module and rules are both asked every time; `unsupported` 501 only from a module that has no blobs at all. `page` passes `total` and `estimate` only when the call started without a cursor, the module has no `next`, nothing was struck and there is no `where`. In a conflict the origin of `by` is blank unless the rules allow `form.read` AND `change.watch` on `by.object`. The `read-again` 503 detail is `read-again`. The detail of every refusal that leaves the door (a rule's reason is one) is cut to 512 bytes, control characters and direction overrides become spaces. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Bruch (SICHERHEIT): `blob` antwortet fuer verweigert, verborgen und unbekannt gleich; eine Anzahl nur fuer die ganze Menge; der Ursprung in einem Konflikt nur mit beiden Rechten; die Ablehnung nach gestrichenen Seiten nennt sie nicht; `detail` ist begrenzt. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 

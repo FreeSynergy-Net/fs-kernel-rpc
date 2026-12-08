@@ -1,8 +1,8 @@
 //! The filter in the door: a `where` is asked about the CUT records, it is never handed to a module.
 //!
-//! Pattern: Registry (the door's own: the combinators of the contract plus one Proxy per leaf maker of the module) +
-//! Null Object (the bus that refuses everything). Deviation: a proxy reaches the module through a scoped ambient context
-//! (a thread local set for one build), because a maker of the contract is `Send + Sync` and the module is not.
+//! Pattern: Registry (two laid together for one build: the door's combinators over the leaf makers of the module) + Null
+//! Object (the bus that refuses everything). Deviation: only the reading side is laid together ([`Makers`]); no maker
+//! holds the module, and nothing of a build outlives it.
 //!
 //! A leaf learns about a record only what this asker is given: `about.record` and one `about.value.<path>` per shown value.
 //! A hidden field has no fact, so the leaf answers `Open`, and only `Yes` keeps a record (`not` does not flip `Open`).
@@ -10,13 +10,12 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use std::cell::RefCell;
 use std::rc::Rc;
 
 use fs_interfaces::module::{Applied, ModuleRead, Page, PageQuery, RecordView, Refusal, Value};
 use fs_interfaces::object::{
-    ABOUT_RECORD, Answer, Bound, Command, Condition, ConditionMaker, ConditionSpec, Dispatch,
-    Keyed, Node, Registry, Reply, TreeAsk, register_combinators,
+    ABOUT_RECORD, Answer, Command, Condition, ConditionMaker, ConditionSpec, Dispatch, Makers,
+    Node, Registry, Reply, TreeAsk, register_combinators,
 };
 use fs_types::Utc;
 
@@ -34,14 +33,15 @@ fn not_a_filter() -> Refusal {
     Refusal::of("bad-arguments", 400, "not a filter of this form")
 }
 
-/// Pattern: Specification - the `where` of one call, with the makers that build it.
-pub(super) struct Sieve {
+/// Pattern: Specification - the `where` of one call, with what builds it.
+pub(super) struct Sieve<M> {
     spec: ConditionSpec,
-    makers: Registry<dyn ConditionMaker>,
-    leaves: Rc<dyn Leaves>,
+    combinators: Registry<dyn ConditionMaker>,
+    core: Rc<M>,
+    form: String,
 }
 
-impl Sieve {
+impl<M: ModuleRead> Sieve<M> {
     /// Take the `where` out of `query` (`None`: it had none) and check it whole: against the leaf makers of the module for
     /// this form, and by building it once.
     ///
@@ -50,10 +50,7 @@ impl Sieve {
     /// `unsupported` 501: the form has no filter makers, or its registry claims a combinator (the door owns `all`, `any`,
     /// `one`, `not`). `bad-arguments` 400: a leaf kind the form does not offer, an `about.` argument of the caller, or a
     /// description a maker refuses.
-    pub(super) fn open<M: ModuleRead>(
-        core: &Rc<M>,
-        query: &mut PageQuery,
-    ) -> Result<Option<Self>, Refusal> {
+    pub(super) fn open(core: &Rc<M>, query: &mut PageQuery) -> Result<Option<Self>, Refusal> {
         let Some(sent) = &query.filter else {
             return Ok(None);
         };
@@ -63,26 +60,21 @@ impl Sieve {
             .filters(&query.form)
             .map(|leaves| leaves.keys().map(str::to_owned).collect())
             .unwrap_or_default();
-        let mut makers = Registry::<dyn ConditionMaker>::new();
-        register_combinators(&mut makers).map_err(|_| unfilterable())?;
-        for kind in &kinds {
-            // A key the combinators hold is refused by the registry: a module never brings its own `not`.
-            makers
-                .register(Box::new(Leaf { kind: kind.clone() }))
-                .map_err(|_| unfilterable())?;
+        let mut combinators = Registry::<dyn ConditionMaker>::new();
+        register_combinators(&mut combinators).map_err(|_| unfilterable())?;
+        // A module never brings its own `not`.
+        if kinds.iter().any(|kind| combinators.get(kind).is_some()) {
+            return Err(unfilterable());
         }
         query.admit_filter(&kinds)?;
         let Some(spec) = query.filter.take() else {
             return Ok(None);
         };
-        let leaves = Rc::new(OfModule {
-            core: core.clone(),
-            form: query.form.clone(),
-        });
         let sieve = Self {
             spec,
-            makers,
-            leaves,
+            combinators,
+            core: core.clone(),
+            form: query.form.clone(),
         };
         // Once without facts: an argument a leaf does not take fails the call, also when no record is there to ask about.
         sieve.make(&[]).map_err(|_| not_a_filter())?;
@@ -91,12 +83,14 @@ impl Sieve {
 
     fn make(&self, facts: &[Value]) -> Result<Box<dyn Condition>, Refusal> {
         let bound = self.spec.about(facts)?;
-        // Synchronous: the scope never spans an await.
-        let _asking = Asking::of(self.leaves.clone());
-        self.makers
+        let makers = Over {
+            combinators: &self.combinators,
+            leaves: self.core.filters(&self.form),
+        };
+        makers
             .get(bound.kind())
             .ok_or_else(not_a_filter)?
-            .make(&bound, &self.makers)
+            .make(&bound, &makers)
     }
 
     /// Keep of the CUT `records` those that answer `Yes`. What cannot be built or known is not kept.
@@ -128,66 +122,18 @@ fn facts_of(record: &RecordView) -> Vec<Value> {
         .collect()
 }
 
-/// Pattern: Strategy - where the leaf makers of ONE call come from: the module's registry for the form asked.
-trait Leaves {
-    fn maker(&self, kind: &str) -> Option<&dyn ConditionMaker>;
+/// Pattern: Registry - the lookup of ONE build: the combinators of the door first, then the leaves of the module of THIS
+/// call. It lives on the stack of the build and is handed down by the combinators.
+struct Over<'a> {
+    combinators: &'a Registry<dyn ConditionMaker>,
+    leaves: Option<&'a Registry<dyn ConditionMaker>>,
 }
 
-struct OfModule<M> {
-    core: Rc<M>,
-    form: String,
-}
-
-impl<M: ModuleRead> Leaves for OfModule<M> {
-    fn maker(&self, kind: &str) -> Option<&dyn ConditionMaker> {
-        self.core.filters(&self.form)?.get(kind)
-    }
-}
-
-thread_local! {
-    /// The leaves of the `where` being built on this thread right now; empty at every other moment.
-    static ASKED: RefCell<Option<Rc<dyn Leaves>>> = const { RefCell::new(None) };
-}
-
-/// Pattern: RAII guard - `leaves` are the asked ones while it lives; what was there before comes back on drop.
-struct Asking(Option<Rc<dyn Leaves>>);
-
-impl Asking {
-    fn of(leaves: Rc<dyn Leaves>) -> Self {
-        Self(ASKED.replace(Some(leaves)))
-    }
-}
-
-impl Drop for Asking {
-    fn drop(&mut self) {
-        ASKED.set(self.0.take());
-    }
-}
-
-/// Pattern: Proxy - one leaf maker of the module under its own key in the door's registry. A maker is `Send + Sync` and
-/// holds no connection, so the proxy holds its key only and finds the module in the scope of the build ([`Asking`]);
-/// outside that scope it makes nothing (fail closed).
-struct Leaf {
-    kind: String,
-}
-
-impl Keyed for Leaf {
-    fn key(&self) -> &str {
-        &self.kind
-    }
-}
-
-impl ConditionMaker for Leaf {
-    fn make(
-        &self,
-        bound: &Bound,
-        makers: &Registry<dyn ConditionMaker>,
-    ) -> Result<Box<dyn Condition>, Refusal> {
-        let leaves = ASKED.with_borrow(Clone::clone).ok_or_else(not_a_filter)?;
-        leaves
-            .maker(&self.kind)
-            .ok_or_else(not_a_filter)?
-            .make(bound, makers)
+impl Makers for Over<'_> {
+    fn get(&self, kind: &str) -> Option<&dyn ConditionMaker> {
+        self.combinators
+            .get(kind)
+            .or_else(|| self.leaves?.get(kind))
     }
 }
 

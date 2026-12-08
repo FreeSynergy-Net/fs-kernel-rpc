@@ -10,7 +10,8 @@
 
 use fs_interfaces::module::{Refusal, Value};
 use fs_interfaces::object::{
-    Answer, Bound, Condition, ConditionMaker, ConditionSpec, Dispatch, Keyed, Refused, Registry,
+    Answer, Bound, Condition, ConditionMaker, ConditionSpec, Dispatch, Keyed, Makers, Refused,
+    Registry,
 };
 use fs_types::Utc;
 
@@ -55,7 +56,8 @@ impl Conditions {
     }
 
     /// One answer per description of `specs`, which come from the store: each goes through
-    /// [`ConditionSpec::about`] before it is made.
+    /// [`ConditionSpec::about`] before it is made. One beyond the borders of the contract
+    /// ([`ConditionSpec::within_borders`]) is never built (`Open`): `about` and the makers walk it without a bound.
     pub(super) async fn ask(
         &self,
         specs: &[ConditionSpec],
@@ -64,10 +66,12 @@ impl Conditions {
     ) -> Vec<Answer> {
         let mut out = Vec::with_capacity(specs.len());
         for spec in specs {
-            let made = spec.about(facts).and_then(|bound| self.make(&bound));
+            let made = spec
+                .within_borders()
+                .then(|| spec.about(facts).and_then(|bound| self.make(&bound)));
             out.push(match made {
-                Ok(condition) => condition.fulfilled(self.bus.as_ref(), at).await,
-                Err(_) => Answer::Open,
+                Some(Ok(condition)) => condition.fulfilled(self.bus.as_ref(), at).await,
+                _ => Answer::Open,
             });
         }
         out
@@ -95,11 +99,7 @@ impl Keyed for Strict {
 }
 
 impl ConditionMaker for Strict {
-    fn make(
-        &self,
-        bound: &Bound,
-        makers: &Registry<dyn ConditionMaker>,
-    ) -> Result<Box<dyn Condition>, Refusal> {
+    fn make(&self, bound: &Bound, makers: &dyn Makers) -> Result<Box<dyn Condition>, Refusal> {
         // A stored argument never carries an `about.` name (`ConditionSpec::about` refuses it): the facts come apart.
         if !bound
             .args()
