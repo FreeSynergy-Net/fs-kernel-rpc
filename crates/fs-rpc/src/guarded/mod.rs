@@ -11,6 +11,7 @@ mod filter_door;
 pub(crate) mod guarded_support;
 mod hub;
 mod own_words;
+mod owner_service;
 mod ports;
 mod proofs;
 mod run;
@@ -27,6 +28,7 @@ mod wrapper;
 
 pub use conditions::{ABOUT_RUN, ABOUT_SENDER, Conditions};
 pub use hub::WatchHub;
+pub use owner_service::OwnerService;
 pub use ports::{
     ActorOfConnection, AllBots, FixedActor, FixedPerson, LocalPerson, NoPermits, OsUserIsPerson,
     PersonOfConnection, Ports, id_usable,

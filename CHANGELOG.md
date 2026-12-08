@@ -4,6 +4,9 @@ Version = tag.
 
 ## 0.5.0
 
+Appending (module kit MK-2, SECURITY; 0.6.x line): `Ports::installation_owner(owner)` and `OwnerService<C>`, the factory of a module of one installation that each service copied: actor `OsUserIsPerson`, every connection acts for the one owner, everything else closed. Not wider than the copies: no other actor or person source, no run door. Who acts as the owner: processes of the OS user the service runs as, nobody else. No module uses it yet. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Anhaengen (SICHERHEIT): die gemeinsame Fabrik eines module einer Installation; als Eigentuemer handelt nur, wer als der OS-Benutzer des Dienstes laeuft. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 New crate `fs-kernel-rights` (module kit MK-1, SECURITY; 0.6.x line): `OwnerOnly<E>`, `OwnerExtra`, `Nothing`, `OnlyCommands`/`CommandSet`, `FieldRef`, `RefusalCode`. The answer object a module returns from `ModuleRead::rules()`; the door enforces as before and is unchanged. Unlike the copied `rules.rs` files, a context that was never tied to a connection, or whose connection ended, is refused `no-connection`. No module uses it yet. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: neue crate `fs-kernel-rights`: die gemeinsame Rechte-Antwort "nur der Eigentuemer"; ein module kann nur zusaetzlich ablehnen. Die Tuer bleibt unveraendert. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 

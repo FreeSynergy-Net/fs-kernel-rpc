@@ -356,3 +356,29 @@ fn a_people_only_command_is_not_taken_back_by_a_bot_or_a_run() {
         assert!(spy.reverted_at.borrow().is_empty());
     });
 }
+
+/// MK-2: behind `OwnerService` the OS user of the service is a person acting for the owner; any other caller is a bot
+/// with that person and reaches no unit.
+#[test]
+fn an_owner_service_makes_a_person_of_its_own_os_user_only() {
+    use capnp::capability::FromClientHook;
+    use fs_rpc::{OwnerService, PerConnection, own_user_id};
+    run(async {
+        let spy = Rc::new(Spy::default());
+        let core = Handled::new(Tiny::new(&spy, &[CREATE, SEAL])).expect("the two sets are equal");
+        let mut service = OwnerService::new(core, person(OWNER));
+        let me = own_user_id().expect("the system says who runs the test");
+        let mut ask = |id: &str| -> fs_interfaces::formsource_capnp::form_source::Client {
+            FromClientHook::new(service.bootstrap(&Caller::new(id, None)).hook)
+        };
+        for stranger in [format!("{me}0"), "in-process".to_owned(), String::new()] {
+            let no = invoke_if(&ask(&stranger), CREATE, "", &[], "").await;
+            assert_eq!((no.failed, no.status), (true, 403), "{stranger:?}");
+        }
+        assert_eq!(spy.ran(), (0, 0));
+        assert!(!invoke_if(&ask(&me), SEAL, "", &[], "").await.failed);
+        let seen = spy.seen.borrow();
+        let who = seen[0].who();
+        assert_eq!((who.actor(), who.person()), (Actor::Person, &person(OWNER)));
+    });
+}
