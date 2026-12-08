@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+`ModuleRefusal`, `FileRefusal` (`fs-trusted-path`), `Why` and `Refused` (`fs-kernel-providers`) are `#[non_exhaustive]` (PV-3): a later border is no break. Whoever matches on them needs a wildcard arm, and that arm must refuse. Written by a worker with the help of Claude (Anthropic).
+- Auf Deutsch: die vier Ablehnungs-Aufzählungen sind `#[non_exhaustive]`: eine neue Grenze ist später kein Bruch. Wer darüber `match`t, braucht einen Auffang-Zweig, und der muss ablehnen. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
+
 New crate `fs-kernel-providers` (OE-0b, SECURITY): which installed, system-checked module folder provides which kind, read only. Provider key = folder name; a kind named by two folders has no provider; read at start, one re-read on a miss at most every 10 s. Nothing uses it yet. Written by a worker with the help of Claude (Anthropic).
 - Auf Deutsch: neue Crate `fs-kernel-providers`: welcher installierte, vom System geprüfte module-Ordner welche Art liefert, nur lesend. Noch ohne Nutzer. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
 
