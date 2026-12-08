@@ -4,6 +4,9 @@ Version = tag.
 
 ## 0.5.0
 
+Appending (module kit MK-6; 0.6.x line): `fs_kernel_service_kit::forms::FormTable<S>` by `FormKey` (`name@major.minor`, the patch does not count): the forms a module draws as entries instead of a `match`; `served` answers `unknown-form` 404 with the forms there are. No module uses it yet. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Anhaengen: `FormTable<S>`: die Forms eines module als Eintraege statt `match`. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Fix (review of MK-1, condition K1, SECURITY; 0.6.x line): `OwnerOnly` asks an `InstallationOwner` on every question instead of keeping a copy, so after the owner changed (the module `person` settling its anchor) a connection of the former owner is refused. A second type parameter with the default `PersonRef`; callers that pass a `PersonRef` are unchanged. `person` keeps `PersonRules` until its migration (MK-10), which hands in its `Owner` and ties the context of `ensure_me` to a connection it holds. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Fix (SICHERHEIT): `OwnerOnly` fragt den Eigentuemer bei jeder Frage neu; nach einem Wechsel wird der fruehere abgelehnt. `person` stellt erst mit MK-10 um. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 
