@@ -27,6 +27,13 @@ pub struct Spy {
     pub clash_record: RefCell<Option<String>>,
     /// `page` hands out this many records per page (0 = all on one page); the cursor is the index of the first.
     pub page_size: Cell<usize>,
+    /// `blob` knows only the records of `KNOWN` (anything else is `unknown-record` 404; the field `plain` of a known one is
+    /// `unsupported`), how often it was asked, and whether the module has no blobs at all.
+    pub no_blobs: Cell<bool>,
+    pub blob_known_only: Cell<bool>,
+    pub blob_asked: Cell<usize>,
+    /// `page` refuses `rejected` 422 with this detail.
+    pub page_refusal: RefCell<Option<String>>,
 }
 
 impl Spy {
@@ -52,6 +59,7 @@ impl Spy {
     pub fn paginate(&self, page: &mut Page, cursor: &str) {
         let all = page.records.len();
         page.total = Some(all as u64);
+        page.estimate = Some(all as u64);
         let size = self.page_size.get();
         if size > 0 {
             let from: usize = cursor.parse().unwrap_or(0).min(page.records.len());
@@ -62,6 +70,26 @@ impl Spy {
             } else {
                 String::new()
             };
+        }
+    }
+
+    /// What `blob` of `record` says before it hands out bytes.
+    pub fn blob(&self, record: &str, field: &str) -> Result<(), Refusal> {
+        self.blob_asked.set(self.blob_asked.get() + 1);
+        if self.no_blobs.get() || (field == "plain" && KNOWN.contains(&record)) {
+            return Err(Refusal::of("unsupported", 501, record));
+        }
+        if self.blob_known_only.get() && !KNOWN.contains(&record) {
+            return Err(Refusal::of("unknown-record", 404, record));
+        }
+        Ok(())
+    }
+
+    /// What `page` says before it hands out records.
+    pub fn page(&self) -> Result<(), Refusal> {
+        match self.page_refusal.borrow().as_deref() {
+            Some(detail) => Err(Refusal::of("rejected", 422, detail)),
+            None => Ok(()),
         }
     }
 

@@ -226,7 +226,8 @@ async fn writes(c: &form_source::Client) -> Vec<(&'static str, Left)> {
     ]
 }
 
-/// Every call of the wire that can end in a refusal of the module.
+/// Every call of the wire that can end in a refusal of the module. `blob` is not one: whatever the module says there
+/// leaves as the ONE refusal of `blob` ([`refused_blob`]).
 pub async fn exits(g: &Held<Odd>) -> Vec<(&'static str, Left)> {
     let door = g.connect(&Caller::new("alice", None));
     let c: form_source::Client = FromClientHook::new(door.client.hook);
@@ -234,10 +235,6 @@ pub async fn exits(g: &Held<Odd>) -> Vec<(&'static str, Left)> {
     let mut req = c.page_request();
     req.get().set_form("odd@1.0.0");
     out.push(("page", exception(req.send().promise.await)));
-    let mut req = c.blob_request();
-    req.get().set_record("r1");
-    req.get().set_field("text");
-    out.push(("blob", exception(req.send().promise.await)));
     out.push((
         "changes",
         exception(c.changes_request().send().promise.await),
@@ -247,6 +244,16 @@ pub async fn exits(g: &Held<Odd>) -> Vec<(&'static str, Left)> {
     out.push(("watch, follows", exception(watch_in(&c, "").await.2)));
     g.core().follows_only.set(false);
     out
+}
+
+/// The text of the refusal of a `blob`.
+pub async fn refused_blob(g: &Held<Odd>) -> String {
+    let door = g.connect(&Caller::new("alice", None));
+    let c: form_source::Client = FromClientHook::new(door.client.hook);
+    let mut req = c.blob_request();
+    req.get().set_record("r1");
+    req.get().set_field("text");
+    exception(req.send().promise.await).detail
 }
 
 /// The same module over the linked link.

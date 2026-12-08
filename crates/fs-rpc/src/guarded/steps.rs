@@ -162,6 +162,8 @@ impl<M: ModuleCore> Conn<M> {
         let sieve = Sieve::open(&self.core, &mut query)?;
         // Step 2b for a read: ONE step per call; what a later page costs is not counted here.
         self.seat_clears(READ_COMMAND, (self.clock)()).await?;
+        // Only a call that starts at the beginning can hold the whole set.
+        let from_start = query.cursor.is_empty();
         let mut struck = false;
         let (mut pages, mut examined) = (0, 0);
         loop {
@@ -177,14 +179,14 @@ impl<M: ModuleCore> Conn<M> {
             if page.records.is_empty() && !page.next.is_empty() && !spent {
                 // Nothing to show, but the set goes on: read on.
                 if sieve.is_none() && pages >= MAX_STRUCK_PAGES {
-                    return Err(Refusal::of("read-again", 503, "too-many-struck-pages"));
+                    return Err(Refusal::of("read-again", 503, "read-again"));
                 }
                 query.cursor = std::mem::take(&mut page.next);
                 continue;
             }
-            if struck || sieve.is_some() {
-                // The module counted before the striking: a count would tell how many records are not there. Under a `where`
-                // the door NEVER answers a count: it does not read the whole set.
+            // The module counted before the cut. A count leaves only if THIS call read the whole set and nothing of it
+            // was struck or filtered: otherwise it would tell how many records are not shown.
+            if !(from_start && page.next.is_empty() && !struck && sieve.is_none()) {
                 page.total = None;
                 page.estimate = None;
             }
@@ -192,14 +194,32 @@ impl<M: ModuleCore> Conn<M> {
         }
     }
 
+    /// A record the rules refuse, a hidden field and a record that is not there answer the SAME refusal, `forbidden`
+    /// `not-shown` (one answer, as at the proof door; its kind `not-shown` is not in the table of `FormSource`): the module
+    /// AND the rules are asked every time, whatever the other said. `unsupported` 501 only for a module that has no blobs
+    /// at all (it says so for the empty name too), so it tells nothing about a record.
     pub(super) async fn blob_steps(&self, record: &str, field: &str) -> Result<Blob, Refusal> {
         let cx = self.context()?;
-        self.permit(&cx, READ_COMMAND, Some(record), (self.clock)())
-            .await?;
-        if self.core.rules().hidden(&cx, record, field).is_some() {
-            return Err(Refusal::forbidden("hidden"));
+        let at = (self.clock)();
+        self.seat_clears(READ_COMMAND, at).await?;
+        let blob = self.core.blob(&cx, record, field).await;
+        let rules = self.core.rules();
+        let seen = rules
+            .may(&Ask::new(&cx, READ_COMMAND, Some(record), at))
+            .is_allowed();
+        let open = rules.hidden(&cx, record, field).is_none();
+        match blob {
+            Ok(blob) if seen & open => Ok(blob),
+            Err(no) if no.kind == "unsupported" && self.has_no_blobs(&cx).await => {
+                Err(Refusal::of("unsupported", 501, "blob"))
+            }
+            _ => Err(Refusal::forbidden("not-shown")),
         }
-        self.core.blob(&cx, record, field).await
+    }
+
+    async fn has_no_blobs(&self, cx: &Context) -> bool {
+        let none = self.core.blob(cx, "", "").await;
+        none.is_err_and(|no| no.kind == "unsupported")
     }
 
     pub(super) async fn revert_steps(
@@ -254,26 +274,5 @@ impl<M: ModuleCore> Conn<M> {
         self.seat_clears(WATCH_COMMAND, (self.clock)()).await?;
         let id = self.core.resolve_scope(cx, form, scope).await?;
         self.core.follows(cx, form, &id)
-    }
-
-    /// A conflict names the current value of a field: a field this person may not see is emptied (a right to change is not a right to see).
-    /// Fail closed: `current` is emptied if the module did not name the record of the field (`FieldClash::record` empty), or if the field is
-    /// hidden on that record, on `by.object` or on the record of the call (`None` at `revert`, which has no record argument). Every check can
-    /// only empty more, never open.
-    fn scrub(&self, cx: &Context, mut refusal: Refusal, record: Option<&str>) -> Refusal {
-        if let Some(conflict) = &mut refusal.conflict {
-            let rules = self.core.rules();
-            for clash in &mut conflict.fields {
-                let hidden_on = |r: &str| rules.hidden(cx, r, &clash.path).is_some();
-                if clash.record.is_empty()
-                    || hidden_on(&clash.record)
-                    || hidden_on(&conflict.by.object)
-                    || record.is_some_and(hidden_on)
-                {
-                    clash.current.clear();
-                }
-            }
-        }
-        refusal
     }
 }

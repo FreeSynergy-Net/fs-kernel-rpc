@@ -1,4 +1,4 @@
-//! `Guarded<M>`, the read right: `page` and `blob` ask the rules for `form.read` BEFORE the module answers (Stufe 4, C1).
+//! `Guarded<M>`, the read right: `page` and `blob` ask the rules for `form.read` before anything leaves (Stufe 4, C1).
 //!
 //! Pattern: Test (in-process, one `LocalSet` per test). Mutant: without the question in `screen` / `read_blob` the
 //! refused record is in the page and the blob is served - both tests turn red.
@@ -70,7 +70,7 @@ fn page_strikes_the_record_the_rules_refuse() {
     });
 }
 
-/// `blob`: the rules are asked first; a refusal is 403 and the module is not read.
+/// `blob`: a read the rules refuse is 403 (the module is asked too, its bytes do not leave: `guarded_answers.rs`).
 #[test]
 fn blob_is_refused_with_403_when_the_rules_refuse_the_read() {
     run(async {

@@ -22,7 +22,7 @@ use fs_rpc::{Caller, Guarded};
 use fs_types::Utc;
 use guarded_support::client::{connect, ports, run, watch_in};
 use guarded_support::held::Held;
-use outgoing_support::{DO, HALF, Odd, Store, exits, linked_exits, profile};
+use outgoing_support::{DO, HALF, Odd, Store, exits, linked_exits, profile, refused_blob};
 
 /// W-3: the module lists, the wrapper strikes what is not declared (also its own words), on the set and per record.
 #[test]
@@ -139,5 +139,21 @@ fn a_module_without_scopes_refuses_a_scope() {
         assert_eq!(g.hub().watchers(), 0);
         let (_, _, answer) = watch_in(&c, "").await;
         assert!(answer.is_ok(), "no scope is all");
+    });
+}
+
+/// S-3: a `blob` the module refuses, whole or half-filled, leaves as `forbidden` `not-shown` with nothing of what it
+/// carried.
+#[test]
+fn a_refusal_of_a_blob_leaves_as_the_one_no() {
+    run(async {
+        for (kind, status) in HALF.into_iter().chain([("rejected", 422)]) {
+            let g = Held::new(Odd::default(), ports());
+            g.core().bad.set(Some((kind, status)));
+            let text = refused_blob(&g).await;
+            assert!(text.contains("form-source-forbidden"), "{text}");
+            assert!(text.contains("not-shown"), "{text}");
+            assert!(!text.contains("inner-secret"), "{text}");
+        }
     });
 }

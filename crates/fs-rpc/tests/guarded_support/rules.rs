@@ -35,6 +35,8 @@ pub struct Rules {
     pub setters: Arc<Mutex<Vec<PersonRef>>>,
     /// Records the rules refuse `form.read` (the read right; any other record may be read).
     pub unreadable: Arc<Mutex<Vec<String>>>,
+    /// Set: every ask is refused with this reason.
+    pub refuse_all: Arc<Mutex<Option<String>>>,
 }
 
 impl RightsRules for Rules {
@@ -46,6 +48,9 @@ impl RightsRules for Rules {
             person: ask.who.person().clone(),
             claimed_program: ask.who.claimed().program.clone(),
         });
+        if let Some(reason) = self.refuse_all.lock().unwrap().as_deref() {
+            return Verdict::deny(reason);
+        }
         if let Some(cutoff) = *self.cutoff.lock().unwrap() {
             if ask.at >= cutoff {
                 return Verdict::deny("right-ended");

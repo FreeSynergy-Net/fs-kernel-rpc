@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+Break (door review S-3, S-4, S-5, S-10, S-8, SECURITY; 0.6.0 line): `blob` answers ONE refusal (`forbidden` 403, detail `not-shown`) for a record the rules refuse, a hidden field and anything the module refuses (unknown record, a fault); module and rules are both asked every time; `unsupported` 501 only from a module that has no blobs at all. `page` passes `total` and `estimate` only when the call started without a cursor, the module has no `next`, nothing was struck and there is no `where`. In a conflict the origin of `by` is blank unless the rules allow `form.read` AND `change.watch` on `by.object`. The `read-again` 503 detail is `read-again`. The detail of every refusal that leaves the door (a rule's reason is one) is cut to 512 bytes, control characters and direction overrides become spaces. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Bruch (SICHERHEIT): `blob` antwortet fuer verweigert, verborgen und unbekannt gleich; eine Anzahl nur fuer die ganze Menge; der Ursprung in einem Konflikt nur mit beiden Rechten; die Ablehnung nach gestrichenen Seiten nennt sie nicht; `detail` ist begrenzt. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Break (port to the contract of IB-7 to IB-10, SECURITY; 0.6.0 line, fs-interfaces `0a9a4968`): a leaf maker (of `Conditions` and of `ModuleRead::filters`) now gets a `Bound`: the stored arguments in `args()`, what it is asked about (`about.run`, `about.sender`, `about.record`, `about.value.<path>`) in `facts()` (IB-7). `Conditions` still refuses every argument a maker did not declare. No other behaviour of the door changed. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Bruch (SICHERHEIT): ein maker bekommt `Bound`; gespeicherte Argumente und Fakten kommen getrennt. Sonst verhaelt sich die Tuer wie vorher. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 

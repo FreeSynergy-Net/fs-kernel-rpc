@@ -152,6 +152,7 @@ impl ModuleRead for Notes {
     }
 
     async fn page(&self, _: &Context, q: PageQuery) -> Result<Page, Refusal> {
+        self.spy.page()?;
         let notes = self.notes.borrow();
         let mut ids: Vec<&String> = notes.keys().collect();
         ids.sort();
@@ -172,7 +173,8 @@ impl ModuleRead for Notes {
         Ok(page)
     }
 
-    async fn blob(&self, _: &Context, _: &str, _: &str) -> Result<Blob, Refusal> {
+    async fn blob(&self, _: &Context, record: &str, field: &str) -> Result<Blob, Refusal> {
+        self.spy.blob(record, field)?;
         let mut b = Blob::default();
         b.media_type = "text/plain".into();
         b.bytes = b"scribble".to_vec();

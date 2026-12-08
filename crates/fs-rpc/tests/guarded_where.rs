@@ -159,14 +159,17 @@ fn w4_under_a_where_there_is_never_a_count() {
     run(async {
         let (_, owner, second) = open(Shelf::new());
         assert!(
-            page(&owner, SHELF, None, 10, b"")
+            page(&owner, SHELF, None, 1000, b"")
                 .await
                 .unwrap()
                 .total
                 .is_some()
         );
         for c in [&owner, &second] {
-            let got = first(c, &leaf("known")).await;
+            let got = page(c, SHELF, Some(&leaf("known")), 1000, b"")
+                .await
+                .unwrap();
+            assert!(got.next.is_empty(), "the whole set in one call");
             assert_eq!((got.total, got.estimate), (None, None));
         }
     });

@@ -15,6 +15,7 @@ mod ports;
 mod proofs;
 mod run;
 mod run_ids;
+mod scrub;
 mod seat;
 #[cfg(test)]
 mod stamp_tests;

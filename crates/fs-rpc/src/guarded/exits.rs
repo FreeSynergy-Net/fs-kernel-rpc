@@ -1,8 +1,8 @@
 //! Where a refusal LEAVES the door for a caller of a connection, wire or linked link.
 //!
-//! Pattern: Decorator over the steps of a call (`steps.rs`, `proofs/door.rs`) - every refusal goes through
-//! [`Refusal::or_internal`] HERE, so a half-filled one of a module or a port never reaches a caller. Deviation: methods
-//! of the same type, not a second object. The two exits of the ports stand at the ports (`seat.rs`, `run.rs`).
+//! Pattern: Decorator over the steps of a call (`steps.rs`, `proofs/door.rs`) - every refusal goes through [`leaving`]
+//! HERE, so a half-filled or unbounded one of a module or a port never reaches a caller. Deviation: methods
+//! of the same type, not a second object. The two exits of the ports (`seat.rs`, `run.rs`) call the same function.
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
@@ -15,6 +15,26 @@ use fs_interfaces::object::{Proof, ProofAsk};
 use super::conn::Conn;
 use super::proofs::{Beside, Proofs};
 
+/// The most bytes of the `detail` of a refusal (a rule's reason is one) that leave the door: a code or a short text.
+const DETAIL_MAX: usize = 512;
+
+/// What a text for people does not hold: control characters, line and paragraph separators, direction overrides.
+fn unprintable(c: char) -> bool {
+    c.is_control() || matches!(c, '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+}
+
+/// The ONE exit of a refusal: [`Refusal::or_internal`], then its detail without unprintable characters (each becomes a
+/// space) and cut to [`DETAIL_MAX`] at a character.
+pub(super) fn leaving(refusal: Refusal) -> Refusal {
+    let mut refusal = refusal.or_internal();
+    let mut end = refusal.detail.len().min(DETAIL_MAX);
+    while !refusal.detail.is_char_boundary(end) {
+        end -= 1;
+    }
+    refusal.detail = refusal.detail[..end].replace(unprintable, " ");
+    refusal
+}
+
 impl<M: ModuleCore> Conn<M> {
     pub(super) async fn write(
         &self,
@@ -23,27 +43,25 @@ impl<M: ModuleCore> Conn<M> {
         beside: Beside,
     ) -> Result<Applied, Refusal> {
         let out = self.write_steps(inv, level_two, beside).await;
-        out.map_err(Refusal::or_internal)
+        out.map_err(leaving)
     }
 
     pub(super) async fn read_page(&self, query: PageQuery) -> Result<Page, Refusal> {
-        self.page_steps(query).await.map_err(Refusal::or_internal)
+        self.page_steps(query).await.map_err(leaving)
     }
 
     pub(super) async fn read_blob(&self, record: &str, field: &str) -> Result<Blob, Refusal> {
         let out = self.blob_steps(record, field).await;
-        out.map_err(Refusal::or_internal)
+        out.map_err(leaving)
     }
 
     pub(super) async fn revert(&self, change: &str, step: StepRef) -> Result<Applied, Refusal> {
         let out = self.revert_steps(change, step).await;
-        out.map_err(Refusal::or_internal)
+        out.map_err(leaving)
     }
 
     pub(super) async fn changes(&self, query: ChangesQuery) -> Result<ChangePage, Refusal> {
-        self.changes_steps(query)
-            .await
-            .map_err(Refusal::or_internal)
+        self.changes_steps(query).await.map_err(leaving)
     }
 
     /// What a `watch` of `form` and `scope` follows.
@@ -54,11 +72,11 @@ impl<M: ModuleCore> Conn<M> {
         scope: &str,
     ) -> Result<Follow, Refusal> {
         let out = self.follow_steps(cx, form, scope).await;
-        out.map_err(Refusal::or_internal)
+        out.map_err(leaving)
     }
 
     pub(super) async fn prove(&self, proofs: &Proofs, ask: ProofAsk) -> Result<Proof, Refusal> {
         let out = self.prove_steps(proofs, ask).await;
-        out.map_err(Refusal::or_internal)
+        out.map_err(leaving)
     }
 }

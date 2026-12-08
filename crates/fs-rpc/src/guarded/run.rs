@@ -17,6 +17,7 @@ use fs_interfaces::object::{
 };
 use fs_types::{PersonRef, Utc};
 
+use super::exits::leaving;
 use super::ports::Ports;
 use super::seat::Seat;
 
@@ -141,7 +142,7 @@ impl Ports {
         at: Utc,
     ) -> Result<Rc<Run>, Refusal> {
         let out = self.start_steps(by, asked, frame, at).await;
-        out.map_err(Refusal::or_internal)
+        out.map_err(leaving)
     }
 
     async fn start_steps(

@@ -20,6 +20,7 @@ use fs_types::{BasicValue, Utc};
 
 use super::WATCH_COMMAND;
 use super::conditions::{ABOUT_RUN, ABOUT_SENDER};
+use super::exits::leaving;
 use super::own_words::own_words;
 use super::ports::Ports;
 use super::run::Run;
@@ -137,7 +138,7 @@ impl Ports {
         at: Utc,
     ) -> Result<(), Refusal> {
         let out = self.declared_steps(seat, declared, command, at).await;
-        out.map_err(Refusal::or_internal)
+        out.map_err(leaving)
     }
 
     async fn declared_steps(
