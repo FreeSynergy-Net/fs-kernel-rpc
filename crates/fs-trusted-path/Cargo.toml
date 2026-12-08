@@ -13,8 +13,8 @@ publish = ["freesynergy"]
 same-file = "1"
 
 [target.'cfg(unix)'.dependencies]
-# The user of this process (the owner of a bundled folder), without unsafe code.
-rustix = { version = "1", features = ["process"] }
+# The user of this process (the owner of a bundled folder) and `O_NOFOLLOW`, without unsafe code.
+rustix = { version = "1", features = ["process", "fs"] }
 
 [target.'cfg(windows)'.dependencies]
 # Owner and rights of a path, the user of a token; one place for it (fs-rpc and fs-starter both use it).

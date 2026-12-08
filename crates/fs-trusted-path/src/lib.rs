@@ -24,6 +24,7 @@ mod layout;
 mod module;
 mod places;
 mod program;
+mod read;
 mod refusal;
 mod trust;
 #[cfg(unix)]
@@ -42,6 +43,7 @@ pub use layout::{is_ambiguous, program_file_with};
 pub use module::{Choice, ModulePlaces, ModuleRefusal, module_service};
 pub use places::{SystemPlaces, SystemRefusal};
 pub use program::{ProgramPlaces, ProgramRefusal};
+pub use read::{FileRefusal, open_plain, plain_file, read_bounded};
 pub use refusal::{Level, PlaceRefusal};
 pub use trust::{Trust, system_owned};
 

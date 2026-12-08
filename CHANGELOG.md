@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+Checked read, `fs-trusted-path` (additive): `SystemPlaces::read` / `holds`, `plain_file`, `open_plain`, `read_bounded`, `FileRefusal`; moved from the starter (`registry/read.rs`, `registry/verify.rs`), which still holds its copy until it pins this version. Written by a worker with the help of Claude (Anthropic).
+- Auf Deutsch: geprüftes Lesen (additiv), aus dem starter hierher verschoben; der starter behält seine Kopie, bis er diese Version nutzt. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
+
 Trusted places (RF-7, SECURITY), `fs-trusted-path`: new `ProgramPlaces` / `ProgramRefusal`, `PROGRAMS_DIR`, `system_programs_dir`, `system_share_dir`, `has_suffix`, `plain_name`, `ModulePlaces::check_folder` and `choose`. Changes of behaviour: (1) one selection rule for module services: a refused bundled folder is told and the system folder is tried (before: it decided and nothing else was tried); (2) a bundled `modules` folder, module folder or program file that another user owns or can write is refused (`writable`, new `ModuleRefusal::Writable`); (3) "bundled folder is the system folder" is told by file identity. For the starter once it calls the library: a bad program name is `bad-name` (not `not-absolute`), a system without a programs folder is `no-programs-folder`. Written by a worker with the help of Claude (Anthropic).
 - Auf Deutsch: Vertraute Orte (RF-7, Sicherheit): neu `ProgramPlaces`, die Ordner-Funktionen und `check_folder`. Verhalten geändert: ein abgelehnter gebündelter Ordner wird gemeldet und der System-Ordner versucht; gebündelte Ordner und Dateien, die ein anderer Benutzer besitzt oder schreiben kann, werden abgelehnt (`writable`); gleicher Ordner wird über die Datei-Identität erkannt. Neue Wörter für den starter: `bad-name`, `no-programs-folder`. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
 
