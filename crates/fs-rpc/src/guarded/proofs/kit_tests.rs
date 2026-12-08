@@ -5,6 +5,7 @@
 
 #![allow(clippy::result_large_err)]
 
+mod floor;
 mod module;
 
 use std::cell::RefCell;
@@ -79,7 +80,10 @@ async fn world() -> World {
         got: Rc::clone(&got),
     };
     let ports = Ports::new(
-        |_: &Caller| Actor::Person,
+        |c: &Caller| match c.id() {
+            "bot" => Actor::Bot,
+            _ => Actor::Person,
+        },
         |c: &Caller| Some(who(if c.id() == "b" { BOB } else { ALICE })),
     )
     .with_permits(Lists);

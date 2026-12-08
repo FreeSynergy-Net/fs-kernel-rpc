@@ -30,7 +30,7 @@ impl Proofs {
         self.forms.borrow().keys().cloned().collect()
     }
 
-    /// The redeem of a link held by the module `held_by` over `seat`. A run seat, and no seat, are no identity.
+    /// The redeem of a link held by the module `held_by` over `seat`. A run seat, no seat and an empty key are no identity.
     pub(super) fn redeem(
         &self,
         held_by: &str,
@@ -38,6 +38,7 @@ impl Proofs {
         redeem: &Redeem,
     ) -> Result<Sight, Refusal> {
         let identity = seat.filter(|s| s.run().is_none()).map(|_| held_by);
+        let identity = identity.filter(|key| !key.is_empty());
         self.table
             .borrow_mut()
             .redeem(identity, redeem)

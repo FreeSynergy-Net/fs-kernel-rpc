@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+Fix (OE-3 review T1, T2, SECURITY; 0.6.0 line): an empty provider key is no identity at redeem (`Proofs::redeem`); two test rows - a bot without a run gets no proof although the rules allow the read, and nobody is no audience. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Fix (SICHERHEIT): ein leerer Anbieter-Schluessel ist beim Einloesen keine Identitaet; zwei Test-Zeilen aus dem review. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Appending (LS-3, SECURITY; 0.6.0 line): modules linked into one program. `Start` is what a module is handed at its start (data folder, who is a person, owner, clock, stop, work under way, ways to other modules); `Maker` (key = provider id: `needs`, `catalog`, `make(start)`) builds a `Made`, the factory of its connections. `hold_linked(Composition, Registry<dyn Maker>)` makes all of them on ONE thread in the order of their needs and answers one `Hold` each; dropping a handle asks the module's stop and waits for its work under way. Closed by default: without `Composition::with_actor` every connection is a bot; the owner is read from the one module the composition names; a module is handed a redeem-only link to another one, never its `Linked`. Written with the help of AI (Claude Sonnet 5.5).
 - Auf Deutsch: Anhängen (LS-3, SICHERHEIT): mehrere module in einem Prozess auf EINEM Thread. `Start` ist, was ein module beim Start bekommt; `Maker` baut es; `hold_linked` liefert je module ein eigenes `Hold`. Ohne Angabe ist jede Verbindung ein Bot; der Eigentümer kommt nur aus dem benannten module. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 
