@@ -11,27 +11,30 @@ use fs_types::PersonRef;
 
 use crate::code::{NO_CONNECTION, NOT_A_PERSON, NOT_THE_OWNER, RefusalCode};
 use crate::extra::{FieldRef, Nothing, OwnerExtra};
+use crate::source::InstallationOwner;
 
 /// Pattern: Strategy (`RightsRules`) + Template Method - only a PERSON, on a living connection, acting for the owner.
-/// The owner is the one read at the start of the service; this object never changes it.
+/// Who the owner is, is asked of the [`InstallationOwner`] on every question; this object never changes it. A module whose
+/// owner can change while it serves MUST hand in the shared source, never a [`PersonRef`] copied at the start: the copy
+/// would go on allowing the former owner.
 #[derive(Clone, Debug)]
-pub struct OwnerOnly<E: OwnerExtra = Nothing> {
-    owner: PersonRef,
+pub struct OwnerOnly<E: OwnerExtra = Nothing, O: InstallationOwner = PersonRef> {
+    owner: O,
     extra: E,
 }
 
-impl OwnerOnly {
+impl<O: InstallationOwner> OwnerOnly<Nothing, O> {
     /// Only `owner`, with nothing added.
     #[must_use]
-    pub fn new(owner: PersonRef) -> Self {
+    pub fn new(owner: O) -> Self {
         Self::extended(owner, Nothing)
     }
 }
 
-impl<E: OwnerExtra> OwnerOnly<E> {
+impl<E: OwnerExtra, O: InstallationOwner> OwnerOnly<E, O> {
     /// Only `owner`, and of the owner only what `extra` does not refuse.
     #[must_use]
-    pub fn extended(owner: PersonRef, extra: E) -> Self {
+    pub fn extended(owner: O, extra: E) -> Self {
         Self { owner, extra }
     }
 
@@ -44,11 +47,11 @@ impl<E: OwnerExtra> OwnerOnly<E> {
         if !(matches!(who.caller(), Caller::Connection { .. }) && who.link().living()) {
             return Some(NO_CONNECTION);
         }
-        (who.person() != &self.owner).then_some(NOT_THE_OWNER)
+        (who.person() != &self.owner.person()).then_some(NOT_THE_OWNER)
     }
 }
 
-impl<E: OwnerExtra> RightsRules for OwnerOnly<E> {
+impl<E: OwnerExtra, O: InstallationOwner> RightsRules for OwnerOnly<E, O> {
     fn may(&self, ask: &Ask<'_>) -> Verdict {
         self.stranger(ask.who)
             .or_else(|| self.extra.refuse(ask))

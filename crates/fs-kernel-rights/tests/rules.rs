@@ -2,14 +2,16 @@
 //!
 //! Pattern: Scenario test over a table + counter-proof (extras that would let everything through).
 
+use std::sync::{Arc, Mutex};
+
 use fs_interfaces::module::{
     Actor, Ask, Caller, Connection, Context, HiddenReason, READ_COMMAND, REVERT_COMMAND,
     RightsRules, START_COMMAND, Verdict, WATCH_COMMAND,
 };
 use fs_interfaces::owner::fake::{person, sample};
 use fs_kernel_rights::{
-    CommandSet, FieldRef, NO_CONNECTION, NOT_A_PERSON, NOT_THE_OWNER, Nothing, OnlyCommands,
-    OwnerExtra, OwnerOnly, READ_ONLY, RefusalCode,
+    CommandSet, FieldRef, InstallationOwner, NO_CONNECTION, NOT_A_PERSON, NOT_THE_OWNER, Nothing,
+    OnlyCommands, OwnerExtra, OwnerOnly, READ_ONLY, RefusalCode,
 };
 use fs_types::{PersonRef, Utc};
 
@@ -220,4 +222,44 @@ fn a_refusal_code_is_a_code_and_no_sentence() {
     ] {
         assert_eq!(RefusalCode::parse(bad), None, "{bad}");
     }
+}
+
+/// Pattern: Test double (shared state) - the `Owner` of the module `person`: reserved at the start, settled at the birth.
+#[derive(Clone)]
+struct Settling(Arc<Mutex<PersonRef>>);
+
+impl Settling {
+    fn settle(&self, stored: PersonRef) {
+        *self.0.lock().expect("not poisoned") = stored;
+    }
+}
+
+impl InstallationOwner for Settling {
+    fn person(&self) -> PersonRef {
+        self.0.lock().expect("not poisoned").clone()
+    }
+}
+
+/// K1 of the review: a connection opened before the owner settled on another anchor is refused afterwards.
+#[test]
+fn k1_a_context_opened_before_settle_is_refused_afterwards() {
+    let source = Settling(Arc::new(Mutex::new(sample())));
+    let plain = OwnerOnly::new(source.clone());
+    let spy = OwnerOnly::extended(source.clone(), NeverAsked);
+    let (before, _a) = context(Actor::Person, sample());
+    let (early, _b) = context(Actor::Person, stranger());
+    answers(&plain, &before, None);
+    answers(&plain, &early, Some("not-the-owner"));
+
+    source.settle(stranger());
+
+    answers(&plain, &before, Some("not-the-owner"));
+    answers(&spy, &before, Some("not-the-owner"));
+    let (after, _c) = context(Actor::Person, stranger());
+    answers(&plain, &after, None);
+    // The source changes who the owner is, nothing else.
+    let (bot, _d) = context(Actor::Bot, stranger());
+    answers(&plain, &bot, Some("not-a-person"));
+    let untied = Context::from_connection(caller(), Actor::Person, stranger());
+    answers(&plain, &untied, Some("no-connection"));
 }
