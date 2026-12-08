@@ -16,6 +16,9 @@ use fs_types::{PersonRef, Utc};
 
 use crate::Coded;
 
+/// The `cause` of `no-right` while the service does not know whose it is: nobody changes anything until a start with an owner.
+pub const OWNER_UNKNOWN: &str = "owner-not-known-yet";
+
 /// Pattern: Strategy - the lock right of the instance layer a seat holds (asked only after the seat may write at all).
 pub trait LockRightsOfSeat: Send + Sync {
     /// The rights of `who`; `owner` is the person this service belongs to (`None`: unknown).
@@ -87,9 +90,14 @@ impl Door {
         }
     }
 
-    /// The seat may write at all: no bot and no run (`no-right`, `what` names the thing).
+    /// The seat may write at all: no bot and no run (`no-right`, `what` names the thing), and the owner is known
+    /// (`no-right{cause=owner-not-known-yet}`). EVERY change goes through here, the administrator's too.
     pub(crate) fn seat_writes(&self, what: &str) -> Result<(), Coded<SettingCode>> {
-        refuse_profile_write(&self.cx).map_err(|_| no_right(what))
+        refuse_profile_write(&self.cx).map_err(|_| no_right(what))?;
+        if self.owner.is_none() {
+            return Err(no_right(what).with_text(keys::CAUSE, OWNER_UNKNOWN));
+        }
+        Ok(())
     }
 
     /// The person's own settings and profiles: the seat may write AND is the owner's.

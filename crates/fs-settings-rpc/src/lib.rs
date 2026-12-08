@@ -63,6 +63,6 @@ pub use module_rows::FORM;
 pub use module_rules::{HUMAN_ONLY, SettingsRules};
 pub use problem::{CALLER_UNKNOWN, HISTORY_CUT, HISTORY_STUCK, from_problem, to_problem};
 pub use service::{
-    ClaimNote, LockRightsOfSeat, NobodyLocks, OsUserOf, OwnerIsAdmin, PersonOf, SettingsCallers,
-    SettingsService,
+    ClaimNote, LockRightsOfSeat, NobodyLocks, OWNER_UNKNOWN, OsUserOf, OwnerIsAdmin, PersonOf,
+    SettingsCallers, SettingsService,
 };

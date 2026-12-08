@@ -18,6 +18,6 @@ mod store;
 
 pub use config::{ClaimNote, OsUserOf, PersonOf, SettingsService};
 pub(crate) use door::Door;
-pub use door::{LockRightsOfSeat, NobodyLocks, OwnerIsAdmin};
+pub use door::{LockRightsOfSeat, NobodyLocks, OWNER_UNKNOWN, OwnerIsAdmin};
 pub use hub::SettingsCallers;
 pub(crate) use hub::{Shared, blocking, err};
