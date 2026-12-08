@@ -44,6 +44,15 @@ impl Trust {
         }
     }
 
+    /// The system owners and the user of this process: who may own and write a folder bundled next to a program. A user that
+    /// cannot be told is left out (fewer owners are trusted, never more).
+    #[must_use]
+    pub(crate) fn own() -> Self {
+        let mut owners = system_owners();
+        owners.extend(my_owners());
+        Self { owners }
+    }
+
     /// Other owners. Only for tests that need a folder of their own (a test folder is never the system's); behind the feature
     /// `test-support`, so no production code can build its own circle of trust by accident.
     #[cfg(feature = "test-support")]
@@ -67,6 +76,19 @@ impl Trust {
 /// The first border that is hit, see [`PlaceRefusal`].
 pub fn system_owned(part: &Path, level: Level) -> Result<(), PlaceRefusal> {
     Trust::system().system_owned(part, level)
+}
+
+#[cfg(unix)]
+fn my_owners() -> Vec<Owner> {
+    vec![Owner::uid(rustix::process::geteuid().as_raw())]
+}
+#[cfg(windows)]
+fn my_owners() -> Vec<Owner> {
+    crate::windows::sid::my_owners().unwrap_or_default()
+}
+#[cfg(not(any(unix, windows)))]
+fn my_owners() -> Vec<Owner> {
+    Vec::new()
 }
 
 #[cfg(unix)]

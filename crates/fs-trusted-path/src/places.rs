@@ -85,6 +85,26 @@ impl SystemPlaces {
         }
     }
 
+    /// [`Self::for_test`] with one uid as the system (a test folder is the test user's).
+    #[cfg(all(unix, feature = "test-support"))]
+    #[doc(hidden)]
+    #[must_use]
+    pub fn for_test_uid(roots: Vec<PathBuf>, uid: u32) -> Self {
+        Self::for_test(roots, Trust::for_test(vec![crate::Owner::uid(uid)]))
+    }
+
+    /// [`Self::for_test`] with the user of the process as the system.
+    ///
+    /// # Panics
+    /// The user of the process is not known (never on a working system).
+    #[cfg(all(windows, feature = "test-support"))]
+    #[doc(hidden)]
+    #[must_use]
+    pub fn for_test_as_user(roots: Vec<PathBuf>) -> Self {
+        let owners = crate::windows::sid::my_owners().expect("the user of the process");
+        Self::for_test(roots, Trust::for_test(owners))
+    }
+
     /// Does `path` count as packaged? Below a system place, no link, owned by the system, not writable by anybody else, on every part of
     /// the way (also the folders above, for the real places; above the place only what can swap the child counts on Windows).
     ///

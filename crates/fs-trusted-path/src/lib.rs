@@ -23,6 +23,7 @@ mod known_folder;
 mod layout;
 mod module;
 mod places;
+mod program;
 mod refusal;
 mod trust;
 #[cfg(unix)]
@@ -30,13 +31,17 @@ mod unix;
 #[cfg(windows)]
 pub mod windows;
 
-pub use layout::{EXE_SUFFIX, SERVICE_STEM, bundled_modules_dir, program_file, system_modules_dir};
+pub use layout::{
+    EXE_SUFFIX, SERVICE_STEM, bundled_modules_dir, has_suffix, plain_name, program_file,
+    system_modules_dir, system_programs_dir, system_share_dir,
+};
 #[cfg(unix)]
-pub use layout::{MODULES_DIR, SHARE_DIR, STARTER_DIR};
+pub use layout::{MODULES_DIR, PROGRAMS_DIR, SHARE_DIR, STARTER_DIR};
 #[doc(hidden)]
 pub use layout::{is_ambiguous, program_file_with};
-pub use module::{ModulePlaces, ModuleRefusal, module_service};
+pub use module::{Choice, ModulePlaces, ModuleRefusal, module_service};
 pub use places::{SystemPlaces, SystemRefusal};
+pub use program::{ProgramPlaces, ProgramRefusal};
 pub use refusal::{Level, PlaceRefusal};
 pub use trust::{Trust, system_owned};
 
