@@ -196,7 +196,8 @@ fn answered(p: problem::Reader<'_>, c: Option<conflict::Reader<'_>>) -> Left {
     Left {
         kind: text(p.get_type()),
         status: Some(p.get_status()),
-        detail: text(p.get_detail()),
+        // Everything a caller reads besides the type and the status.
+        detail: format!("{} {}", text(p.get_title()), text(p.get_detail())),
         conflict: c.is_some(),
     }
 }

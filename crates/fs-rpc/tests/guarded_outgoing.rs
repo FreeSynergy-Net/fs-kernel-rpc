@@ -158,6 +158,49 @@ fn a_refusal_of_a_blob_leaves_as_the_one_no() {
     });
 }
 
+/// 64 bytes, the longest word that leaves.
+const LONGEST: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+/// K1: a word that is not plain (`a-z`, `0-9`, `-`, at most 64 bytes) leaves every exit as `internal` 500 with nothing
+/// of it, at every status; the longest plain word stays.
+#[test]
+fn security_a_word_that_is_not_plain_leaves_as_internal() {
+    run(async {
+        let long = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        assert_eq!((LONGEST.len(), long.len()), (64, 65));
+        let mut wrong = Vec::new();
+        for (kind, status) in [
+            ("inner-secret\nforged line", 403),
+            ("inner-secret\n", 422),
+            ("Inner-Secret", 404),
+            ("inner-secret: at /srv", 409),
+            ("inner-secret\n", 500),
+            ("inner_secret", 503),
+            (long, 422),
+        ] {
+            let g = Held::new(Odd::default(), ports());
+            g.core().bad.set(Some((kind, status)));
+            for (exit, left) in exits(&g).await.into_iter().chain(linked_exits(&g).await) {
+                let said = format!("{left:?}").to_lowercase();
+                if !left.is_bare("internal", 500) || said.contains("secret") || said.contains(long)
+                {
+                    wrong.push(format!("{kind:?}/{status} {exit}: {left:?}"));
+                }
+            }
+            let text = refused_blob(&g).await.to_lowercase();
+            assert!(!text.contains("secret"), "{text}");
+        }
+        let g = Held::new(Odd::default(), ports());
+        g.core().bad.set(Some((LONGEST, 422)));
+        for (exit, left) in exits(&g).await.into_iter().chain(linked_exits(&g).await) {
+            if !left.is(LONGEST, 422) {
+                wrong.push(format!("longest {exit}: {left:?}"));
+            }
+        }
+        assert_eq!(wrong, Vec::<String>::new());
+    });
+}
+
 /// A server-side refusal (500 and up) leaves every exit with its word and status and nothing else of what the module
 /// said, whatever the word.
 #[test]

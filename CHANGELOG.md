@@ -16,6 +16,9 @@ Appending (TS-2, CO-2, CO-3; SECURITY): the door serves `tree` from the module's
 Fix (SECURITY; review DC-5a, RW-T1): a server-side refusal (status 500 and up), whatever its word and whoever made it, leaves the door with word and status only; its detail goes to the service log (stderr) and its conflict is dropped. This includes the door's own codes (`unsupported` 501, `read-again` and `feed-closed` 503, `loop` 508), which now have an empty detail. The read words ask the rules AND read the page every time, so the time does not tell a refused record from an absent one. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Von einer Ablehnung ab 500 verlassen nur Wort und Status die Tuer. `get` fragt Regeln und Seite jedes Mal. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 
+Fix (SECURITY; review K1): the word of a refusal leaves the door only if it is 1 to 64 bytes of `a-z`, `0-9` and `-`; any other becomes `internal` 500 with nothing of it, and what it said goes to the service log. A log that cannot be written no longer panics the door. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Nur ein schlichtes Wort verlaesst die Tuer, sonst `internal` 500. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 ## 0.6.0
 
 The door and the module kit on the contract fs-kernel-interfaces 0.6.0 from the registry. A break (scheme 0.N.x: break = N). `fs-settings-rpc` takes `fs-settings` 0.4.0, `fs-rpc` and `fs-kernel-service-kit` take `fs-objects` 0.2; neither step needed a change of source. Written with AI help (Claude Sonnet 5.5).

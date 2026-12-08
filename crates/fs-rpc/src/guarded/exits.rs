@@ -6,6 +6,8 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
+use std::io::Write as _;
+
 use fs_interfaces::module::{
     Applied, Blob, ChangePage, ChangesQuery, Context, Follow, Invocation, ModuleCore, Page,
     PageQuery, Refusal, StepRef,
@@ -36,16 +38,45 @@ fn readable(text: &str) -> String {
     text[..end].replace(unprintable, " ")
 }
 
-/// The ONE exit of a refusal: [`Refusal::or_internal`]; a server-side one keeps its word and status ONLY - its detail
-/// goes to the log of the service and its conflict is dropped; the detail of any other is made [`readable`].
+/// The most bytes of the word of a refusal.
+const WORD_MAX: usize = 64;
+
+/// Pattern: Value Object - the word of a refusal that may leave the door (it becomes the problem type and the title):
+/// 1 to [`WORD_MAX`] bytes of `a-z`, `0-9` and `-`, checked here and nowhere else.
+struct PlainWord<'a>(&'a str);
+
+impl<'a> PlainWord<'a> {
+    fn of(text: &'a str) -> Option<Self> {
+        let plain = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-';
+        let fits = (1..=WORD_MAX).contains(&text.len());
+        (fits && text.bytes().all(plain)).then_some(Self(text))
+    }
+}
+
+/// What a refusal said, into the log of the service, [`readable`]. A log nobody reads any more is no reason to fail.
+fn log(refusal: &Refusal) {
+    let (kind, detail) = (readable(&refusal.kind), readable(&refusal.detail));
+    let status = refusal.status;
+    let _ = writeln!(
+        std::io::stderr().lock(),
+        "fs-rpc door: {status} {kind}: {detail}"
+    );
+}
+
+/// The ONE exit of a refusal: [`Refusal::or_internal`]; one whose word is no [`PlainWord`] leaves as `internal` 500 with
+/// nothing of it; a server-side one keeps its word and status ONLY; what is dropped goes to the log of the service. The
+/// detail of any other is made [`readable`].
 pub(super) fn leaving(refusal: Refusal) -> Refusal {
     let mut refusal = refusal.or_internal();
+    let Some(PlainWord(word)) = PlainWord::of(&refusal.kind) else {
+        log(&refusal);
+        return Refusal::of("internal", 500, "");
+    };
     if refusal.status >= SERVER_SIDE {
         if !refusal.detail.is_empty() {
-            let (kind, detail) = (readable(&refusal.kind), readable(&refusal.detail));
-            eprintln!("fs-rpc door: {} {kind}: {detail}", refusal.status);
+            log(&refusal);
         }
-        return Refusal::of(&refusal.kind, refusal.status, "");
+        return Refusal::of(word, refusal.status, "");
     }
     refusal.detail = readable(&refusal.detail);
     refusal
