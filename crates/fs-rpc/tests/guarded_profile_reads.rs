@@ -1,7 +1,7 @@
 //! `Guarded`, step (2b) for READS and for the context: `page`, `changes` and `watch` are steps too (M11); the profile of a run sits
 //! in the `Context` the module sees, before and after `introduce` (M12).
 //!
-//! Pattern: Test (in-process, a fake `Permits`). One step per read call; the events a `watch` pushes later are not counted.
+//! Pattern: Test (in-process, a fake `Permits`). One step per read call; a run gets no `watch` (`guarded_watch.rs`).
 #![allow(clippy::field_reassign_with_default, clippy::similar_names)]
 
 mod guarded_profile_support;
@@ -35,21 +35,18 @@ fn a_bot_without_a_profile_cannot_read() {
     });
 }
 
-/// A run whose permit lists neither `form.read` nor `change.watch` cannot read; with them it can.
+/// A run whose permit lists no `form.read` cannot read; with it it can. `watch` is refused to a run whatever it lists.
 #[test]
-fn a_run_reads_only_with_form_read_and_change_watch_in_its_permit() {
+fn a_run_reads_only_with_form_read_in_its_permit_and_never_watches() {
     run(async {
         let (g, _) = guarded(&[
             ("writer", permit(&[CREATE], 10)),
             ("reader", permit(&["form.read", "change.watch"], 10)),
-            ("page-only", permit(&["form.read"], 10)),
         ]);
         assert_eq!(refused(&seat(&g, "runalice", "writer")).await, [true; 3]);
-        assert_eq!(refused(&seat(&g, "runalice", "reader")).await, [false; 3]);
         assert_eq!(
-            refused(&seat(&g, "runalice", "page-only")).await,
-            [false, false, true],
-            "`change.watch` is its own key"
+            refused(&seat(&g, "runalice", "reader")).await,
+            [false, false, true]
         );
     });
 }
@@ -63,23 +60,19 @@ fn a_person_without_a_profile_reads_unchanged() {
     });
 }
 
-/// One step per read call; an event pushed to a watch afterwards costs nothing (budget 2 = the watch and one page).
+/// One step per read call (budget 2 = two pages).
 #[test]
-fn a_read_costs_one_step_and_pushed_events_cost_none() {
+fn a_read_costs_one_step() {
     run(async {
-        let (g, _) = guarded(&[("reader", permit(&["form.read", "change.watch"], 2))]);
+        let (g, _) = guarded(&[("reader", permit(&["form.read"], 2))]);
         let c = seat(&g, "runalice", "reader");
-        let (seen, _, answer) = watch_in(&c, "").await;
-        assert!(answer.is_ok());
-        let made = invoke(&plain(&g, "alice"), CREATE, "", &[("text", "x")]).await;
-        assert!(!made.failed, "{made:?}");
-        guarded_support::client::wait_for(|| !seen.borrow().is_empty()).await;
+        assert!(!page_err(&c).await, "the first step");
         assert!(!page_err(&c).await, "the second step");
         assert!(page_err(&c).await, "the third is over the budget");
     });
 }
 
-/// M12: the module sees `cx.run` in `apply` for a run seat and `None` for a person - and the same after `introduce`.
+/// M12:
 #[test]
 fn the_module_sees_the_profile_of_the_run_before_and_after_introduce() {
     run(async {

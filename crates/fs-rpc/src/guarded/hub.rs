@@ -19,10 +19,20 @@ use fs_types::Utc;
 use tokio::sync::mpsc::{self, Receiver, Sender, error::TrySendError};
 use tokio::task::JoinHandle;
 
-use super::WATCH_COMMAND;
 use super::wire::write_change_ref;
+use super::{READ_COMMAND, WATCH_COMMAND};
 use crate::feed::{FEED_CAPACITY, FEED_ENDED_PROBLEM_TYPE};
 use crate::problem::Problem;
+
+/// Whether `who` hears of a change of `record`, for `changes` and for a push alike: the read right that keeps the record
+/// on a page (`form.read`) AND `change.watch`. A record struck from the page has no change.
+pub(super) fn hears_of(rules: &dyn RightsRules, who: &Context, record: &str, at: Utc) -> bool {
+    [READ_COMMAND, WATCH_COMMAND].iter().all(|word| {
+        rules
+            .may(&Ask::new(who, word, Some(record), at))
+            .is_allowed()
+    })
+}
 
 struct Sub {
     id: u64,
@@ -56,7 +66,8 @@ impl WatchHub {
         self.subs.borrow().len()
     }
 
-    /// Tell `change` to every subscriber that follows it (`Follow::admits`) and that the rules allow to see it (`WATCH_COMMAND` on the record, at `at`).
+    /// Tell `change` to every subscriber that follows it (`Follow::admits`) and that the rules allow to see it (`form.read`
+    /// AND `WATCH_COMMAND` on the record, at `at`).
     /// Synchronous, no borrow held while the rules are asked.
     pub fn publish(&self, rules: &dyn RightsRules, at: Utc, change: &ChangeRef) {
         let subs: Vec<Rc<Sub>> = self.subs.borrow().clone();
@@ -64,8 +75,7 @@ impl WatchHub {
             if !sub.follow.admits(change) {
                 continue;
             }
-            let ask = Ask::new(&sub.who, WATCH_COMMAND, Some(change.object.as_str()), at);
-            if !rules.may(&ask).is_allowed() {
+            if !hears_of(rules, &sub.who, &change.object, at) {
                 continue;
             }
             let full = match sub.tx.borrow().as_ref() {

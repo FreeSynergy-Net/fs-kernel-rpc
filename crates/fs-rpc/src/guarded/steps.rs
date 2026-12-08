@@ -14,6 +14,7 @@ use fs_interfaces::module::{
 use fs_types::Utc;
 
 use super::filter_door::Sieve;
+use super::hub::hears_of;
 use super::proofs::Beside;
 use super::wire::{PAGE_LIMIT, admit_invocation, admit_query};
 use super::{READ_COMMAND, REVERT_COMMAND, Seat, WATCH_COMMAND};
@@ -159,7 +160,7 @@ impl<M: ModuleCore> Conn<M> {
         // Before anything is spent and before the module is asked for a record: a `where` this form does not take fails the
         // whole call. `open` TAKES the filter out of the query, so none reaches `ModuleRead::page`.
         let sieve = Sieve::open(&self.core, &mut query)?;
-        // Step 2b for a read: ONE step per call; what a pushed `watch` event or a later page costs is not counted here.
+        // Step 2b for a read: ONE step per call; what a later page costs is not counted here.
         self.seat_clears(READ_COMMAND, (self.clock)()).await?;
         let mut struck = false;
         let (mut pages, mut examined) = (0, 0);
@@ -230,12 +231,8 @@ impl<M: ModuleCore> Conn<M> {
         let mut page = self.core.changes(&cx, query).await?;
         // The module filters by the claimed program (not proven); the rules decide what this person may see, as at `watch`.
         let (rules, at) = (self.core.rules(), (self.clock)());
-        page.changes.retain(|c| {
-            follow.admits(c)
-                && rules
-                    .may(&Ask::new(&cx, WATCH_COMMAND, Some(&c.object), at))
-                    .is_allowed()
-        });
+        page.changes
+            .retain(|c| follow.admits(c) && hears_of(rules, &cx, &c.object, at));
         let weight: usize = page
             .changes
             .iter()
@@ -245,7 +242,7 @@ impl<M: ModuleCore> Conn<M> {
         Ok(page)
     }
 
-    /// Step 2b for `watch` (one step for the subscription; the events pushed later are not counted), then `unknown-form`
+    /// Step 2b for `watch` (a run is refused here, so no push is ever owed to a budget), then `unknown-form`
     /// and `unknown-scope` before anything is subscribed: first the fixed id of the scope (a rename must not move the
     /// subscription), then the filter on that id.
     pub(super) async fn follow_steps(

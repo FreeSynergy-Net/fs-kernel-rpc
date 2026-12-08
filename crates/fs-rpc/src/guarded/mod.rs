@@ -38,6 +38,6 @@ pub use steps::WHERE_MAX_EXAMINED;
 pub use wrapper::{Guarded, RunDoor};
 
 // The words of the wrapper are the contract's. The rules are asked `READ_COMMAND` per record of `page` (a refused record is
-// struck out) and at `blob`, `WATCH_COMMAND` per delivered change, `REVERT_COMMAND` at `revert` (the wrapper does not know
+// struck out) and at `blob`, `READ_COMMAND` AND `WATCH_COMMAND` per listed or pushed change, `REVERT_COMMAND` at `revert` (the wrapper does not know
 // the command of the change): a rule that lists commands needs these lines.
 pub use fs_interfaces::module::{READ_COMMAND, REVERT_COMMAND, START_COMMAND, WATCH_COMMAND};

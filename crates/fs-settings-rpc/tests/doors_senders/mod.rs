@@ -72,7 +72,7 @@ pub const SENDERS: [Sender; 6] = [
         run: Some(&["change.watch"]),
         writes: false,
         reads: false,
-        watches: true,
+        watches: false,
         sees_hidden: None,
     },
     Sender {

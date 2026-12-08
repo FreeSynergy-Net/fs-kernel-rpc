@@ -18,6 +18,7 @@ use fs_interfaces::module::{
 use fs_interfaces::object::{Command, Permit, Stamped, Used};
 use fs_types::{BasicValue, Utc};
 
+use super::WATCH_COMMAND;
 use super::conditions::{ABOUT_RUN, ABOUT_SENDER};
 use super::own_words::own_words;
 use super::ports::Ports;
@@ -114,7 +115,8 @@ impl Ports {
     /// A key of a module is asked with [`clears_declared`](Self::clears_declared).
     ///
     /// # Errors
-    /// `unknown-command` 404: not a word of the wrapper; `forbidden`: outside the profile.
+    /// `unknown-command` 404: not a word of the wrapper; `forbidden`: outside the profile, or `run-seat` (a run gets no
+    /// `change.watch`, whatever its profile lists).
     pub async fn clears(&self, seat: &Seat, command: &str, at: Utc) -> Result<(), Refusal> {
         self.clears_declared(seat, own_words(), command, at).await
     }
@@ -126,7 +128,7 @@ impl Ports {
     ///
     /// # Errors
     /// `unknown-command` 404: not declared; `unsupported` 501 `sees`: the command declares a `sees` parameter;
-    /// `forbidden`: `human-only`, or outside the profile.
+    /// `forbidden`: `human-only`, outside the profile, or `run-seat` (`change.watch` on a seat of a run).
     pub async fn clears_declared(
         &self,
         seat: &Seat,
@@ -152,6 +154,11 @@ impl Ports {
         let mut what = Invocation::default();
         command.clone_into(&mut what.command);
         let stamped = seat.stamp(facts, what, at);
+        // Version 1 (S-1): a run watches nothing. A pushed change is counted against no budget and reads no permit again,
+        // so a spent or narrowed run would go on hearing. Refused before a step is charged, as the proof door refuses a run.
+        if command == WATCH_COMMAND && seat.run().is_some() {
+            return Err(Refusal::forbidden("run-seat"));
+        }
         self.clears_stamp(seat, &stamped).await
     }
 

@@ -42,6 +42,13 @@ pub fn permit(commands: &[&str], steps: u64) -> Permit {
     .expect("permit")
 }
 
+impl FakePermits {
+    pub fn of(permits: &[(&str, Permit)]) -> Self {
+        let map = permits.iter().map(|(n, p)| ((*n).to_owned(), p.clone()));
+        Self(map.collect())
+    }
+}
+
 /// A connection whose id starts with `run` is a bot, everything else a person; `alice`/`runalice` are Alice, `runbob` is Bob.
 pub fn ports(permits: &[(&str, Permit)]) -> Ports {
     let map = permits
