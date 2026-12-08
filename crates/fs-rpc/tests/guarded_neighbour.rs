@@ -126,7 +126,7 @@ fn the_door_bounds_the_link_even_with_rules_that_allow_everything() {
                 .any(|r| r.id == "source-1")
         );
         // A holder that reads another kind gets no offer either.
-        assert!(reader(&g, &[SOURCE]).kinds().is_empty());
+        assert_eq!(reader(&g, &[SOURCE]).kinds(), [] as [String; 0]);
     });
 }
 

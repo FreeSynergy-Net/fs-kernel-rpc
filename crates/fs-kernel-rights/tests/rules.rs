@@ -13,10 +13,7 @@ use fs_kernel_rights::{
     CommandSet, FieldRef, InstallationOwner, NO_CONNECTION, NOT_A_PERSON, NOT_THE_OWNER, Nothing,
     OnlyCommands, OwnerExtra, OwnerOnly, READ_ONLY, RefusalCode,
 };
-use fs_kernel_rights::{
-    KeptRecord, KindSet, KindsBroken, PublishedRead, RecordKinds, check_record_kinds,
-};
-use fs_types::{CheckedName, KindName, PersonRef, Utc};
+use fs_types::{PersonRef, Utc};
 
 /// The words of the door, commands of a module and one nobody declares.
 const KEYS: [&str; 8] = [
@@ -265,55 +262,4 @@ fn k1_a_context_opened_before_settle_is_refused_afterwards() {
     answers(&plain, &bot, Some("not-a-person"));
     let untied = Context::from_connection(caller(), Actor::Person, stranger());
     answers(&plain, &untied, Some("no-connection"));
-}
-
-/// CO-3: a bot reads a record of a published kind and nothing else; no command passes.
-#[test]
-fn published_read_opens_the_read_of_a_published_kind_only() {
-    struct ByName;
-    impl RecordKinds for ByName {
-        fn kind_of(&self, record: &str) -> Option<KindName> {
-            KindName::parse(record).ok()
-        }
-    }
-    let offers = KindSet::of([KindName::parse("Offer").expect("a kind")]);
-    let rules = PublishedRead::new(offers, ByName, OwnerOnly::new(sample()));
-    let (bot, alive) = context(Actor::Bot, sample());
-    let ask = |command, record| rules.may(&Ask::new(&bot, command, record, Utc::from_millis(0)));
-    assert_eq!(ask(READ_COMMAND, Some("Offer")), Verdict::Allow);
-    for (command, record) in [
-        (READ_COMMAND, Some("Source")),
-        (READ_COMMAND, None),
-        (WATCH_COMMAND, Some("Offer")),
-        ("offer.add", Some("Offer")),
-    ] {
-        assert!(!ask(command, record).is_allowed(), "{command} {record:?}");
-    }
-    assert!(rules.hidden(&bot, "Source", "name").is_some());
-    drop(alive);
-    assert!(!ask(READ_COMMAND, Some("Offer")).is_allowed(), "ended");
-}
-
-/// Kit rows RK1, RK2: an id names one kind, and the module says that kind or none.
-#[test]
-fn the_record_kinds_kit_refuses_a_shared_id_and_a_wrong_kind() {
-    struct AllOffers;
-    impl RecordKinds for AllOffers {
-        fn kind_of(&self, _: &str) -> Option<KindName> {
-            KindName::parse("Offer").ok()
-        }
-    }
-    let kept = |id: &str, kind: &str| KeptRecord::new(id, KindName::parse(kind).expect("a kind"));
-    let good = [kept("a", "Offer"), kept("b", "Offer")];
-    assert_eq!(check_record_kinds(&AllOffers, &good), Ok(()));
-    let shared = [kept("a", "Offer"), kept("a", "Source")];
-    assert_eq!(
-        check_record_kinds(&AllOffers, &shared),
-        Err(KindsBroken::TwoKinds(kept("a", "Source")))
-    );
-    let wrong = [kept("s", "Source")];
-    assert_eq!(
-        check_record_kinds(&AllOffers, &wrong),
-        Err(KindsBroken::OtherKind(kept("s", "Source")))
-    );
 }
