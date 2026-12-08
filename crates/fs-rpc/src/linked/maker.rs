@@ -1,0 +1,83 @@
+//! The maker of a module and what it makes.
+//!
+//! Pattern: Abstract Factory in a Registry (`fs_interfaces::object::Registry<dyn Maker>`, key = provider id). A new module
+//! is one new maker; no existing file changes. Deviation: the trait lives here and not in the contract, because what it
+//! makes is served through the door [`Guarded`], which is this crate's.
+
+use std::io;
+use std::rc::Rc;
+
+use fs_interfaces::module::ModuleCore;
+use fs_interfaces::object::Keyed;
+use fs_types::PersonRef;
+use futures::future::LocalBoxFuture;
+
+use super::Start;
+use crate::transport::{Caller, PerConnection};
+use crate::{Guarded, Redeemer};
+
+/// One file of a module's catalog, compiled in: what an installed module has in its folder (`commands.json`, `forms.json`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CatalogFile {
+    /// The file name as in the module folder.
+    pub name: &'static str,
+    /// The content.
+    pub bytes: &'static [u8],
+}
+
+impl CatalogFile {
+    /// `name` with `bytes` (usually `include_bytes!` of a file inside the crate).
+    #[must_use]
+    pub const fn new(name: &'static str, bytes: &'static [u8]) -> Self {
+        Self { name, bytes }
+    }
+}
+
+/// Pattern: Abstract Factory - builds ONE module. The key ([`Keyed`]) is its provider id.
+pub trait Maker: Keyed + Send + Sync {
+    /// The provider ids this module requires; they are made before it.
+    fn needs(&self) -> &[&str];
+
+    /// The module's catalog.
+    fn catalog(&self) -> &'static [CatalogFile];
+
+    /// Build the module from `start` and nothing else. Runs on the module thread, inside its `LocalSet`, and never waits
+    /// for another module.
+    fn make(&self, start: Start) -> LocalBoxFuture<'_, io::Result<Box<dyn Made>>>;
+}
+
+/// Pattern: Abstract Product - a module that was made. It is the factory of its connections ([`PerConnection`]) as a
+/// service is; only the composition root holds it, so only the root makes its seats.
+pub trait Made: PerConnection {
+    /// The owner of the device, from the module that is the source of persons. The root reads this from the ONE module it
+    /// names for it and ignores it everywhere else.
+    fn me(&self) -> Option<PersonRef> {
+        None
+    }
+
+    /// The door other modules redeem proofs at, if the module issues proofs.
+    fn redeemable(&self) -> Option<&dyn Redeemable> {
+        None
+    }
+}
+
+/// Pattern: Factory Method - the one thing another module may get of a door: a [`Redeemer`].
+pub trait Redeemable {
+    /// The redeem-only link of the module `held_by`, over a seat of its own made from `caller`. Called by the composition
+    /// root alone.
+    fn redeemer_for(&self, held_by: &str, caller: &Caller) -> Redeemer;
+}
+
+impl<M: ModuleCore> Redeemable for Guarded<M> {
+    fn redeemer_for(&self, held_by: &str, caller: &Caller) -> Redeemer {
+        self.redeemer(held_by, self.ports().seat(caller, None).map(Rc::new))
+    }
+}
+
+/// A module that is its door and nothing more.
+impl<M: ModuleCore> Made for Guarded<M> {
+    fn redeemable(&self) -> Option<&dyn Redeemable> {
+        Some(self)
+    }
+}
