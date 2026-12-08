@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use fs_interfaces::module::Actor as Connected;
-use fs_rpc::{Caller, CallerError, PerConnection, Ports, READ_COMMAND, Run};
+use fs_rpc::{Caller, CallerError, PerConnection, Ports, READ_COMMAND, Run, Seat};
 use fs_settings::{Actor, InstanceStore, ProgramName, SettingsStore};
 
 use super::SettingsService;
@@ -104,13 +104,26 @@ where
         &self.shared.ports
     }
 
+    /// The hub for a seat that exists already: a service that serves another door on the SAME connection makes the seat
+    /// once ([`Ports::seat`]) and gives it to both, so the connection is one. `None`: refused everything.
+    #[must_use]
+    pub fn connect_seat(
+        &mut self,
+        caller: &Caller,
+        seat: Option<Rc<Seat>>,
+    ) -> capnp::capability::Client {
+        self.hub(caller, seat)
+    }
+
     fn open(&self, caller: &Caller, run: Option<Rc<Run>>) -> capnp::capability::Client {
+        let seat = self.shared.ports.seat(caller, run).map(Rc::new);
+        self.hub(caller, seat)
+    }
+
+    fn hub(&self, caller: &Caller, seat: Option<Rc<Seat>>) -> capnp::capability::Client {
         // A caller whose id cannot make an actor is REFUSED, with the code `caller-unknown` on every call and a line in the log (never served
         // under `unknown`, never under the name).
-        let seat = crate::identity::id_usable(caller.id())
-            .then(|| self.shared.ports.seat(caller, run))
-            .flatten();
-        let Some(seat) = seat else {
+        let Some(seat) = seat.filter(|_| crate::identity::id_usable(caller.id())) else {
             if let Some(note) = &self.shared.svc.refused_note {
                 note(crate::problem::CALLER_UNKNOWN);
             }

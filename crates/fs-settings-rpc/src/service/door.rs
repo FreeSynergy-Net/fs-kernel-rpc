@@ -60,7 +60,7 @@ pub(crate) struct Door {
     pub(crate) cx: Context,
     pub(crate) owner: Option<PersonRef>,
     /// The seat itself: step (2b) is asked on it, and the connection of `cx` lives exactly as long as a capability of it.
-    pub(crate) seat: fs_rpc::Seat,
+    pub(crate) seat: std::rc::Rc<fs_rpc::Seat>,
 }
 
 impl Door {
