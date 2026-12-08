@@ -32,8 +32,8 @@ fn connect_is_bootstrap_the_same_context() {
         }
         let cxs = g.core().applied.borrow().clone();
         assert_eq!(cxs.len(), 2);
-        assert_eq!(cxs[0].person, cxs[1].person);
-        assert_eq!(cxs[1].person, person(ALICE));
+        assert_eq!(cxs[0].person(), cxs[1].person());
+        assert_eq!(*cxs[1].person(), person(ALICE));
         // No known person: refused on both paths.
         let nobody = g.connect(&Caller::new("nobody", None));
         assert_eq!(

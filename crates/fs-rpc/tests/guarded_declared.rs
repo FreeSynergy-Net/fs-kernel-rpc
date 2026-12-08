@@ -214,7 +214,7 @@ fn d4_the_stamp_of_a_run_carries_its_trail_and_profile() {
             let expected =
                 Trail::from_frames(frames.iter().map(|(w, i)| Frame::new(w, i)).collect());
             assert_eq!(sent[0].command().trail, expected, "{link:?}");
-            assert_eq!(sent[0].who().actor, Actor::Bot);
+            assert_eq!(sent[0].who().actor(), Actor::Bot);
             assert_eq!(sent[0].profile().map(ProfileRef::name), Some("any"));
             assert_eq!(sent[1].command().trail, Trail::default());
             assert!(sent[1].profile().is_none());

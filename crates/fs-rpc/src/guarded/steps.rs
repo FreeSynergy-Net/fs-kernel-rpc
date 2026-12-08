@@ -233,7 +233,7 @@ impl<M: ModuleCore> Conn<M> {
         let weight: usize = page
             .changes
             .iter()
-            .map(|c| c.object.len() + c.activity.len() + c.origin.person.len() + 256)
+            .map(|c| c.object.len() + c.activity.len() + c.origin.person().len() + 256)
             .sum();
         check_answer(weight).map_err(|_| Refusal::forbidden("too-large"))?;
         Ok(page)

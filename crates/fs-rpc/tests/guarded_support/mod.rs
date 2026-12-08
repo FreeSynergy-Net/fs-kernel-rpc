@@ -98,10 +98,10 @@ impl Notes {
         let n = self.log.borrow().len() + 1;
         let id = format!("00000000-0000-7000-8000-{n:012}");
         let origin = Origin::new(
-            &cx.person.id.canonical(),
-            &cx.claimed.program,
-            &cx.claimed.instance,
-            &cx.claimed.device,
+            &cx.person().id.canonical(),
+            &cx.claimed().program,
+            &cx.claimed().instance,
+            &cx.claimed().device,
         );
         let before = if rev > 1 {
             (rev - 1).to_string()
@@ -183,7 +183,7 @@ impl ModuleRead for Notes {
             .log
             .borrow()
             .iter()
-            .filter(|c| q.run.is_empty() && c.origin.program == cx.claimed.program)
+            .filter(|c| q.run.is_empty() && c.origin.program() == cx.claimed().program)
             .cloned()
             .collect();
         if self.huge_change.get() {
@@ -192,7 +192,7 @@ impl ModuleRead for Notes {
                 "note-1",
                 "1",
                 "",
-                Origin::default(),
+                Origin::new("", "", "", ""),
                 ChangeKind::Create,
                 Utc::from_millis(1),
             ));
@@ -242,7 +242,7 @@ impl ModuleCore for Notes {
                 .owners
                 .lock()
                 .unwrap()
-                .insert(id.clone(), cx.person.clone());
+                .insert(id.clone(), cx.person().clone());
             self.notes.borrow_mut().insert(
                 id.clone(),
                 Note {
@@ -332,7 +332,7 @@ impl ModuleCore for Notes {
             ));
         }
         let mut applied = Applied::default();
-        applied.text = format!("reverted {change} for {}", cx.claimed.program);
+        applied.text = format!("reverted {change} for {}", cx.claimed().program);
         Ok(applied)
     }
 }

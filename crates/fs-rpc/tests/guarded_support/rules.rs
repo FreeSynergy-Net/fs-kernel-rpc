@@ -43,8 +43,8 @@ impl RightsRules for Rules {
             command: ask.command.into(),
             record: ask.record.map(Into::into),
             at: ask.at,
-            person: ask.who.person.clone(),
-            claimed_program: ask.who.claimed.program.clone(),
+            person: ask.who.person().clone(),
+            claimed_program: ask.who.claimed().program.clone(),
         });
         if let Some(cutoff) = *self.cutoff.lock().unwrap() {
             if ask.at >= cutoff {
@@ -59,14 +59,14 @@ impl RightsRules for Rules {
                 _ => Verdict::Allow,
             },
             CREATE => Verdict::Allow,
-            SET if self.setters.lock().unwrap().contains(&ask.who.person) => Verdict::Allow,
+            SET if self.setters.lock().unwrap().contains(ask.who.person()) => Verdict::Allow,
             "change.revert" if self.revert_ok.load(Ordering::SeqCst) => Verdict::Allow,
             "change.revert" => Verdict::deny("no-revert"),
             _ => match ask
                 .record
                 .and_then(|r| self.owners.lock().unwrap().get(r).cloned())
             {
-                Some(owner) if owner == ask.who.person => Verdict::Allow,
+                Some(owner) if &owner == ask.who.person() => Verdict::Allow,
                 Some(_) => Verdict::deny("not-owner"),
                 None => Verdict::deny("unknown-record"),
             },
@@ -79,7 +79,7 @@ impl RightsRules for Rules {
             return None;
         }
         let owners = self.owners.lock().unwrap();
-        (field == "secret" && owners.get(record) != Some(&who.person))
+        (field == "secret" && owners.get(record) != Some(who.person()))
             .then_some(HiddenReason::NoRight)
     }
 }

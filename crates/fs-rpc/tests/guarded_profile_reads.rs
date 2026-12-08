@@ -98,13 +98,13 @@ fn the_module_sees_the_profile_of_the_run_before_and_after_introduce() {
             .applied
             .borrow()
             .iter()
-            .map(|cx| cx.run.clone())
+            .map(|cx| cx.run().cloned())
             .collect();
         let w = Some(profile("writer"));
         assert_eq!(seen, [w.clone(), None, w, None]);
         // introduce replaced `claimed` and nothing else.
         assert_eq!(
-            g.core().applied.borrow()[2].claimed.program,
+            g.core().applied.borrow()[2].claimed().program,
             "org.example.Prog"
         );
     });

@@ -48,7 +48,7 @@ impl LockRightsOfSeat for OwnerIsAdmin {
 }
 
 fn owns(who: &Context, owner: Option<&PersonRef>) -> bool {
-    owner.is_some_and(|o| o.id == who.person.id)
+    owner.is_some_and(|o| o.id == who.person().id)
 }
 
 fn no_right(what: &str) -> Coded<SettingCode> {

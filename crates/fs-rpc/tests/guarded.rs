@@ -62,8 +62,8 @@ fn g2_origin_program_from_introduce_person_from_the_connection() {
         assert_eq!(w.origin_person.as_deref(), Some(ALICE));
         assert!(!w.activity_zero);
         let cx = g.core().applied.borrow()[0].clone();
-        assert_eq!(cx.person, person(ALICE));
-        assert_eq!(cx.claimed.instance, "win-7");
+        assert_eq!(*cx.person(), person(ALICE));
+        assert_eq!(cx.claimed().instance, "win-7");
         // `changes` of the asking program finds it.
         let r = alice.changes_request().send().promise.await.unwrap();
         assert_eq!(r.get().unwrap().get_items().unwrap().len(), 1);
@@ -91,7 +91,7 @@ fn g3_two_connections_two_claims() {
             .applied
             .borrow()
             .iter()
-            .map(|c| c.claimed.program.clone())
+            .map(|c| c.claimed().program.clone())
             .collect();
         assert_eq!(seen, ["one", "three", ""]);
     });

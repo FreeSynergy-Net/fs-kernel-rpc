@@ -201,9 +201,9 @@ fn the_stamp_is_the_connection_the_invocation_and_the_declaration() {
         );
         let sent = spy.seen.borrow()[0].clone();
         let (who, command) = (sent.who(), sent.command());
-        assert_eq!(who.person, person(OWNER));
-        assert_eq!(who.actor, Actor::Person);
-        assert!(who.run.is_none() && who.link().living());
+        assert_eq!(*who.person(), person(OWNER));
+        assert_eq!(who.actor(), Actor::Person);
+        assert!(who.run().is_none() && who.link().living());
         assert_eq!(
             (command.kind.as_str(), command.activity.as_str()),
             ("Note", "Create")

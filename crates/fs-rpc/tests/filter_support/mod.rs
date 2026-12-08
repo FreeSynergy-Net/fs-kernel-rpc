@@ -134,14 +134,14 @@ struct Rules;
 
 impl RightsRules for Rules {
     fn may(&self, ask: &Ask<'_>) -> Verdict {
-        let second = ask.who.person == person(SECOND);
+        let second = *ask.who.person() == person(SECOND);
         if second && ask.command == READ_COMMAND && ask.record == Some(STRUCK) {
             return Verdict::deny("no-read");
         }
         Verdict::Allow
     }
     fn hidden(&self, who: &Context, _: &str, field: &str) -> Option<HiddenReason> {
-        (field == "secret" && who.person == person(SECOND)).then_some(HiddenReason::NoRight)
+        (field == "secret" && *who.person() == person(SECOND)).then_some(HiddenReason::NoRight)
     }
 }
 

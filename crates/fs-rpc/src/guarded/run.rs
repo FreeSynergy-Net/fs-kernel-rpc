@@ -148,11 +148,11 @@ impl Ports {
     ) -> Result<Rc<Run>, Refusal> {
         let cx = by.context();
         let Some(parent) = by.run() else {
-            if cx.actor != Actor::Person {
+            if cx.actor() != Actor::Person {
                 return Err(Refusal::forbidden("no-profile"));
             }
             let trail = Trail::from_frames(vec![frame]);
-            return Ok(Run::new(cx.person, asked, None, trail));
+            return Ok(Run::new(cx.person().clone(), asked, None, trail));
         };
         self.clears(by, START_COMMAND, at).await?;
         let own = parent.permits(self.permits.as_ref()).await?;
@@ -164,6 +164,11 @@ impl Ports {
         let trail = parent
             .trail
             .enter(frame, usize::try_from(depth).unwrap_or(usize::MAX))?;
-        Ok(Run::new(cx.person, asked, Some(parent.clone()), trail))
+        Ok(Run::new(
+            cx.person().clone(),
+            asked,
+            Some(parent.clone()),
+            trail,
+        ))
     }
 }

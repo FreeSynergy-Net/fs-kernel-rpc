@@ -148,7 +148,7 @@ impl Ports {
     pub(crate) async fn clears_stamp(&self, seat: &Seat, stamped: &Stamped) -> Result<(), Refusal> {
         let (cx, at) = (stamped.who(), stamped.at());
         let Some(run) = seat.run() else {
-            if cx.actor == Actor::Person {
+            if cx.actor() == Actor::Person {
                 return Ok(());
             }
             return Err(Permit::empty()
@@ -166,7 +166,7 @@ impl Ports {
             Some(conditions) => {
                 let facts = [
                     Value::new(ABOUT_RUN, run.id()),
-                    Value::new(ABOUT_SENDER, &cx.person.id.canonical()),
+                    Value::new(ABOUT_SENDER, &cx.person().id.canonical()),
                 ];
                 conditions.ask(asked.conditions(), &facts, at).await
             }

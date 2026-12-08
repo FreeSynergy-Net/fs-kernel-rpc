@@ -98,10 +98,10 @@ pub(super) fn write_cursor(mut out: cursor::Builder<'_>, next: &str) {
 }
 
 fn write_origin(mut out: origin::Builder<'_>, o: &Origin) {
-    out.set_person(o.person.as_str());
-    out.set_program(o.program.as_str());
-    out.set_instance(o.instance.as_str());
-    out.set_device(o.device.as_str());
+    out.set_person(o.person());
+    out.set_program(o.program());
+    out.set_instance(o.instance());
+    out.set_device(o.device());
 }
 
 fn parse_uuid(text: &str) -> Result<Uuid> {

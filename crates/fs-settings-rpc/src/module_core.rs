@@ -111,7 +111,7 @@ impl<S: SettingsStore + 'static> SettingsCore<S> {
         cx: &Context,
         f: impl FnOnce(&Settings) -> Result<T, Refusal> + Send + 'static,
     ) -> Result<T, Refusal> {
-        let (settings, user) = (self.settings.clone(), os_user_of_module(&cx.caller));
+        let (settings, user) = (self.settings.clone(), os_user_of_module(cx.caller()));
         blocking(move || scoped(user, || f(&settings)))
             .await
             .map_err(|_| refuse("unavailable", 503, "store call failed"))?
@@ -261,7 +261,7 @@ impl<S: SettingsStore + 'static> ModuleCore for SettingsCore<S> {
         }
         let key = Self::key_of(asked)?;
         let text = self.text_arg(asked, set)?.map(str::to_owned);
-        if cx.person.id != self.owner.id {
+        if cx.person().id != self.owner.id {
             return Err(refuse("forbidden", 403, "no-right"));
         }
         let who = cx.clone();

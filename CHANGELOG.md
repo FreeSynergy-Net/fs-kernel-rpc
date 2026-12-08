@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+Contract port (0.6.0 line, needs fs-interfaces with private `Context` and `Origin` fields and `fs-settings` that reads them through functions - not published, does not build from the registry): `fs-rpc` and `fs-settings-rpc` read them through the reading functions. No behaviour change. Written with the help of AI (Claude Sonnet 5.5).
+- Auf Deutsch: Anpassung an den Vertrag (Linie 0.6.0): Felder von `Context` und `Origin` werden ueber Lese-Funktionen gelesen. Keine Verhaltensaenderung. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Fix (door review M-1, SECURITY; 0.6.0 line): a command whose `sees` parameter has a value is refused `unsupported` 501 (`sees`), after the rules and before `apply`, until the door redeems proofs; before, it reached the module with nothing checked. An empty or absent parameter passes. Test `tests/guarded_sees.rs`. Written with the help of Claude (Anthropic, Sonnet 5.5).
 - Auf Deutsch: Fix (SICHERHEIT): ein Befehl mit einem Wert in einem `sees`-Parameter wird abgelehnt (`unsupported` 501), bis die Tuer Nachweise einloest. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 

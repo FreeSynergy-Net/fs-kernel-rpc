@@ -116,7 +116,7 @@ fn a_child_run_gets_the_overlap_and_never_more() {
                 .await
                 .is_err()
         );
-        assert_eq!(seat.context().run, Some(profile("wide")));
+        assert_eq!(seat.context().run(), Some(&profile("wide")));
     });
 }
 
@@ -208,7 +208,7 @@ fn a_run_seat_is_a_bot_and_belongs_to_its_person() {
     let seat = p
         .seat(&Caller::new("alice", None), Some(alices.clone()))
         .expect("a seat");
-    assert_eq!(seat.context().actor, Actor::Bot);
+    assert_eq!(seat.context().actor(), Actor::Bot);
     assert!(p.seat(&Caller::new("bob", None), Some(alices)).is_none());
 }
 
@@ -286,8 +286,8 @@ fn every_connection_of_a_run_door_is_a_run_seat() {
         // One run, one budget, however many connections.
         assert_eq!(invoke(&two, CREATE, "", &[("text", "x")]).await.status, 403);
         assert_eq!(
-            g.core().applied.borrow()[0].run,
-            ProfileRef::named("writer").ok()
+            g.core().applied.borrow()[0].run(),
+            ProfileRef::named("writer").ok().as_ref()
         );
         assert!(
             !invoke(&seat(&g, "runalice", "writer"), CREATE, "", &[])
