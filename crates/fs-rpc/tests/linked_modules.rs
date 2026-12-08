@@ -2,171 +2,24 @@
 //! redeem-only links, and the end of one module that waits for its writes.
 //!
 //! Pattern: Test (in-process, jobs of `Hold::call`; the makers are test doubles over the notes module).
-#![allow(clippy::field_reassign_with_default)]
 
 mod guarded_support;
+mod linked_support;
 
 use std::collections::BTreeMap;
 use std::io;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
-use std::thread::ThreadId;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use capnp::capability::{Client, FromClientHook};
+use capnp::capability::FromClientHook;
 use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::object::{Command, Keyed, Registry};
 use fs_interfaces::owner::fake::person;
-use fs_rpc::{
-    Caller, CatalogFile, Composition, Guarded, Hold, Made, Maker, OsUserIsPerson, PerConnection,
-    Redeemable, Start, Stop, Underway, hold_linked,
-};
-use fs_types::PersonRef;
-use futures::future::LocalBoxFuture;
+use fs_rpc::{Hold, OsUserIsPerson, hold_linked};
+use guarded_support::CREATE;
 use guarded_support::client::{ALICE, BOB, invoke_if};
-use guarded_support::{CREATE, Notes, Rules};
+use linked_support::{composition, maker, registry, slow_write, source};
 
 const LIMIT: Duration = Duration::from_secs(10);
-
-/// What a maker saw when it made its module.
-#[derive(Default)]
-struct Seen {
-    makes: AtomicUsize,
-    thread: Mutex<Option<ThreadId>>,
-    owner: Mutex<Option<PersonRef>>,
-    links: Mutex<Vec<String>>,
-    refused_send: Mutex<Option<String>>,
-    ending: Mutex<Option<(Stop, Underway)>>,
-    written: Arc<AtomicBool>,
-}
-
-struct TestMaker {
-    key: &'static str,
-    needs: &'static [&'static str],
-    me: Option<&'static str>,
-    fails: bool,
-    /// `make` leaves a slow write in the work under way.
-    writes_at_start: bool,
-    rules: Rules,
-    seen: Arc<Seen>,
-}
-
-struct TestModule {
-    door: Guarded<Notes>,
-    me: Option<PersonRef>,
-}
-
-impl PerConnection for TestModule {
-    fn bootstrap(&mut self, caller: &Caller) -> Client {
-        self.door.bootstrap(caller)
-    }
-}
-
-impl Made for TestModule {
-    fn me(&self) -> Option<PersonRef> {
-        self.me.clone()
-    }
-
-    fn redeemable(&self) -> Option<&dyn Redeemable> {
-        Some(&self.door)
-    }
-}
-
-fn slow_write(underway: Underway, written: Arc<AtomicBool>) {
-    tokio::task::spawn_local(async move {
-        let _ = underway
-            .run_to_end(async move {
-                tokio::time::sleep(Duration::from_millis(300)).await;
-                written.store(true, Ordering::SeqCst);
-            })
-            .await;
-    });
-}
-
-impl Keyed for TestMaker {
-    fn key(&self) -> &str {
-        self.key
-    }
-}
-
-impl Maker for TestMaker {
-    fn needs(&self) -> &[&str] {
-        self.needs
-    }
-
-    fn catalog(&self) -> &'static [CatalogFile] {
-        &[]
-    }
-
-    fn make(&self, start: Start) -> LocalBoxFuture<'_, io::Result<Box<dyn Made>>> {
-        Box::pin(async move {
-            let seen = &self.seen;
-            seen.makes.fetch_add(1, Ordering::SeqCst);
-            *seen.thread.lock().unwrap() = Some(std::thread::current().id());
-            *seen.owner.lock().unwrap() = start.owner().cloned();
-            *seen.ending.lock().unwrap() = Some((start.stop(), start.underway()));
-            for other in ["a", "b", "c"] {
-                if let Some(link) = start.link(other) {
-                    seen.links.lock().unwrap().push(other.to_owned());
-                    let sent = link.send(Command::new("Note", "Create", CREATE)).await;
-                    *seen.refused_send.lock().unwrap() = sent.err().map(|r| r.detail);
-                }
-            }
-            if self.writes_at_start {
-                slow_write(start.underway(), seen.written.clone());
-                tokio::task::yield_now().await;
-            }
-            if self.fails {
-                return Err(io::Error::other("this maker fails"));
-            }
-            // The source of persons has no owner in its start value and brings its own.
-            let ports = match self.me {
-                Some(me) if start.owner().is_none() => {
-                    start.ports_with(fs_rpc::FixedPerson(person(me)))
-                }
-                // A source that can serve but tells no owner.
-                None if self.key == "a" => start.ports_with(fs_rpc::FixedPerson(person(BOB))),
-                _ => start.ports()?,
-            };
-            Ok(Box::new(TestModule {
-                door: Guarded::new(Notes::new(self.rules.clone()), ports),
-                me: self.me.map(person),
-            }) as Box<dyn Made>)
-        })
-    }
-}
-
-fn maker(key: &'static str, needs: &'static [&'static str]) -> (TestMaker, Arc<Seen>) {
-    let seen = Arc::new(Seen::default());
-    let maker = TestMaker {
-        key,
-        needs,
-        me: None,
-        fails: false,
-        writes_at_start: false,
-        rules: Rules::default(),
-        seen: seen.clone(),
-    };
-    (maker, seen)
-}
-
-fn source() -> (TestMaker, Arc<Seen>) {
-    let (mut a, seen) = maker("a", &[]);
-    a.me = Some(ALICE);
-    (a, seen)
-}
-
-fn registry(makers: Vec<TestMaker>) -> Arc<Registry<dyn Maker>> {
-    let mut all: Registry<dyn Maker> = Registry::new();
-    for one in makers {
-        all.register(Box::new(one)).unwrap();
-    }
-    Arc::new(all)
-}
-
-fn composition() -> Composition {
-    Composition::new("a", |key| std::path::PathBuf::from("unused").join(key))
-}
 
 fn create(hold: &Hold) -> (bool, u16) {
     hold.call(
