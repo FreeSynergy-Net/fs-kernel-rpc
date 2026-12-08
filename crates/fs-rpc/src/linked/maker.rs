@@ -15,7 +15,7 @@ use futures::future::LocalBoxFuture;
 
 use super::Start;
 use crate::transport::{Caller, PerConnection};
-use crate::{Guarded, Reader, Redeemer};
+use crate::{Guarded, ProviderName, Reader, Redeemer};
 
 /// One file of a module's catalog, compiled in: what an installed module has in its folder (`commands.json`, `forms.json`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,11 +78,11 @@ pub trait Made: PerConnection {
 pub trait Readable {
     /// The read link of the module `held_by` for what it `reads`, over a BOT seat of its own made from `caller`.
     /// Called by the composition root alone.
-    fn reader_for(&self, held_by: &str, reads: &KindSet, caller: &Caller) -> Reader;
+    fn reader_for(&self, held_by: &ProviderName, reads: &KindSet, caller: &Caller) -> Reader;
 }
 
 impl<M: ModuleCore> Readable for Guarded<M> {
-    fn reader_for(&self, held_by: &str, reads: &KindSet, caller: &Caller) -> Reader {
+    fn reader_for(&self, held_by: &ProviderName, reads: &KindSet, caller: &Caller) -> Reader {
         self.reader(held_by, reads, caller)
     }
 }

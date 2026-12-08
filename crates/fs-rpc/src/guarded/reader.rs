@@ -2,7 +2,8 @@
 //!
 //! Pattern: Protection Proxy over the ONE link standard (`Dispatch`/`Link`) - pages and trees of the published kinds the
 //! holder declared, under a BOT seat the OWNER's door made and stamped with the holder's key. Everything else is refused.
-//! Deviation: none. The person's rights are never carried over, and nothing dials as the same OS user.
+//! Deviation: none. The person's rights are never carried over (the seat stands for NOBODY), and nothing dials as the
+//! same OS user. The bound to the published kinds is the DOOR's (`published.rs`), not the module's rules.
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
@@ -12,10 +13,12 @@ use fs_interfaces::module::{Applied, ModuleCore, Page, PageQuery, Refusal};
 use fs_interfaces::object::{
     Command, Dispatch, Keyed, Link, Node, Proof, ProofAsk, Redeem, Reply, Sight, TreeAsk,
 };
-use fs_kernel_rights::KindSet;
+use fs_kernel_rights::{KindSet, RecordKinds};
 use fs_types::{CheckedName, KindName};
 
 use super::Guarded;
+use super::published::Published;
+use crate::ProviderName;
 use crate::transport::Caller;
 
 fn refused<'a, T: 'a>(why: &str) -> Reply<'a, T> {
@@ -40,23 +43,31 @@ impl Reader {
 }
 
 impl<M: ModuleCore> Guarded<M> {
-    /// The kinds this module publishes to the modules that need it. Its rules must let a bot read them
-    /// (`fs_kernel_rights::PublishedRead`) and its ports must know the profile [`NeighbourRead`](crate::NeighbourRead).
-    /// Called by the composition root's maker, before links are handed out. Nothing named = nothing published.
+    /// The kinds this module publishes to the modules that need it, and which of its records is of which (`records`). The
+    /// door strikes every other record from what a neighbour reads, whatever the rules say. The rules must still let a bot
+    /// read them (`fs_kernel_rights::PublishedRead`) and the ports must know the profile
+    /// [`NeighbourRead`](crate::NeighbourRead). The neighbour's seat stands for a person nobody is: a module that picks
+    /// the records of a page by person must give published ones to anybody. Called by the composition root's maker, before
+    /// links are handed out. Nothing named = nothing published.
     #[must_use]
-    pub fn publishes(mut self, kinds: KindSet) -> Self {
-        self.published = kinds;
+    pub fn publishes(mut self, kinds: KindSet, records: impl RecordKinds + 'static) -> Self {
+        self.published = Published::of(kinds, records);
         self
     }
 
     /// The read link of the module `held_by`, for the kinds it `reads` AND this module publishes. ONLY the composition
     /// root calls this, and it hands the link to that module alone.
     #[must_use]
-    pub fn reader(&self, held_by: &str, reads: &KindSet, caller: &Caller) -> Reader {
-        let seat = self.ports().neighbour_seat(caller, held_by).map(Rc::new);
+    pub fn reader(&self, held_by: &ProviderName, reads: &KindSet, caller: &Caller) -> Reader {
+        let bound = self.published.meet(reads);
+        let kinds = bound.kinds().clone();
+        let seat = self
+            .ports()
+            .neighbour_seat(caller, held_by, bound)
+            .map(Rc::new);
         Reader {
             inner: Box::new(self.linked(seat)),
-            kinds: self.published.meet(reads),
+            kinds,
         }
     }
 }

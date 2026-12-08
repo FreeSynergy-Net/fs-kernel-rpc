@@ -13,7 +13,9 @@ use fs_kernel_rights::{
     CommandSet, FieldRef, InstallationOwner, NO_CONNECTION, NOT_A_PERSON, NOT_THE_OWNER, Nothing,
     OnlyCommands, OwnerExtra, OwnerOnly, READ_ONLY, RefusalCode,
 };
-use fs_kernel_rights::{KindSet, PublishedRead, RecordKinds};
+use fs_kernel_rights::{
+    KeptRecord, KindSet, KindsBroken, PublishedRead, RecordKinds, check_record_kinds,
+};
 use fs_types::{CheckedName, KindName, PersonRef, Utc};
 
 /// The words of the door, commands of a module and one nobody declares.
@@ -290,4 +292,28 @@ fn published_read_opens_the_read_of_a_published_kind_only() {
     assert!(rules.hidden(&bot, "Source", "name").is_some());
     drop(alive);
     assert!(!ask(READ_COMMAND, Some("Offer")).is_allowed(), "ended");
+}
+
+/// Kit rows RK1, RK2: an id names one kind, and the module says that kind or none.
+#[test]
+fn the_record_kinds_kit_refuses_a_shared_id_and_a_wrong_kind() {
+    struct AllOffers;
+    impl RecordKinds for AllOffers {
+        fn kind_of(&self, _: &str) -> Option<KindName> {
+            KindName::parse("Offer").ok()
+        }
+    }
+    let kept = |id: &str, kind: &str| KeptRecord::new(id, KindName::parse(kind).expect("a kind"));
+    let good = [kept("a", "Offer"), kept("b", "Offer")];
+    assert_eq!(check_record_kinds(&AllOffers, &good), Ok(()));
+    let shared = [kept("a", "Offer"), kept("a", "Source")];
+    assert_eq!(
+        check_record_kinds(&AllOffers, &shared),
+        Err(KindsBroken::TwoKinds(kept("a", "Source")))
+    );
+    let wrong = [kept("s", "Source")];
+    assert_eq!(
+        check_record_kinds(&AllOffers, &wrong),
+        Err(KindsBroken::OtherKind(kept("s", "Source")))
+    );
 }

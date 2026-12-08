@@ -4,6 +4,9 @@ Version = tag.
 
 ## 0.6.1
 
+Review of the above (SECURITY; nothing released yet): the door itself holds a read link to the published kinds (`Guarded::publishes(kinds, RecordKinds)`), whatever the module's rules say; the neighbour's seat stands for nobody instead of the owner; `RecordKinds` requires ids unique across a module's kinds, checked by `check_record_kinds`; `reader` and `Readable::reader_for` take a `ProviderName`. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Die Tuer selbst beschraenkt den Nachbarn auf veroeffentlichte Arten; sein Sitz steht fuer niemanden. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Appending (TS-2, CO-2, CO-3; SECURITY): the door serves `tree` from the module's `page` and the form's `= parent` relation, over the wire and the linked link, with its own maxima and cursors bound to asker and ask. `fs_kernel_rights::PublishedRead`, `KindSet`, `RecordKinds`; the read link between modules (`Reader`, `Readable`, `Maker::reads`, `Start::with_neighbours`) under the shipped profile `neighbour-read` (`NeighbourRead`), for the kinds a door `publishes`. Nothing is published or read unless named. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Die Tuer liefert `tree`; Module lesen bei Nachbarn nur veroeffentlichte Arten, nur lesend, als Bot. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 

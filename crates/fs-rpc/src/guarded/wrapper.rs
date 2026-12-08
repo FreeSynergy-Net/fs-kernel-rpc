@@ -21,10 +21,10 @@ use capnp::capability::Client;
 use capnp_rpc::new_client;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::{ChangeRef, ModuleCore};
-use fs_kernel_rights::KindSet;
 
 use super::conn::Conn;
 use super::proofs::Proofs;
+use super::published::Published;
 use super::tree_cursors::TreeCursors;
 use super::{Ports, Run, Seat, WatchHub};
 use crate::clock::Clock;
@@ -42,8 +42,8 @@ pub struct Guarded<M: ModuleCore> {
     pub(super) proofs: Rc<Proofs>,
     /// The cursors of the trees: ONE store for all links.
     cursors: Rc<TreeCursors>,
-    /// The kinds neighbours may read; empty unless the maker says so.
-    pub(super) published: KindSet,
+    /// What neighbours may read; nothing unless the maker says so.
+    pub(super) published: Published,
 }
 
 impl<M: ModuleCore> Guarded<M> {
@@ -75,7 +75,7 @@ impl<M: ModuleCore> Guarded<M> {
             clock,
             proofs: Rc::default(),
             cursors: Rc::default(),
-            published: KindSet::NONE,
+            published: Published::default(),
         }
     }
 

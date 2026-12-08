@@ -116,6 +116,11 @@ impl<M: ModuleCore> Conn<M> {
             .map_err(|r| self.scrub(&cx, r, record))
     }
 
+    /// Whether this seat may be shown `record` at all ([`Seat::shows`]); no seat is shown nothing.
+    pub(super) fn seat_shows(&self, record: &str) -> bool {
+        self.seat.as_deref().is_some_and(|seat| seat.shows(record))
+    }
+
     /// Fill `may` and `hidden` from the rules. The module lists the commands it offers; the wrapper only strikes out what is
     /// not declared and what the rules refuse, and a hidden field loses its value (nothing leaks through `values`).
     /// Returns whether a record was struck out by the read right.
@@ -124,6 +129,10 @@ impl<M: ModuleCore> Conn<M> {
         let at = (self.clock)();
         // The read right first: a record the rules refuse `form.read` is not in the answer (it is not hidden, it is not there).
         let before = page.records.len();
+        // Before the rules: a link between modules is held to the published kinds by the door itself.
+        if let Some(published) = self.seat.as_deref().and_then(Seat::bound) {
+            published.cut(page);
+        }
         page.records.retain(|r| {
             rules
                 .may(&Ask::new(cx, READ_COMMAND, Some(&r.id), at))
@@ -205,7 +214,8 @@ impl<M: ModuleCore> Conn<M> {
         let rules = self.core.rules();
         let seen = rules
             .may(&Ask::new(&cx, READ_COMMAND, Some(record), at))
-            .is_allowed();
+            .is_allowed()
+            & self.seat_shows(record);
         let open = rules.hidden(&cx, record, field).is_none();
         match blob {
             Ok(blob) if seen & open => Ok(blob),
@@ -273,8 +283,9 @@ impl<M: ModuleCore> Conn<M> {
         let mut page = self.core.changes(&cx, query).await?;
         // The module filters by the claimed program (not proven); the rules decide what this person may see, as at `watch`.
         let (rules, at) = (self.core.rules(), (self.clock)());
-        page.changes
-            .retain(|c| follow.admits(c) && hears_of(rules, &cx, &c.object, at));
+        page.changes.retain(|c| {
+            follow.admits(c) && self.seat_shows(&c.object) && hears_of(rules, &cx, &c.object, at)
+        });
         let weight: usize = page
             .changes
             .iter()

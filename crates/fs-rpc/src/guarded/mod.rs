@@ -15,6 +15,7 @@ mod own_words;
 mod owner_service;
 mod ports;
 mod proofs;
+mod published;
 mod reader;
 mod run;
 mod run_ids;

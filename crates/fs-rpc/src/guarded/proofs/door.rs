@@ -97,7 +97,8 @@ impl<M: ModuleCore> Conn<M> {
             .core
             .rules()
             .may(&Ask::new(cx, READ_COMMAND, Some(record), at))
-            .is_allowed();
+            .is_allowed()
+            & self.seat_shows(record);
         if there & seen {
             Ok(())
         } else {

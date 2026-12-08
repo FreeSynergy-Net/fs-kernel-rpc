@@ -18,5 +18,7 @@ pub use code::{NO_CONNECTION, NOT_A_PERSON, NOT_THE_OWNER, READ_ONLY, RefusalCod
 pub use extra::{FieldRef, Nothing, OwnerExtra};
 pub use only::{CommandSet, OnlyCommands};
 pub use owner::OwnerOnly;
-pub use published::{KindSet, PublishedRead, RecordKinds};
+pub use published::{
+    KeptRecord, KindSet, KindsBroken, PublishedRead, RecordKinds, check_record_kinds,
+};
 pub use source::InstallationOwner;

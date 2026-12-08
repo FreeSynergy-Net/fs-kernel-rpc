@@ -6,23 +6,25 @@
 mod guarded_support;
 mod tree_support;
 
-use fs_interfaces::module::PageQuery;
+use fs_interfaces::module::{Ask, Context, HiddenReason, PageQuery, RightsRules, Verdict};
 use fs_interfaces::object::{Command, Dispatch, Link, PROVABLE, ProofAsk, Sight};
 use fs_interfaces::owner::fake::person;
 use fs_kernel_rights::{KindSet, OwnerOnly, PublishedRead};
-use fs_rpc::{Caller, Guarded, NeighbourRead, NoPermits, Ports, Reader};
+use fs_rpc::{Caller, Guarded, NeighbourRead, NoPermits, Ports, ProviderName, Reader};
+use fs_types::CheckedName;
 use guarded_support::client::run;
 use tree_support::*;
 
 fn publisher(ports: Ports) -> Guarded<Store> {
     let offers = KindSet::of([kind(OFFER)]);
     let rules = PublishedRead::new(offers.clone(), Kinds, OwnerOnly::new(person(OWNER)));
-    guarded(rules, ports).publishes(offers)
+    guarded(rules, ports).publishes(offers, Kinds)
 }
 
 fn reader(g: &Guarded<Store>, reads: &[&str]) -> Reader {
     let reads = KindSet::of(reads.iter().map(|k| kind(k)));
-    g.reader("test.packages", &reads, &Caller::new("owner", None))
+    let holder = ProviderName::parse("test.packages").expect("a provider");
+    g.reader(&holder, &reads, &Caller::new("owner", None))
 }
 
 #[test]
@@ -63,5 +65,79 @@ fn a_read_link_without_the_shipped_profile_reads_nothing() {
         let g = publisher(ports());
         let page = reader(&g, &[OFFER]).page(OFFER, PageQuery::default()).await;
         assert_eq!(page.err().map(|no| no.kind).as_deref(), Some("forbidden"));
+    });
+}
+
+/// Pattern: Test double - rules that refuse nobody anything.
+struct AllowAll;
+
+impl RightsRules for AllowAll {
+    fn may(&self, _: &Ask<'_>) -> Verdict {
+        Verdict::Allow
+    }
+    fn hidden(&self, _: &Context, _: &str, _: &str) -> Option<HiddenReason> {
+        None
+    }
+}
+
+/// Pattern: Test double - rules that go by the person alone: the owner sees everything, anybody else nothing.
+struct OwnerByPerson;
+
+impl RightsRules for OwnerByPerson {
+    fn may(&self, ask: &Ask<'_>) -> Verdict {
+        if *ask.who.person() == person(OWNER) {
+            Verdict::Allow
+        } else {
+            Verdict::deny("not-the-owner")
+        }
+    }
+    fn hidden(&self, who: &Context, _: &str, _: &str) -> Option<HiddenReason> {
+        (*who.person() != person(OWNER)).then_some(HiddenReason::NoRight)
+    }
+}
+
+fn open_to(rules: impl RightsRules + 'static) -> Guarded<Store> {
+    let offers = KindSet::of([kind(OFFER)]);
+    guarded(rules, ports().with_permits(NeighbourRead(NoPermits))).publishes(offers, Kinds)
+}
+
+/// M1: the door holds the link to the published kinds, whatever the rules, the label and the form say.
+#[test]
+fn the_door_bounds_the_link_even_with_rules_that_allow_everything() {
+    run(async {
+        let g = open_to(AllowAll);
+        let neighbour = reader(&g, &[OFFER, SOURCE]);
+        for form in [FORM, "source@1.0.0", ""] {
+            let mut query = PageQuery::default();
+            query.form = form.to_owned();
+            let page = neighbour.page(OFFER, query).await.expect("a page");
+            assert!(page.records.iter().any(|r| r.id == "root"), "{form}");
+            assert!(page.records.iter().all(|r| !r.id.starts_with("source")));
+            assert!(page.may.is_empty() && page.records.iter().all(|r| r.may.is_empty()));
+            assert_eq!(page.total, None);
+        }
+        assert_eq!(refusal(&neighbour, ask("source-1", 0)).await, "not-found");
+        // The program's own link of the same door is not narrowed.
+        let own = link(&g, "owner").page(SOURCE, PageQuery::default()).await;
+        assert!(
+            own.expect("a page")
+                .records
+                .iter()
+                .any(|r| r.id == "source-1")
+        );
+        // A holder that reads another kind gets no offer either.
+        assert!(reader(&g, &[SOURCE]).kinds().is_empty());
+    });
+}
+
+/// M2: the neighbour's seat is nobody, so rules by person give it nothing of the owner's view.
+#[test]
+fn rules_by_person_give_the_neighbour_nothing_of_the_owner() {
+    run(async {
+        let g = open_to(OwnerByPerson);
+        let neighbour = reader(&g, &[OFFER]);
+        let page = neighbour.page(OFFER, PageQuery::default()).await;
+        assert!(page.is_ok_and(|p| p.records.is_empty()));
+        assert_eq!(refusal(&neighbour, ask("root", 1)).await, "not-found");
     });
 }

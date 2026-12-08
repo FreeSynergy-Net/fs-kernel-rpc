@@ -51,9 +51,69 @@ impl KindSet {
 }
 
 /// Pattern: Strategy - the module's own knowledge of what kind a record it keeps is.
+///
+/// PRECONDITION (SECURITY): a record id names ONE record across all kinds of the module. The contract's `Ask` carries no
+/// kind, so the id alone decides: were a record of a kind that is not published to share the id of a published one, it
+/// would be read WHOLE by anyone on a living connection. A module that cannot say for sure answers `None` (not shown).
+/// Every module that publishes runs [`check_record_kinds`] over its records.
 pub trait RecordKinds: Send + Sync {
-    /// The kind of `record`; `None` for one the module does not keep. It is told nothing about the asker.
+    /// The kind of `record`; `None` for one the module does not keep, or for an id it cannot tie to one kind. It is told
+    /// nothing about the asker.
     fn kind_of(&self, record: &str) -> Option<KindName>;
+}
+
+/// Pattern: Value Object - one record a module keeps, as the kit [`check_record_kinds`] is told it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct KeptRecord {
+    id: String,
+    kind: KindName,
+}
+
+impl KeptRecord {
+    /// The record `id` the module keeps as a `kind`.
+    #[must_use]
+    pub fn new(id: &str, kind: KindName) -> Self {
+        Self {
+            id: id.to_owned(),
+            kind,
+        }
+    }
+}
+
+/// Pattern: Value Object - the first kit row a module broke.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum KindsBroken {
+    /// RK1: one id is kept as two kinds.
+    TwoKinds(KeptRecord),
+    /// RK2: [`RecordKinds::kind_of`] says another kind than the one the record is kept as (saying none is allowed:
+    /// that record is then not shown).
+    OtherKind(KeptRecord),
+}
+
+/// The conformance kit of [`RecordKinds`]: `kept` are all records of the module (its samples in a test).
+///
+/// # Errors
+/// The first broken row.
+pub fn check_record_kinds(
+    records: &dyn RecordKinds,
+    kept: &[KeptRecord],
+) -> Result<(), KindsBroken> {
+    let mut seen = std::collections::BTreeMap::new();
+    for one in kept {
+        if seen
+            .insert(&one.id, &one.kind)
+            .is_some_and(|k| *k != one.kind)
+        {
+            return Err(KindsBroken::TwoKinds(one.clone()));
+        }
+    }
+    for one in kept {
+        if records.kind_of(&one.id).is_some_and(|k| k != one.kind) {
+            return Err(KindsBroken::OtherKind(one.clone()));
+        }
+    }
+    Ok(())
 }
 
 /// Pattern: Specification - `form.read` of a record of a published kind, on a living connection, passes for whoever asks,

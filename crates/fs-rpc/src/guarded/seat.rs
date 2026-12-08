@@ -16,7 +16,7 @@ use fs_interfaces::module::{
     Invocation, Refusal, Value,
 };
 use fs_interfaces::object::{Command, Permit, ProfileRef, Stamped, Used};
-use fs_types::{BasicValue, Utc};
+use fs_types::{BasicValue, CheckedName, PersonArt, PersonRef, Reference, Utc};
 
 use super::WATCH_COMMAND;
 use super::conditions::{ABOUT_RUN, ABOUT_SENDER};
@@ -24,7 +24,9 @@ use super::exits::leaving;
 use super::neighbour::NEIGHBOUR_READ;
 use super::own_words::own_words;
 use super::ports::{ActorOfConnection, AllBots, Ports};
+use super::published::Published;
 use super::run::Run;
+use crate::ProviderName;
 use crate::transport::Caller;
 
 #[cfg(test)]
@@ -39,12 +41,28 @@ thread_local! {
 pub struct Seat {
     cx: RefCell<Context>,
     run: Option<Rc<Run>>,
-    /// The profile of a link that is no run (a read link between modules).
-    standing: Option<ProfileRef>,
+    /// The profile and the bound of a link that is no run (a read link between modules).
+    standing: Option<Standing>,
     connection: Connection,
 }
 
+/// Pattern: Value Object - what a read link is held to: the shipped profile and the records it may be shown.
+struct Standing {
+    profile: ProfileRef,
+    published: Published,
+}
+
 impl Seat {
+    /// The bound of a read link between modules; `None` for every other seat.
+    pub(super) fn bound(&self) -> Option<&Published> {
+        self.standing.as_ref().map(|standing| &standing.published)
+    }
+
+    /// Whether the door may show `record` on this seat at all. The rules of the module are asked besides, never instead.
+    pub(super) fn shows(&self, record: &str) -> bool {
+        self.bound().is_none_or(|published| published.shows(record))
+    }
+
     /// The context a module is handed.
     #[must_use]
     pub fn context(&self) -> Context {
@@ -94,21 +112,31 @@ impl Ports {
         self.seat_asking(self.actor.as_ref(), caller, run)
     }
 
-    /// The seat of a read link between modules: a BOT acting for the person `caller` stands for, under the shipped
-    /// profile `neighbour-read` (stamped here, never named by a caller), its caller named by the holder's key.
-    pub(crate) fn neighbour_seat(&self, caller: &Caller, held_by: &str) -> Option<Seat> {
+    /// The seat of a read link between modules: a BOT standing for NOBODY (a random reference of its own, so no rule that
+    /// goes by person gives it anybody's view), under the shipped profile `neighbour-read` (stamped here, never named by a
+    /// caller), held to `published`, its caller named by the holder's key. `None`: `caller` has no known person.
+    pub(super) fn neighbour_seat(
+        &self,
+        caller: &Caller,
+        held_by: &ProviderName,
+        published: Published,
+    ) -> Option<Seat> {
         let mut seat = self.bot_seat(caller)?;
         let profile = ProfileRef::named(NEIGHBOUR_READ).ok()?;
         let who = WhoCaller::Connection {
             system_id: caller.id().to_owned(),
-            system_name: Some(held_by.to_owned()),
+            system_name: Some(held_by.as_str().to_owned()),
         };
-        let person = seat.context().person().clone();
-        let cx = Context::from_connection(who, Actor::Bot, person)
+        let nobody = PersonRef {
+            id: Reference::parse(&format!("urn:uuid:{}", uuid::Uuid::new_v4())).ok()?,
+            art: PersonArt::Person,
+            abzug: None,
+        };
+        let cx = Context::from_connection(who, Actor::Bot, nobody)
             .over(&seat.connection)
             .in_run(profile.clone());
         seat.cx = RefCell::new(cx);
-        seat.standing = Some(profile);
+        seat.standing = Some(Standing { profile, published });
         Some(seat)
     }
 
@@ -211,8 +239,8 @@ impl Ports {
             if cx.actor() == Actor::Person {
                 return Ok(());
             }
-            if let Some(profile) = &seat.standing {
-                return self.clears_standing(profile, stamped).await;
+            if let Some(standing) = &seat.standing {
+                return self.clears_standing(&standing.profile, stamped).await;
             }
             return Err(Permit::empty()
                 .check(stamped, &Used::default())

@@ -7,9 +7,10 @@ use std::io;
 
 use fs_interfaces::object::Router;
 use fs_kernel_rights::KindSet;
+use fs_types::CheckedName;
 
 use super::Living;
-use crate::Caller;
+use crate::{Caller, ProviderName};
 
 /// Where the door of the module `key` redeems: one redeem-only link per needed module, stamped with `key`.
 ///
@@ -41,7 +42,8 @@ pub(super) fn owners_of(
 /// What the module `key` reads: one read link per needed module that publishes a kind of `reads`, stamped with `key`.
 ///
 /// # Errors
-/// `InvalidInput`: two needed modules publish one kind: nobody is asked then, the start is refused.
+/// `InvalidInput`: `key` is no provider name, or two needed modules publish one kind: nobody is asked then, the start is
+/// refused.
 pub(super) fn neighbours_of(
     key: &str,
     needs: &[&str],
@@ -53,12 +55,16 @@ pub(super) fn neighbours_of(
     if reads.is_empty() {
         return Ok(neighbours);
     }
+    let holder = ProviderName::parse(key).map_err(|_| {
+        let why = format!("{key} reads from neighbours but is no provider name");
+        io::Error::new(io::ErrorKind::InvalidInput, why)
+    })?;
     for need in needs {
         let door = living
             .iter()
             .find(|l| l.key == *need)
             .and_then(|l| l.module.readable());
-        let link = door.map(|door| door.reader_for(key, reads, caller));
+        let link = door.map(|door| door.reader_for(&holder, reads, caller));
         if let Some(link) = link.filter(|link| !link.is_empty()) {
             neighbours.add(Box::new(link)).map_err(|no| {
                 let why = format!("the neighbours of {key}: {} {}", no.kind, no.detail);
