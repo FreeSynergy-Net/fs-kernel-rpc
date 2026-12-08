@@ -17,10 +17,10 @@ use fs_settings::{
     Actor, Coded, Health, InstanceStore, LockChange, MemoryStore, Place, Raw, Scope, SettingCode,
     SettingsStore,
 };
-use fs_settings_rpc::{RpcInstanceAdmin, RpcSettingsStore, SettingsService};
+use fs_settings_rpc::{OWNER_UNKNOWN, RpcInstanceAdmin, RpcSettingsStore, SettingsService};
 use support::{
     Counted, HIDDEN, Noisy, OPEN, Service, code, create, dir, key, keys_and_lines, keys_of,
-    log_keys, nobody, serve_per, service, text, times,
+    log_keys, nobody, serve_on, serve_per, service, text, times,
 };
 
 type Answer = Result<(), Coded<SettingCode>>;
@@ -113,6 +113,29 @@ fn every_write_port_with_the_senders() {
                 assert_eq!(state(&store), before, "{who} / {port} changed something");
             }
         }
+    }
+}
+
+/// SM-3: a service that does not know whose it is refuses every row of `PORTS`, for the person who runs it too, says why,
+/// and changes nothing.
+#[test]
+fn without_an_owner_every_write_port_is_refused() {
+    let (tmp, store) = (dir(), MemoryStore::new());
+    let s = store.clone();
+    let server = serve_on(&tmp.path().join("o.sock"), move || {
+        let mut svc = service(&s, true);
+        svc.actors = Arc::new(|_: &Caller| Actor::Person);
+        svc.owner = None;
+        svc
+    });
+    let settings = RpcSettingsStore::manage(&server.socket, times());
+    let admin = RpcInstanceAdmin::open(&server.socket, "claim", times());
+    for (port, call) in PORTS {
+        let before = state(&store);
+        let e = call(&settings, &admin).expect_err(port);
+        assert_eq!(code(&e), "no-right", "{port}");
+        assert_eq!(text(&e, "cause"), Some(OWNER_UNKNOWN), "{port}");
+        assert_eq!(state(&store), before, "{port} changed something");
     }
 }
 
