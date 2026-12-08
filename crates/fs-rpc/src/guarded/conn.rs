@@ -19,6 +19,7 @@ use fs_interfaces::module::{ChangesQuery, Claimed, ModuleCore, PageQuery, Refusa
 
 use super::blob::Bytes;
 use super::proofs::{Beside, RecordForms};
+use super::read_words::ReadKinds;
 use super::seat::Seat;
 use super::tree_cursors::TreeCursors;
 use super::tree_wire::{read_tree_ask, write_node};
@@ -46,6 +47,8 @@ pub(super) struct Conn<M: ModuleCore> {
     pub(super) forms: RecordForms,
     /// The places of the cursors of `tree`: ONE store for all links of the module.
     pub(super) cursors: Rc<TreeCursors>,
+    /// The kinds whose read words the door answers, with their forms.
+    pub(super) reads: ReadKinds,
 }
 
 /// An answer of a write: `failed` + `problem`; a refusal leaves `result` empty.

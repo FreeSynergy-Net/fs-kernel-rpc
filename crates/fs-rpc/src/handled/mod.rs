@@ -11,7 +11,8 @@
 //! 1. context from the connection - `Guarded`;
 //! 2. the command is declared, else `unknown-command` 404 - `Guarded` (`Declaration::admit`);
 //! 3. declared human-only and the sender is a bot or a run: `forbidden` - the same call;
-//! 4. a declared read word: `unsupported` 501 until the read door answers it;
+//! 4. a declared read word leaves the order here: the read door answers it (`guarded/read_words.rs`), `apply` never sees it
+//!    (`unsupported` 501 for a kind the module made not [`readable`](crate::Guarded::readable));
 //! 5. the seat's profile, then the module's rules, with ONE instant - `Guarded`;
 //! 6. the stamp: kind and activity of the declaration, the trail of the run, that instant - `Guarded`;
 //! 7. the handler, on ONE unit of work - HERE; a `step` used before, record and report are the module's, as before.
@@ -26,7 +27,9 @@
 mod core;
 mod parts;
 mod read;
+mod words;
 
 pub use self::core::Handled;
 pub use self::parts::Parts;
 pub use self::read::{PageDoor, ReadForms, ReadWord};
+pub(crate) use self::words::word;

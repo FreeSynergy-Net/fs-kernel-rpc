@@ -16,6 +16,7 @@ mod owner_service;
 mod ports;
 mod proofs;
 mod published;
+mod read_words;
 mod reader;
 mod run;
 mod run_ids;

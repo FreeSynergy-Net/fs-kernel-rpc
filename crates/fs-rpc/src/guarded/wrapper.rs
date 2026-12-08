@@ -25,6 +25,7 @@ use fs_interfaces::module::{ChangeRef, ModuleCore};
 use super::conn::Conn;
 use super::proofs::Proofs;
 use super::published::Published;
+use super::read_words::ReadKinds;
 use super::tree_cursors::TreeCursors;
 use super::{Ports, Run, Seat, WatchHub};
 use crate::clock::Clock;
@@ -44,6 +45,8 @@ pub struct Guarded<M: ModuleCore> {
     cursors: Rc<TreeCursors>,
     /// What neighbours may read; nothing unless the maker says so.
     pub(super) published: Published,
+    /// The kinds whose read words the door answers; none unless the maker says so.
+    pub(super) reads: ReadKinds,
 }
 
 impl<M: ModuleCore> Guarded<M> {
@@ -76,6 +79,7 @@ impl<M: ModuleCore> Guarded<M> {
             proofs: Rc::default(),
             cursors: Rc::default(),
             published: Published::default(),
+            reads: ReadKinds::default(),
         }
     }
 
@@ -128,6 +132,7 @@ impl<M: ModuleCore> Guarded<M> {
                 proofs: self.proofs.clone(),
                 cursors: self.cursors.clone(),
                 published: self.published.clone(),
+                reads: self.reads.clone(),
             },
             run,
         }
@@ -156,6 +161,7 @@ impl<M: ModuleCore> Guarded<M> {
             ports: self.ports.clone(),
             forms: self.proofs.forms.clone(),
             cursors: self.cursors.clone(),
+            reads: self.reads.clone(),
         }
     }
 

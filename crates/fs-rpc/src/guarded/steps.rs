@@ -60,7 +60,7 @@ impl<M: ModuleCore> Conn<M> {
     }
 
     /// The rules of the module for the instant `at`.
-    fn rules_allow(
+    pub(super) fn rules_allow(
         &self,
         cx: &Context,
         command: &str,
@@ -100,9 +100,9 @@ impl<M: ModuleCore> Conn<M> {
         // of the seat's run. The profile is asked about THIS stamp and the module is handed the same one.
         let at = (self.clock)();
         let stamped = seat.stamp(facts, inv, at);
-        if facts.reads.is_some() {
-            // A read word never reaches `apply`; the read door that answers it is not built yet.
-            return Err(Refusal::of("unsupported", 501, "read-word"));
+        if let Some(word) = &facts.reads {
+            // A read word never reaches `apply`: the read door answers it.
+            return self.word_steps(seat, word, &stamped, at).await;
         }
         // A conflict names fields of THIS record, whatever `by` says.
         let record = stamped.command().what.record.as_deref();

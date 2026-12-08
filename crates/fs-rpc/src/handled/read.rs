@@ -1,8 +1,8 @@
 //! The read words of the set `records.read` (`get`, `list`, `search`), served once for every module.
 //!
 //! Pattern: Protection Proxy ([`PageDoor`]) + Strategy ([`ReadWord`], one object per function word in a registry).
-//! Interface only: the three objects and their place in `Guarded` are the next package (the cut names it). Nothing here can be
-//! called by a module yet.
+//! `Guarded` holds them (the objects are in `words.rs`); a module says which forms answer with
+//! [`Guarded::readable`](crate::Guarded::readable) and writes no code of its own for a read.
 
 use fs_interfaces::module::{Applied, Invocation, Page, PageQuery, Refusal};
 use fs_interfaces::object::{Keyed, Reply};
@@ -24,8 +24,8 @@ pub struct ReadForms {
     pub list: String,
     /// The form that shows one record, read with the record id as scope (`single-record@1.2.0`).
     pub record: String,
-    /// The filter leaf kind a search text is asked with; it is one of the `filters` the list form declares. `None` = the
-    /// kind cannot be searched (`search` is declared absent).
+    /// The filter leaf kind a search text is asked with; it is one of the `filters` the list form declares and takes ONE
+    /// argument, `text`. `None` = the kind cannot be searched (`search` is declared absent).
     pub search: Option<String>,
 }
 
@@ -44,8 +44,9 @@ impl ReadForms {
 /// Pattern: Strategy - ONE function word of `records.read` ([`Keyed::key`] = the word: `get`, `list`, `search`). It turns a
 /// command into a query of the [`PageDoor`] and the page into the short answer of a command; it reads nothing itself.
 ///
-/// Rules (rows of the conformance kit): the answer names and counts only records that are on the page the door gave; a
-/// refusal of the door is passed on unchanged; an argument the word does not know fails the whole command.
+/// Rules (rows of the conformance tests): the answer names and counts only records that are on the page the door gave; a
+/// refusal of the door is passed on unchanged unless it could tell more than the answer does ([`refused`](Self::refused));
+/// an argument the word does not know fails the whole command.
 pub trait ReadWord: Keyed {
     /// The query for the command `asked` on a kind served by `forms`.
     ///
@@ -55,10 +56,26 @@ pub trait ReadWord: Keyed {
     #[allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
     fn query(&self, forms: &ReadForms, asked: &Invocation) -> Result<PageQuery, Refusal>;
 
-    /// The answer of the command for the page the door gave.
+    /// The ONE record the query is about, if the word is about one: the rules are asked about the command on THIS record.
+    fn about<'a>(&self, _query: &'a PageQuery) -> Option<&'a str> {
+        None
+    }
+
+    /// What leaves the door when the rules or the read refused.
+    fn refused(&self, no: Refusal) -> Refusal {
+        no
+    }
+
+    /// The answer of the command `asked` for the page the door gave for `query`.
     ///
     /// # Errors
-    /// `unknown-record` 404: `get`, and the page holds no record (not there, or not shown to this asker - the same answer).
+    /// `unknown-record` 404: `get`, and the page does not hold the record (not there, or not shown to this asker - the same
+    /// answer).
     #[allow(clippy::result_large_err)]
-    fn answer(&self, asked: &Invocation, page: &Page) -> Result<Applied, Refusal>;
+    fn answer(
+        &self,
+        asked: &Invocation,
+        query: &PageQuery,
+        page: &Page,
+    ) -> Result<Applied, Refusal>;
 }

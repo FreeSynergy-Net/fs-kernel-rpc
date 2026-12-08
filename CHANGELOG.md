@@ -4,6 +4,9 @@ Version = tag.
 
 ## 0.6.1
 
+Appending (RN-2, OM-4b; SECURITY): the door answers the read words `get`, `list` and `search` of `records.read` (until now `unsupported` 501) for the kinds a maker names with `Guarded::readable(kind, ReadForms)`, over the wire and the linked link, only through the screened `page`. `get` has one refusal (`unknown-record`) for everything it does not show; `list` and `search` answer how many records THIS page holds. `ReadWord` gained `about` and `refused`, and `answer` takes the query (it had no implementor). Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Die Tuer beantwortet `get`, `list`, `search` fuer die benannten Arten, nur ueber die gefilterte Seite. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Review of the above (SECURITY; nothing released yet): the door itself holds a read link to the published kinds (`Guarded::publishes(kinds, RecordKinds)`), whatever the module's rules say; the neighbour's seat stands for nobody instead of the owner; `RecordKinds` requires ids unique across a module's kinds, checked by `check_record_kinds`; `reader` and `Readable::reader_for` take a `ProviderName`. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Die Tuer selbst beschraenkt den Nachbarn auf veroeffentlichte Arten; sein Sitz steht fuer niemanden. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 

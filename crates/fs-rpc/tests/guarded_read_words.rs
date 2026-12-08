@@ -1,0 +1,151 @@
+//! The read words of `records.read` at the door: rows R1-R6 of the OM-4 cut, over the linked link and over the wire.
+//!
+//! Pattern: Scenario test over the Protection Proxy (`words_support` is the fake module).
+#![allow(clippy::result_large_err, clippy::wildcard_imports)] // `Refusal` is the contract's own value
+
+mod guarded_support;
+mod words_support;
+
+use fs_interfaces::module::{Actor, StepRef};
+use fs_interfaces::object::Dispatch;
+use fs_kernel_rights::{KindSet, RecordKinds};
+use fs_rpc::{Caller, NeighbourRead, NoPermits, Ports, ProviderName};
+use fs_types::CheckedName;
+use guarded_support::client::{connect, invoke_if, run};
+use words_support::*;
+
+#[test]
+fn get_has_one_answer_for_everything_it_does_not_show() {
+    run(async {
+        let g = people(ports());
+        let (owner, second) = (link(&g, "owner"), link(&g, "second"));
+        let found = send(&owner, get("struck"))
+            .await
+            .expect("the owner sees it");
+        assert_eq!(
+            (found.record.as_str(), found.text.as_str()),
+            ("struck", "people-found")
+        );
+        let by_argument = send(&owner, with(asked("people.get"), &[("id", "ada")])).await;
+        assert_eq!(by_argument.expect("found").record, "ada");
+        // Struck by `form.read`, refused for the command, refused as a scope by the module, not there, a record of
+        // another id than the module answers: the same refusal.
+        let long = "x".repeat(300);
+        let no = send(&second, get("nobody")).await.expect_err("not there");
+        assert_eq!((no.kind.as_str(), no.status), ("unknown-record", 404));
+        for id in ["struck", "locked", "stranger", "swapped"] {
+            assert_eq!(send(&second, get(id)).await.expect_err(id), no, "{id}");
+        }
+    });
+}
+
+#[test]
+fn list_and_search_count_only_what_the_page_gives() {
+    run(async {
+        let g = people(ports());
+        let (owner, second) = (link(&g, "owner"), link(&g, "second"));
+        let text = |done: fs_interfaces::module::Applied| done.text;
+        let all = send(&owner, asked("people.list")).await.map(text);
+        assert_eq!(all.expect("a list"), "people-list:4");
+        let cut = send(&second, asked("people.list")).await.map(text);
+        assert_eq!(cut.expect("a list"), "people-list:3");
+        let search = |t: &str| with(asked("people.search"), &[("text", t)]);
+        let hit = send(&owner, search("grace")).await.map(text);
+        assert_eq!(hit.expect("a search"), "people-search:1");
+        // A hidden name and a struck record are found by nobody who is not given them (R3).
+        for (hidden, other) in [("grace", "zzz"), ("stan", "zzz")] {
+            let real = send(&second, search(hidden)).await.expect("a search");
+            let unreal = send(&second, search(other)).await.expect("a search");
+            assert_eq!(real, unreal, "{hidden}");
+        }
+    });
+}
+
+#[test]
+fn a_read_word_takes_only_its_own_arguments() {
+    run(async {
+        let g = people(ports());
+        let owner = link(&g, "owner");
+        let mut expecting = get("ada");
+        expecting.expect = Some("1".to_owned());
+        let mut stepping = asked("people.list");
+        stepping.step = Some(StepRef::new("r", "s"));
+        let mut about = asked("people.list");
+        about.record = Some("ada".to_owned());
+        let bad = [
+            // The door's bound of a record name, before anything is looked up.
+            get(&"x".repeat(300)),
+            expecting,
+            stepping,
+            about,
+            asked("people.get"),
+            with(get("ada"), &[("id", "ada")]),
+            with(asked("people.list"), &[("cursor", "1")]),
+            with(asked("people.list"), &[("limit", "many")]),
+            with(asked("people.list"), &[("limit", "1"), ("limit", "2")]),
+            asked("people.search"),
+            with(asked("people.search"), &[("text", "  ")]),
+            with(asked("people.search"), &[("text", &"x".repeat(9000))]),
+        ];
+        for what in bad {
+            let no = send(&owner, what.clone()).await.expect_err("refused");
+            assert_eq!(no.kind, "bad-arguments", "{what:?}");
+        }
+        // A kind the maker did not name, and a kind without a search leaf, stay unsupported.
+        let no = send(&owner, asked("pets.list"))
+            .await
+            .expect_err("not readable");
+        assert_eq!((no.kind.as_str(), no.status), ("unsupported", 501));
+        let mute = link(&mute(ports()), "owner");
+        let search = with(asked("people.search"), &[("text", "a")]);
+        let no = send(&mute, search).await.expect_err("no leaf");
+        assert_eq!((no.kind.as_str(), no.status), ("unsupported", 501));
+    });
+}
+
+#[test]
+fn a_bot_without_a_profile_and_a_neighbour_send_no_read_word() {
+    struct People;
+    impl RecordKinds for People {
+        fn kind_of(&self, _: &str) -> Option<fs_types::KindName> {
+            Some(kind())
+        }
+    }
+    run(async {
+        let bots = Ports::new(|_: &Caller| Actor::Bot, person_of);
+        let bot = link(&people(bots), "owner");
+        let list = send(&bot, asked("people.list")).await;
+        assert_eq!(list.expect_err("no profile").kind, "forbidden");
+        let no = send(&bot, get("ada")).await.expect_err("no profile");
+        assert_eq!(no, send(&bot, get("nobody")).await.expect_err("no profile"));
+        let published = KindSet::of([kind()]);
+        let g = people(ports().with_permits(NeighbourRead(NoPermits)))
+            .publishes(published.clone(), People);
+        let holder = ProviderName::parse("test.tasks").expect("a provider");
+        let neighbour = g.reader(&holder, &published, &Caller::new("owner", None));
+        let sent = neighbour.send(command(get("ada"))).await;
+        assert_eq!(sent.err().map(|no| no.detail).as_deref(), Some("read-only"));
+    });
+}
+
+#[test]
+fn the_wire_answers_as_the_linked_link_does() {
+    run(async {
+        let mut g = people(ports());
+        let second = connect(&mut g, "second");
+        let found = invoke_if(&second, "people.get", "ada", &[], "").await;
+        assert_eq!((found.failed, found.text.as_str()), (false, "people-found"));
+        let struck = invoke_if(&second, "people.get", "struck", &[], "").await;
+        let absent = invoke_if(&second, "people.get", "nobody", &[], "").await;
+        assert!(struck.failed && absent.failed);
+        assert_eq!((struck.kind, struck.status), (absent.kind, absent.status));
+        let one = invoke_if(&second, "people.list", "", &[("limit", "1")], "").await;
+        assert_eq!(one.text, "people-list:1:more");
+        let stranger = connect(&mut g, "unknown");
+        assert!(
+            invoke_if(&stranger, "people.list", "", &[], "")
+                .await
+                .failed
+        );
+    });
+}
