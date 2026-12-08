@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+Break (LS-2, SECURITY; 0.6.0 line): the door owns its stop and its run-id source. `stop_self()` and its process-wide flag are gone: a `Serving` carries its own `Stop` (`serving.stop`, keep a clone and call `request()`); `Control.stop` asks the stop of the serving it came in on; SIGTERM ends a service as before. A run is named by `Ports::run_ids` (`RunIds`, default `RandomRunIds`: `urn:fs:run:<uuid v4>`) instead of the process id and a process-wide counter. Written with the help of AI (Claude Sonnet 5.5).
+- Auf Deutsch: Bruch (LS-2, SICHERHEIT): die Tuer besitzt ihren Stopp und ihre Quelle fuer Lauf-Kennungen. `stop_self()` ist weg (`Serving.stop`); Laeufe heissen `urn:fs:run:<uuid v4>` statt Prozessnummer und Zaehler. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Contract port (0.6.0 line, needs fs-interfaces with private `Context` and `Origin` fields and `fs-settings` that reads them through functions - not published, does not build from the registry): `fs-rpc` and `fs-settings-rpc` read them through the reading functions. No behaviour change. Written with the help of AI (Claude Sonnet 5.5).
 - Auf Deutsch: Anpassung an den Vertrag (Linie 0.6.0): Felder von `Context` und `Origin` werden ueber Lese-Funktionen gelesen. Keine Verhaltensaenderung. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 

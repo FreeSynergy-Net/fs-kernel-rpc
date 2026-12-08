@@ -147,7 +147,7 @@ pub async fn connect_with<C: FromClientHook>(
 }
 
 /// A program's main loop: bind `socket` first, so a second start never touches the data of the first;
-/// then serve what `open` builds (and `Control`, see [`stop_server`](super::stop_server)) until Ctrl-C, SIGTERM (a stop request of the system), [`stop_server`](super::stop_server) or [`stop_self`](super::stop_self). Connections wait in the backlog meanwhile.
+/// then serve what `open` builds (and `Control`, see [`stop_server`](super::stop_server)) until Ctrl-C, SIGTERM (a stop request of the system), [`stop_server`](super::stop_server) or the [`Stop`](super::Stop) of the [`Serving`]. Connections wait in the backlog meanwhile.
 /// After the signal it waits up to [`FINISH_TIMEOUT`] for [`run_to_end`](super::run_to_end) work, and
 /// holds the socket and its lock until then, so a successor cannot open the same data during the wait.
 /// A stop that comes while `open` still runs drops `open` and ends the run with `Ok(())`, the socket removed.
@@ -217,6 +217,7 @@ where
         identity,
         options,
         heartbeat,
+        stop: asked,
     } = serving;
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -224,14 +225,15 @@ where
     let local = tokio::task::LocalSet::new();
     local.block_on(&runtime, async {
         // A request to stop belongs to this run: it is forgotten when the run ends, so a next run in the same process starts.
-        let _run = super::stop::Run;
+        let _run = asked.run();
         // Handlers first: a stop during the start (a lease that ran out, a stop under load) must reach the clean shutdown
         // below, not kill the process. A signal that comes now is remembered and ends the serving as soon as it starts.
         let signal = System::stop_signal()?;
+        let inside = asked.clone();
         let stop = async move {
             tokio::select! {
                 () = signal => {}
-                () = super::stop::requested() => {}
+                () = inside.requested() => {}
             }
         };
         tokio::pin!(stop);
@@ -254,7 +256,7 @@ where
             Some(mut per) => {
                 let make = move |s: &<System as Endpoint>::ServerStream| {
                     bootstrap_for(s, &mut per)
-                        .map(|c| super::control::with_control(c, identity.clone()))
+                        .map(|c| super::control::with_control(c, identity.clone(), asked.clone()))
                 };
                 accept_idle(&bound, make, stop, options).await
             }

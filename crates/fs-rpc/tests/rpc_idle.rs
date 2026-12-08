@@ -122,7 +122,7 @@ fn without_the_option_nothing_ends_it_but_shutdown() {
 /// R1: the idle end also reaches the signal way (`run_until_signal_serving`); without it only the stop ends the run.
 #[test]
 fn run_until_signal_serving_ends_after_the_idle_time_and_not_without_it() {
-    use fs_rpc::{ServerIdentity, Serving, Shared, run_until_signal_serving, stop_self};
+    use fs_rpc::{ServerIdentity, Serving, Shared, run_until_signal_serving};
     let (_dir, path) = place("serving");
     let serve = |serving: Serving, path: std::path::PathBuf| {
         std::thread::spawn(move || {
@@ -142,9 +142,11 @@ fn run_until_signal_serving_ends_after_the_idle_time_and_not_without_it() {
     assert!(began.elapsed() >= IDLE, "ended before the idle time");
     assert!(!path.exists() || cfg!(windows), "the socket is removed");
     // Without the idle time nothing ends it but the stop.
-    let without = serve(Serving::new(identity), path);
+    let serving = Serving::new(identity);
+    let stop = serving.stop.clone();
+    let without = serve(serving, path);
     std::thread::sleep(IDLE * 3);
     assert!(!without.is_finished(), "ended without an idle time");
-    stop_self();
+    stop.request();
     without.join().unwrap().unwrap();
 }

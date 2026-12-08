@@ -12,6 +12,7 @@ mod hub;
 mod own_words;
 mod ports;
 mod run;
+mod run_ids;
 mod seat;
 #[cfg(test)]
 mod stamp_tests;
@@ -29,6 +30,7 @@ pub use ports::{
     PersonOfConnection, Ports, id_usable,
 };
 pub use run::{Run, START_COMMAND};
+pub use run_ids::{RandomRunIds, RunIds};
 pub use seat::Seat;
 pub use steps::WHERE_MAX_EXAMINED;
 pub use where_wire::{WHERE_MAX_ARGS, WHERE_MAX_DEPTH, WHERE_MAX_NODES, WHERE_MAX_TEXT};

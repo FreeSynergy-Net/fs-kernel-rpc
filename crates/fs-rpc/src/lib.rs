@@ -82,8 +82,9 @@ pub use finish::{FINISH_TIMEOUT, finish_underway, run_to_end};
 pub use guarded::{
     ABOUT_RUN, ABOUT_SENDER, ActorOfConnection, AllBots, Conditions, FixedPerson, Guarded,
     LocalPerson, NoPermits, OsUserIsPerson, PersonOfConnection, Ports, READ_COMMAND,
-    REVERT_COMMAND, Run, RunDoor, START_COMMAND, Seat, WATCH_COMMAND, WHERE_MAX_ARGS,
-    WHERE_MAX_DEPTH, WHERE_MAX_EXAMINED, WHERE_MAX_NODES, WHERE_MAX_TEXT, WatchHub, id_usable,
+    REVERT_COMMAND, RandomRunIds, Run, RunDoor, RunIds, START_COMMAND, Seat, WATCH_COMMAND,
+    WHERE_MAX_ARGS, WHERE_MAX_DEPTH, WHERE_MAX_EXAMINED, WHERE_MAX_NODES, WHERE_MAX_TEXT, WatchHub,
+    id_usable,
 };
 pub use handshake::{connect_matching, connect_matching_with};
 pub use heartbeat::{
@@ -126,7 +127,7 @@ pub use single::{
 #[cfg(all(unix, target_os = "linux"))]
 pub use single::{Decision, Image, Own, Peer, Why, decide_takeover};
 pub use starter::{CommandStarter, ServerStarter};
-pub use stop::stop_self;
+pub use stop::Stop;
 pub use transport::{
     BoundSocket, Caller, CallerError, CallerSource, PerConnection, Shared, bind_socket,
     companion_path, default_socket, own_user_id,

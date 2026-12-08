@@ -17,6 +17,7 @@ use capnp::capability::{
 use capnp::traits::HasTypeId;
 
 use super::serve::connect;
+use super::stop::Stop;
 use fs_interfaces::common_capnp::control;
 
 /// The time the answer gets to leave before the server goes.
@@ -49,6 +50,7 @@ impl ServerIdentity {
 struct Controlled {
     inner: Client,
     identity: ServerIdentity,
+    stop: Stop,
 }
 
 #[derive(Clone)]
@@ -97,9 +99,10 @@ impl Server for Dispatch {
                 return unimplemented();
             }
             // Answer first, then go: the program ends in order, as after a signal.
-            tokio::task::spawn_local(async {
+            let stop = self.0.stop.clone();
+            tokio::task::spawn_local(async move {
                 tokio::time::sleep(ANSWER_GRACE).await;
-                super::stop_self();
+                stop.request();
             });
             return DispatchCallResult::new(Promise::ok(()), false);
         }
@@ -123,11 +126,12 @@ impl Server for Dispatch {
     }
 }
 
-/// `capability`, and `Control` next to it.
-pub(super) fn with_control(capability: Client, identity: ServerIdentity) -> Client {
+/// `capability`, and `Control` next to it; `Control.stop` asks `stop`.
+pub(super) fn with_control(capability: Client, identity: ServerIdentity, stop: Stop) -> Client {
     capnp_rpc::new_client(Controlled {
         inner: capability,
         identity,
+        stop,
     })
 }
 

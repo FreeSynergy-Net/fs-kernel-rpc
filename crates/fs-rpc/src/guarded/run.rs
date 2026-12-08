@@ -9,7 +9,6 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
 use fs_interfaces::module::{Actor, Refusal};
@@ -23,8 +22,6 @@ use super::seat::Seat;
 
 /// The command key a run needs in its permit to start a run of its own.
 pub const START_COMMAND: &str = "run.start";
-
-static NEXT: AtomicU64 = AtomicU64::new(1);
 
 /// Pattern: Entity - one run. Made only by [`Ports::start_run`]; there is no way to change its profile or to reset what it used.
 /// One `Rc<Run>` shared by several connections (or several doors of one program) is ONE budget.
@@ -40,14 +37,14 @@ pub struct Run {
 
 impl Run {
     fn new(
+        id: String,
         person: PersonRef,
         profile: ProfileRef,
         parent: Option<Rc<Run>>,
         trail: Trail,
     ) -> Rc<Self> {
-        let n = NEXT.fetch_add(1, Ordering::Relaxed);
         Rc::new(Self {
-            id: format!("urn:fs:run:{}:{n}", std::process::id()),
+            id,
             person,
             profile,
             parent,
@@ -152,7 +149,8 @@ impl Ports {
                 return Err(Refusal::forbidden("no-profile"));
             }
             let trail = Trail::from_frames(vec![frame]);
-            return Ok(Run::new(cx.person().clone(), asked, None, trail));
+            let id = self.run_ids.next_id();
+            return Ok(Run::new(id, cx.person().clone(), asked, None, trail));
         };
         self.clears(by, START_COMMAND, at).await?;
         let own = parent.permits(self.permits.as_ref()).await?;
@@ -165,6 +163,7 @@ impl Ports {
             .trail
             .enter(frame, usize::try_from(depth).unwrap_or(usize::MAX))?;
         Ok(Run::new(
+            self.run_ids.next_id(),
             cx.person().clone(),
             asked,
             Some(parent.clone()),

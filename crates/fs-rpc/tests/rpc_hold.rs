@@ -1,8 +1,8 @@
 //! `hold`: a handle that keeps a connection to a module service and tells its owner what happens (attached, attached again after a
 //! loss, gave up, detached); dropping it signs off, and the module ends after its idle time. Unix (the helpers start real servers).
 //!
-//! Pattern: Test (a real server per test in a thread, short real times, an outer watchdog). One server run at a time in the process
-//! (`stop_self` is a flag of the process), so the tests take `ONE_AT_A_TIME`.
+//! Pattern: Test (a real server per test in a thread, short real times, an outer watchdog). One server run at a time in the process,
+//! so the tests take `ONE_AT_A_TIME`.
 #![cfg(unix)]
 
 use std::io;

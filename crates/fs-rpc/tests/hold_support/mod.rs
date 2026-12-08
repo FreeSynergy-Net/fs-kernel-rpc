@@ -1,6 +1,6 @@
 //! Shared by the hold tests: a real server with an idle end in a thread, the spec with the starter of the module, a few waits.
 //!
-//! Pattern: Test support (one server run at a time in the process: `stop_self` is a flag of the process).
+//! Pattern: Test support (one server run at a time in the process).
 #![cfg(unix)]
 #![allow(dead_code)]
 

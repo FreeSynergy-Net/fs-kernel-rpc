@@ -9,6 +9,7 @@ use fs_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_types::PersonRef;
 
 use super::conditions::Conditions;
+use super::run_ids::{RandomRunIds, RunIds};
 use crate::transport::Caller;
 
 /// Pattern: Strategy - the person a connection acts for, from the connection alone.
@@ -57,6 +58,8 @@ pub struct Ports {
     /// How the conditions of a permit are asked. `None` (the default): every condition is `Open`, so a permit with a
     /// condition clears nothing.
     pub conditions: Option<Conditions>,
+    /// The names of the runs this door starts. The default is [`RandomRunIds`].
+    pub run_ids: Box<dyn RunIds>,
 }
 
 impl Ports {
@@ -71,6 +74,7 @@ impl Ports {
             person: Box::new(person),
             permits: Box::new(NoPermits),
             conditions: None,
+            run_ids: Box::new(RandomRunIds),
         }
     }
 
@@ -78,6 +82,13 @@ impl Ports {
     #[must_use]
     pub fn with_conditions(mut self, conditions: Conditions) -> Self {
         self.conditions = Some(conditions);
+        self
+    }
+
+    /// The same ports, naming new runs from `run_ids` (see the duties of [`RunIds`]).
+    #[must_use]
+    pub fn with_run_ids(mut self, run_ids: impl RunIds + 'static) -> Self {
+        self.run_ids = Box::new(run_ids);
         self
     }
 

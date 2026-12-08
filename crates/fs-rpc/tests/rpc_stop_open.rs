@@ -1,12 +1,12 @@
-//! A stop that comes while `open` hangs ends the run in bounded time (Package P-RPC-SIGNAL). Alone in its file:
-//! a request to stop is remembered by the whole process. Platform neutral: `stop_self` is the stop that Windows has too.
+//! A stop that comes while `open` hangs ends the run in bounded time (Package P-RPC-SIGNAL). Platform
+//! neutral: the `Stop` of a serving is the stop that Windows has too.
 //! Pattern: Watchdog (the run is on its own thread, the test is red after a limit instead of hanging).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use fs_rpc::{run_until_signal, stop_self};
+use fs_rpc::{ServerIdentity, Serving, Shared, run_until_signal_serving};
 
 /// Only against a stuck run; not what the test measures.
 const WATCHDOG: Duration = Duration::from_secs(20);
@@ -35,18 +35,20 @@ fn a_stop_while_open_hangs_ends_the_run_cleanly_and_leaves_no_socket() {
     let path = dir.path().join("x.sock");
     let socket = path.clone();
     let (done, finished) = mpsc::channel();
+    let serving = Serving::new(ServerIdentity::default());
+    let stop = serving.stop.clone();
     let run = std::thread::spawn(move || {
-        let result = run_until_signal(&socket, || async {
+        let result = run_until_signal_serving(&socket, serving, || async {
             let _guard = SetOnDrop;
             // The store never opens.
             std::future::pending::<()>().await;
-            unreachable!("open was never to finish")
+            unreachable!("open was never to finish") as std::io::Result<Shared>
         });
         let _ = done.send(result.map_err(|e| e.to_string()));
     });
     std::thread::sleep(STOP_AFTER);
     let began = Instant::now();
-    stop_self();
+    stop.request();
     let result = finished
         .recv_timeout(WATCHDOG)
         .expect("the run did not end after the stop: `open` is not raced against it");

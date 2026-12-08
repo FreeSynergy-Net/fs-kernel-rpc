@@ -10,11 +10,11 @@ use capnp_rpc::new_client;
 use fs_interfaces::common_capnp::blob;
 use fs_rpc::{RestartTimes, ServerIdentity, bind_socket, run_until_signal_as, serve};
 
-/// The server threads that `start_new` made: `wait_gone` joins the finished ones, so the process-wide stop flag of a server that ended
-/// is reset (its `Run` guard dropped) before the next test starts a server. A sleep would only hope for that.
+/// The server threads that `start_new` made: `wait_gone` joins the finished ones, so a server that ended is gone before the next
+/// test starts one. A sleep would only hope for that.
 pub static SERVERS: Mutex<Vec<std::thread::JoinHandle<()>>> = Mutex::new(Vec::new());
 
-/// One server run at a time in this process (`stop_self` is a flag of the process).
+/// One server run at a time in this process (the tests share the lists below).
 pub static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
 pub struct Seven;

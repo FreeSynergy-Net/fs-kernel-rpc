@@ -1,9 +1,8 @@
-//! A program ends itself in order with `stop_self`, on every system. Alone in its file: the request is
-//! remembered by the whole process.
+//! A program ends itself in order with the `Stop` of its serving, on every system.
 
 use capnp_rpc::new_client;
 use fs_interfaces::common_capnp::blob;
-use fs_rpc::{companion_path, run_until_signal, stop_self};
+use fs_rpc::{ServerIdentity, Serving, Shared, companion_path, run_until_signal_serving};
 
 struct NoBlob;
 impl blob::Server for NoBlob {}
@@ -18,10 +17,11 @@ fn a_request_to_stop_ends_the_serving_cleanly_even_when_it_came_before() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("x.sock");
     // Before the server runs: remembered.
-    stop_self();
-    run_until_signal(&path, || async move {
+    let serving = Serving::new(ServerIdentity::default());
+    serving.stop.request();
+    run_until_signal_serving(&path, serving, || async move {
         let root: blob::Client = new_client(NoBlob);
-        Ok(root.client)
+        Ok(Shared(root.client))
     })
     .unwrap();
     assert!(!path.exists());
