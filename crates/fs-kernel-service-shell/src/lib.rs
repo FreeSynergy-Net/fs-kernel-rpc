@@ -9,6 +9,7 @@
 mod data;
 mod doors;
 mod name;
+mod owner;
 mod serve;
 mod start;
 mod words;
@@ -16,6 +17,7 @@ mod words;
 pub use data::DataDir;
 pub use doors::DoorStart;
 pub use name::ModuleName;
+pub use owner::DeclarationFile;
 pub use serve::serve;
 pub use start::{About, ModuleService, ServiceStart};
 pub use words::Words;

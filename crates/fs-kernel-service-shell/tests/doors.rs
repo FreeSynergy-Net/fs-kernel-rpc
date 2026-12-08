@@ -11,7 +11,9 @@ use std::process::ExitCode;
 use fs_interfaces::module::Actor;
 use fs_interfaces::owner::LocalOwner;
 use fs_interfaces::owner::fake::person;
-use fs_kernel_service_shell::{DoorStart, ModuleName, ModuleService, Words, serve};
+use fs_kernel_service_shell::{
+    DeclarationFile, DoorStart, ModuleName, ModuleService, Words, serve,
+};
 use fs_rpc::handled::Handled;
 use fs_rpc::{Caller, OwnerService, ServerIdentity, Start, own_user_id};
 use fs_types::PersonRef;
@@ -27,7 +29,7 @@ struct Handed {
 }
 
 #[derive(Default)]
-struct Own(RefCell<Vec<Handed>>);
+struct Own(RefCell<Vec<Handed>>, &'static str);
 
 impl ModuleService for Own {
     fn module(&self) -> ModuleName {
@@ -40,6 +42,10 @@ impl ModuleService for Own {
 
 impl DoorStart for Own {
     type Doors = OwnerService<Handled<Note>>;
+
+    fn declaration(&self) -> DeclarationFile {
+        DeclarationFile(self.1)
+    }
 
     async fn doors(&self, start: &Start) -> io::Result<Self::Doors> {
         let ports = start.ports_with(|_: &Caller| Some(person(ME)));
@@ -105,4 +111,39 @@ fn a_service_without_a_sample_serves_none() {
     assert_eq!(format!("{got:?}"), format!("{:?}", ExitCode::FAILURE));
     assert!(said.contains("no sample"), "{said}");
     assert!(own.0.borrow().is_empty() && !dir.path().join("data").exists());
+}
+
+const OPTIONAL: &str = r#"{"owner":"optional","commands":[]}"#;
+
+#[test]
+fn a_declaration_that_says_anything_else_keeps_the_owner_required() {
+    for text in [r#"{"commands":[]}"#, r#"{"owner":"required"}"#, "not json"] {
+        let dir = tempfile::tempdir().unwrap();
+        let own = Own(RefCell::default(), text);
+        let (got, _) = run(&own, dir.path(), &[], &NoMe);
+        assert_eq!(format!("{got:?}"), format!("{:?}", ExitCode::FAILURE));
+        assert!(own.0.borrow().is_empty(), "{text}");
+        assert!(!dir.path().join("s").exists() && !dir.path().join("data").exists());
+    }
+}
+
+#[test]
+fn with_an_optional_owner_the_doors_get_none_and_no_one_is_made_up() {
+    let dir = tempfile::tempdir().unwrap();
+    let own = Own(RefCell::default(), OPTIONAL);
+    let (_, said) = run(&own, dir.path(), &[], &NoMe);
+    assert!(said.contains("serving without an owner"), "{said}");
+    let handed = own.0.borrow();
+    assert_eq!(handed.len(), 1);
+    assert_eq!(handed[0].owner, None);
+    assert_eq!(handed[0].stranger, Some(Actor::Bot));
+}
+
+#[test]
+fn an_optional_owner_that_is_there_is_handed_over() {
+    let dir = tempfile::tempdir().unwrap();
+    let own = Own(RefCell::default(), OPTIONAL);
+    let (_, said) = run(&own, dir.path(), &[], &Me);
+    assert!(!said.contains("without an owner"), "{said}");
+    assert_eq!(own.0.borrow()[0].owner, Some(person(ME)));
 }

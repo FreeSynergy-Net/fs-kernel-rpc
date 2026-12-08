@@ -4,6 +4,9 @@ Version = tag.
 
 ## 0.5.0
 
+Appending (module kit, SM-3, SECURITY; 0.6.x line): a service whose declaration file says `"owner": "optional"` (`DoorStart::declaration`) starts without "me"; the default and everything unreadable is "required", a module of parts is always required, and no word of the command line changes it. Without an owner such a service must refuse every change, revert, lock and administration, the form source and every door that acts for the owner, and give a run nothing; only reading is left. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Anhaengen (SICHERHEIT): ob ein Dienst ohne Eigentuemer startet, steht als Daten in seiner Deklaration; Vorgabe: nein. Ohne Eigentuemer wird nichts geaendert. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Break (module kit, SM-3; 0.6.x line; nothing released uses the shell): `ModuleService` holds what every service says (name, identity, about, `default_data`), `ServiceStart` extends it. New `DoorStart::doors(&fs_rpc::Start)`, a Factory Method for a service with doors of its own (two doors on one seat); every `ServiceStart` is one, with the door of its owner. The shell makes the `Start` (checked folder, `OsUserIsPerson`, stop, owner). Without a default data folder `--data` is required. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Ein Dienst mit eigenen Tueren baut sie ueber `DoorStart`; Akteur, Ordner und Eigentuemer waehlt weiter die shell. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 

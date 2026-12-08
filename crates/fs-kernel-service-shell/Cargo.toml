@@ -12,6 +12,7 @@ publish = ["freesynergy"]
 fs-rpc = { path = "../fs-rpc", version = "0.5.0", registry = "freesynergy" }
 fs-interfaces = { version = "0.6.0", registry = "freesynergy" }
 fs-types = { version = "0.1", registry = "freesynergy" }
+serde_json = "1"
 
 [dev-dependencies]
 fs-interfaces = { version = "0.6.0", registry = "freesynergy", features = ["fake"] }

@@ -10,11 +10,13 @@ use std::process::ExitCode;
 use fs_interfaces::owner::LocalOwner;
 use fs_rpc::{OsUserIsPerson, Serving, Start, run_until_signal_serving};
 
+use crate::owner::OwnerNeed;
 use crate::words::Asked;
 use crate::{DataDir, DoorStart, Words};
 
 /// Serve the module of `start` as the words ask. `owner` is asked ONCE and only without `--sample`; a source that has to
-/// wait for the person does that itself. Without an owner nothing is bound and nothing is opened: no owner is made up.
+/// wait for the person does that itself. Without an owner nothing is bound and nothing is opened, unless the declaration of the
+/// service says the owner is optional (see [`DoorStart`]); no owner is ever made up.
 ///
 /// The exit code: 0 after a signal, `Control.stop` or `--help`; 2 for a mistake in the words; 1 when there is no owner or
 /// the serving failed. What went wrong is one line on `err`.
@@ -47,8 +49,16 @@ pub fn serve<S: DoorStart>(
     let me = if sample {
         None
     } else {
-        match owner.owner() {
-            Ok(me) => Some(me),
+        match OwnerNeed::declared(start.declaration()).ask(owner) {
+            Ok((me, without)) => {
+                if let Some(why) = without {
+                    let _ = writeln!(
+                        err,
+                        "{name}: no \"me\" yet, serving without an owner: nothing changes until a start with one ({why})"
+                    );
+                }
+                me
+            }
             Err(why) => {
                 let _ = writeln!(
                     err,

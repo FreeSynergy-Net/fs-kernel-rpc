@@ -10,6 +10,9 @@ socket, starts the heartbeat, prepares the data folder, serves behind `fs_rpc::O
 A service that answers with more than the one door of its owner (two doors on one seat) states `DoorStart` instead: its
 `doors` gets the `fs_rpc::Start` the shell made.
 
+Without a person "me" nothing starts. Only a `DoorStart` whose declaration file says `"owner": "optional"` starts then,
+and refuses every change and every door of the owner (the rows are in the doc of `DoorStart`).
+
 Not here: the ports, the rules, the store, the owner source (waiting for the person is the source's work).
 
 Written with AI help (Claude Sonnet 5.5).
