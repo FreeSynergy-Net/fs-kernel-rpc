@@ -14,6 +14,7 @@ use fs_interfaces::module::{Ask, Context, ModuleCore, PageQuery, Refusal};
 use fs_interfaces::object::{PROVABLE, Proof, ProofAsk, Redeem, Sight, not_shown};
 
 use super::super::conn::Conn;
+use super::super::wire::NAME;
 use super::super::{Guarded, READ_COMMAND, Seat};
 use super::table::{Asker, Table};
 use crate::handled::ReadForms;
@@ -80,6 +81,8 @@ impl<M: ModuleCore> Conn<M> {
         record: &str,
         at: Utc,
     ) -> Result<(), Refusal> {
+        // A record is a name of the bounds table, whether a proof or a `sees` parameter names it.
+        NAME.admit(record.len()).map_err(|_| not_shown())?;
         self.seat_clears(READ_COMMAND, at)
             .await
             .map_err(|_| not_shown())?;
@@ -117,7 +120,9 @@ impl<M: ModuleCore> Conn<M> {
         let Some(form) = proofs.forms.borrow().get(&sight.kind).cloned() else {
             return Err(Refusal::of("unsupported", 501, "prove"));
         };
-        if !PROVABLE.contains(&sight.word.as_str()) || audience.is_empty() {
+        // The audience is kept in the table: empty or beyond the bounds is nobody.
+        let nobody = audience.is_empty() || NAME.admit(audience.len()).is_err();
+        if !PROVABLE.contains(&sight.word.as_str()) || nobody {
             return Err(not_shown());
         }
         let (cx, at) = (seat.context(), (self.clock)());

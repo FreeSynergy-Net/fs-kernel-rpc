@@ -20,6 +20,7 @@ mod stamp_tests;
 mod steps;
 mod where_wire;
 mod wire;
+mod wire_read;
 mod wrapper;
 
 pub use conditions::{ABOUT_RUN, ABOUT_SENDER, Conditions};

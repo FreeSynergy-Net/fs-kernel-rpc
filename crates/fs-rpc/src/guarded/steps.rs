@@ -15,11 +15,10 @@ use fs_types::Utc;
 
 use super::filter_door::Sieve;
 use super::proofs::Beside;
+use super::wire::{PAGE_LIMIT, admit_invocation, admit_query};
 use super::{READ_COMMAND, REVERT_COMMAND, Seat, WATCH_COMMAND};
 use crate::page::check_answer;
 
-/// The most changes one `changes` call asks the module for.
-const CHANGES_LIMIT: u32 = 1000;
 /// The most pages `page` reads from the module to find one that is not empty after the read right struck its records. The contract says an
 /// empty page has an empty `next`, so a page that is empty after striking is never handed out with a cursor. When the limit is reached the
 /// answer is an honest refusal (`read-again` 503), not an empty last page: the set may go on, the caller reads again later.
@@ -91,6 +90,8 @@ impl<M: ModuleCore> Conn<M> {
         let Some(seat) = self.seat.as_deref() else {
             return Err(Refusal::forbidden("no-person"));
         };
+        // The borders first: nothing of an over-long call is copied, stamped or handed on.
+        admit_invocation(&inv)?;
         let cx = seat.context();
         // The declaration first, before profile and rules: unknown key (its text is cut inside `admit`, the one place),
         // then a command for people only sent by a bot or a run.
@@ -151,6 +152,8 @@ impl<M: ModuleCore> Conn<M> {
     /// right and the hidden fields strike it, and only then the condition is asked about each record that is left.
     pub(super) async fn read_page(&self, mut query: PageQuery) -> Result<Page, Refusal> {
         let cx = self.context()?;
+        // The borders of both links, before the form is looked up.
+        admit_query(&mut query)?;
         // Before anything is spent and before the module is asked for a record: a `where` this form does not take fails the
         // whole call. `open` TAKES the filter out of the query, so none reaches `ModuleRead::page`.
         let sieve = Sieve::open(&self.core, &mut query)?;
@@ -217,9 +220,7 @@ impl<M: ModuleCore> Conn<M> {
             .await?;
         let follow = self.core.follows(&cx, &query.form, &id)?;
         query.scope = id;
-        if query.limit > CHANGES_LIMIT {
-            query.limit = CHANGES_LIMIT;
-        }
+        query.limit = query.limit.min(PAGE_LIMIT);
         let mut page = self.core.changes(&cx, query).await?;
         // The module filters by the claimed program (not proven); the rules decide what this person may see, as at `watch`.
         let (rules, at) = (self.core.rules(), (self.clock)());

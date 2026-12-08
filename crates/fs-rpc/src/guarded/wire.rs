@@ -4,21 +4,95 @@
 //! here and not in `fs_interfaces::module::wire` (that file is not landed; card: move it there with the stage 3 landing).
 //! An unknown variant of a `#[non_exhaustive]` enum is written as the safest known one, never as "allowed".
 
+#![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
+
 use capnp::Result;
-use fs_interfaces::common_capnp::{cursor, uuid as uuid_wire};
+use fs_interfaces::common_capnp::cursor;
 use fs_interfaces::formsource_capnp::{
     HiddenReason as WireReason, change_ref, conflict, hidden_field, origin, record_page,
-    record_view, step_ref, value, write_result,
+    record_view, write_result,
 };
 use fs_interfaces::module::{
-    Applied, ChangeRef, Conflict, HiddenReason, Invocation, Origin, Page, RecordView, Refusal,
-    StepRef, Value,
+    Applied, ChangeRef, Conflict, HiddenReason, Invocation, Origin, Page, PageQuery, RecordView,
+    Refusal,
 };
 use uuid::Uuid;
 
-use crate::ids::{read_uuid, write_uuid};
-use crate::page::check_intake;
+use super::where_wire::{WHERE_MAX_ARGS, WHERE_MAX_DEPTH, WHERE_MAX_NODES, WHERE_MAX_TEXT};
+use crate::ids::write_uuid;
 use crate::problem::{Problem, invalid_request};
+
+/// Pattern: Value Object - one row of the bounds table: the most of one thing a caller may send, and the code that says
+/// it was more. A call beyond a bound is refused whole (`bad-arguments` 400), never cut.
+#[derive(Clone, Copy)]
+pub(super) struct Bound {
+    pub(super) max: usize,
+    over: &'static str,
+}
+
+impl Bound {
+    const fn new(max: usize, over: &'static str) -> Self {
+        Self { max, over }
+    }
+
+    /// # Errors
+    /// `bad-arguments` 400: `len` is above the bound.
+    pub(super) fn admit(self, len: usize) -> std::result::Result<(), Refusal> {
+        if len > self.max {
+            return Err(bad_arguments(self.over));
+        }
+        Ok(())
+    }
+}
+
+// THE bounds table of the door. Texts are bytes. The socket measures them on the reader before it copies one
+// (`wire_read.rs`, `where_wire.rs`); a linked link meets the same rows in the door.
+/// Form, scope, record, field, revision, run, step, argument name, audience.
+pub(super) const NAME: Bound = Bound::new(256, "a name is too long");
+/// A cursor, given back by the caller.
+pub(super) const CURSOR: Bound = Bound::new(4096, "a cursor is too long");
+/// The number of arguments of a command.
+pub(super) const ARGUMENTS: Bound = Bound::new(256, "too many arguments");
+pub(super) const WHERE_DEPTH: Bound = Bound::new(WHERE_MAX_DEPTH, "where: too deep");
+pub(super) const WHERE_NODES: Bound = Bound::new(WHERE_MAX_NODES, "where: too large");
+pub(super) const WHERE_ARGS: Bound = Bound::new(WHERE_MAX_ARGS, "where: too many arguments");
+pub(super) const WHERE_TEXT: Bound = Bound::new(WHERE_MAX_TEXT, "where: a text is too long");
+/// The most records or changes one call asks a module for. A limit is "at most": a larger one is lowered, not refused.
+pub(super) const PAGE_LIMIT: u32 = 1000;
+
+/// The texts and the argument count of a command, from whichever link. The command key is not here: the declaration
+/// refuses an unknown one and cuts its text.
+///
+/// # Errors
+/// `bad-arguments` 400: beyond the table.
+pub(super) fn admit_invocation(inv: &Invocation) -> std::result::Result<(), Refusal> {
+    ARGUMENTS.admit(inv.args.len())?;
+    let step = inv.step.as_ref();
+    let names = [
+        inv.record.as_deref(),
+        inv.expect.as_deref(),
+        step.map(|s| s.run.as_str()),
+        step.map(|s| s.step.as_str()),
+    ];
+    names
+        .into_iter()
+        .flatten()
+        .chain(inv.args.iter().map(|v| v.path.as_str()))
+        .try_for_each(|name| NAME.admit(name.len()))
+}
+
+/// The texts of a page query from whichever link, and its limit lowered to [`PAGE_LIMIT`]. The `where` has its own
+/// rows, asked where it is opened.
+///
+/// # Errors
+/// `bad-arguments` 400: beyond the table.
+pub(super) fn admit_query(query: &mut PageQuery) -> std::result::Result<(), Refusal> {
+    NAME.admit(query.form.len())?;
+    NAME.admit(query.scope.len())?;
+    CURSOR.admit(query.cursor.len())?;
+    query.limit = query.limit.min(PAGE_LIMIT);
+    Ok(())
+}
 
 /// The title of a kind of refusal: a short text for people (RFC 9457 `title`), never the kind itself.
 fn title_of(kind: &str) -> String {
@@ -41,8 +115,8 @@ fn title_of(kind: &str) -> String {
     .to_owned()
 }
 
-/// The refusal `bad-arguments` 400: a request the module contract cannot read (a cursor that is not text).
-fn bad_arguments(detail: &str) -> Refusal {
+/// The refusal `bad-arguments` 400: a request the door does not read (beyond the bounds, a cursor that is not text).
+pub(super) fn bad_arguments(detail: &str) -> Refusal {
     let mut r = Refusal::default();
     r.kind = "bad-arguments".into();
     r.status = 400;
@@ -63,34 +137,6 @@ pub(super) fn problem_of(refusal: &Refusal) -> Problem {
 /// A refusal as an RPC exception (reads have no partial answer).
 pub(super) fn refusal_error(refusal: &Refusal) -> capnp::Error {
     problem_of(refusal).into_error()
-}
-
-pub(super) fn read_values(
-    list: capnp::struct_list::Reader<'_, value::Owned>,
-) -> Result<Vec<Value>> {
-    list.iter()
-        .map(|v| Ok(Value::new(v.get_path()?.to_str()?, v.get_text()?.to_str()?)))
-        .collect()
-}
-
-pub(super) fn read_step(r: step_ref::Reader<'_>) -> Result<StepRef> {
-    Ok(StepRef::new(
-        r.get_run()?.to_str()?,
-        r.get_step()?.to_str()?,
-    ))
-}
-
-/// The change id as the module knows it (UUID text); all zero is "none" and refused.
-pub(super) fn read_change_id(r: uuid_wire::Reader<'_>) -> Result<String> {
-    read_uuid(r)
-        .map(|u| u.to_string())
-        .ok_or_else(|| invalid_request("change is missing"))
-}
-
-pub(super) fn cursor_text(r: cursor::Reader<'_>) -> Result<String> {
-    Ok(std::str::from_utf8(r.get_opaque()?)
-        .map_err(|_| refusal_error(&bad_arguments("cursor is not valid")))?
-        .to_owned())
 }
 
 pub(super) fn write_cursor(mut out: cursor::Builder<'_>, next: &str) {
@@ -216,25 +262,4 @@ pub(super) fn weight(p: &Page) -> usize {
                     .sum::<usize>()
         })
         .sum()
-}
-
-pub(super) fn invocation(
-    command: capnp::text::Reader<'_>,
-    record: capnp::text::Reader<'_>,
-    args: capnp::struct_list::Reader<'_, fs_interfaces::formsource_capnp::value::Owned>,
-) -> capnp::Result<Invocation> {
-    let (command, record) = (command.to_string()?, record.to_string()?);
-    let args = read_values(args)?;
-    check_intake(
-        args.iter()
-            .map(|v| v.path.len() + v.text.len())
-            .sum::<usize>()
-            + command.len()
-            + record.len(),
-    )?;
-    let mut inv = Invocation::default();
-    inv.command = command;
-    inv.record = (!record.is_empty()).then_some(record);
-    inv.args = args;
-    Ok(inv)
 }

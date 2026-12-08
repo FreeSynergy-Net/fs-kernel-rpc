@@ -23,16 +23,14 @@ use super::proofs::{Beside, RecordForms};
 use super::seat::Seat;
 use super::where_wire::read_where;
 use super::wire::{
-    cursor_text, invocation, problem_of, read_change_id, read_step, refusal_error, weight,
-    write_applied, write_change_ref, write_conflict, write_cursor, write_page,
+    NAME, problem_of, refusal_error, weight, write_applied, write_change_ref, write_conflict,
+    write_cursor, write_page,
 };
+use super::wire_read::{cursor_text, invocation, name, read_change_id, read_step};
 use super::{Ports, WatchHub};
 use crate::clock::Clock;
 use crate::page::check_answer;
 use crate::problem::invalid_request;
-
-/// The longest text `introduce` takes for program, instance or device.
-const CLAIM_MAX: usize = 256;
 
 pub(super) struct Conn<M: ModuleCore> {
     pub(super) core: Rc<M>,
@@ -83,8 +81,8 @@ impl<M: ModuleCore> Server for Conn<M> {
     ) -> Result<(), capnp::Error> {
         let p = params.get()?;
         let mut query = PageQuery::default();
-        query.form = p.get_form()?.to_string()?;
-        query.scope = p.get_scope()?.to_string()?;
+        query.form = name(p.get_form()?)?;
+        query.scope = name(p.get_scope()?)?;
         query.cursor = cursor_text(p.get_cursor()?)?;
         query.limit = p.get_limit();
         if p.has_where() {
@@ -105,7 +103,7 @@ impl<M: ModuleCore> Server for Conn<M> {
         mut results: BlobResults,
     ) -> Result<(), capnp::Error> {
         let p = params.get()?;
-        let (record, field) = (p.get_record()?.to_string()?, p.get_field()?.to_string()?);
+        let (record, field) = (name(p.get_record()?)?, name(p.get_field()?)?);
         let blob = self
             .read_blob(&record, &field)
             .await
@@ -135,7 +133,7 @@ impl<M: ModuleCore> Server for Conn<M> {
     ) -> Result<(), capnp::Error> {
         let p = params.get()?;
         let mut inv = invocation(p.get_command()?, p.get_record()?, p.get_args()?)?;
-        let expect = p.get_expect()?.to_string()?;
+        let expect = name(p.get_expect()?)?;
         inv.expect = (!expect.is_empty()).then_some(expect);
         let step = read_step(p.get_step()?)?;
         inv.step = (!(step.run.is_empty() && step.step.is_empty())).then_some(step);
@@ -176,8 +174,8 @@ impl<M: ModuleCore> Server for Conn<M> {
     ) -> Result<(), capnp::Error> {
         let p = params.get()?;
         let mut query = ChangesQuery::default();
-        query.run = p.get_run()?.to_string()?;
-        query.scope = p.get_scope()?.to_string()?;
+        query.run = name(p.get_run()?)?;
+        query.scope = name(p.get_scope()?)?;
         query.cursor = cursor_text(p.get_cursor()?)?;
         query.limit = p.get_limit();
         let page = Conn::changes(&self, query)
@@ -207,7 +205,7 @@ impl<M: ModuleCore> Server for Conn<M> {
         );
         if [program, instance, device]
             .iter()
-            .any(|t| t.len() > CLAIM_MAX)
+            .any(|t| t.len() > NAME.max)
         {
             return Err(invalid_request("introduce: a text is too long"));
         }
@@ -226,7 +224,7 @@ impl<M: ModuleCore> Server for Conn<M> {
         mut results: WatchResults,
     ) -> Result<(), capnp::Error> {
         let p = params.get()?;
-        let (form, scope) = (p.get_form()?.to_string()?, p.get_scope()?.to_string()?);
+        let (form, scope) = (name(p.get_form()?)?, name(p.get_scope()?)?);
         let sink = p.get_sink()?;
         let cx = self.context().map_err(|r| refusal_error(&r))?;
         // Step 2b for `watch`: one step for the subscription; the events pushed later are not counted.

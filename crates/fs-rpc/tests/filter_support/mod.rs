@@ -42,6 +42,8 @@ pub const RECORDS: usize = 800;
 #[derive(Default)]
 pub struct Seen {
     pub pages: Cell<usize>,
+    /// The page limit the module was handed last.
+    pub limit: Cell<u32>,
     /// A `where` reached `ModuleRead::page`.
     pub handed: Cell<bool>,
     /// The names of the `about.` facts every leaf was built with.
@@ -220,6 +222,7 @@ impl ModuleRead for Shelf {
     }
     async fn page(&self, _: &Context, q: PageQuery) -> Result<Page, Refusal> {
         self.seen.pages.set(self.seen.pages.get() + 1);
+        self.seen.limit.set(q.limit);
         if q.filter.is_some() {
             self.seen.handed.set(true);
         }

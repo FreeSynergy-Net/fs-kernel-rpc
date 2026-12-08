@@ -18,6 +18,8 @@ use fs_interfaces::object::{
 };
 use fs_types::Utc;
 
+use super::where_wire::within;
+
 /// The prefix of the fact "this shown field of the record".
 const ABOUT_VALUE: &str = "about.value.";
 
@@ -41,6 +43,7 @@ impl Sieve {
     /// this form, and by building it once.
     ///
     /// # Errors
+    /// `bad-arguments` 400: beyond the borders of a `where` ([`within`]).
     /// `unsupported` 501: the form has no filter makers, or its registry claims a combinator (the door owns `all`, `any`,
     /// `one`, `not`). `bad-arguments` 400: a leaf kind the form does not offer, an `about.` argument of the caller, or a
     /// description a maker refuses.
@@ -48,9 +51,11 @@ impl Sieve {
         core: &Rc<M>,
         query: &mut PageQuery,
     ) -> Result<Option<Self>, Refusal> {
-        if query.filter.is_none() {
+        let Some(sent) = &query.filter else {
             return Ok(None);
-        }
+        };
+        // The borders first, for both links: what walks the tree below recurses over it.
+        within(sent)?;
         let form: Rc<str> = query.form.as_str().into();
         let kinds: Vec<String> = core
             .filters(&form)

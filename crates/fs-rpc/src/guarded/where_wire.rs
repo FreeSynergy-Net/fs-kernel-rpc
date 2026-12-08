@@ -1,4 +1,4 @@
-//! Reading a `where` from the wire, whole or refused whole.
+//! The borders of a `where`: read from the wire, or handed over a linked link - whole or refused whole.
 //!
 //! Pattern: Interpreter (the wire tree becomes a [`ConditionSpec`]) behind a Guard Clause for its size. Deviation: it only
 //! reads; what the tree means is asked in `filter_door.rs`.
@@ -9,6 +9,8 @@ use fs_interfaces::common_capnp::condition_spec;
 use fs_interfaces::module::{Refusal, Value};
 use fs_interfaces::object::ConditionSpec;
 
+use super::wire::{WHERE_ARGS, WHERE_DEPTH, WHERE_NODES, WHERE_TEXT, bad_arguments as beyond};
+
 /// The deepest tree of a `where` this wrapper reads.
 pub const WHERE_MAX_DEPTH: usize = 8;
 /// The most nodes (combinators and leaves) of a `where` this wrapper reads.
@@ -18,51 +20,35 @@ pub const WHERE_MAX_ARGS: usize = 8;
 /// The longest kind, argument name or argument text, in bytes.
 pub const WHERE_MAX_TEXT: usize = 1024;
 
-/// The refusal of a `where` that is too deep, too large or not readable: `bad-arguments` 400. It is refused, never cut.
-fn beyond(detail: &str) -> Refusal {
-    let mut r = Refusal::default();
-    r.kind = "bad-arguments".into();
-    r.status = 400;
-    r.detail = detail.into();
-    r
-}
-
 fn text(r: capnp::Result<capnp::text::Reader<'_>>) -> Result<String, Refusal> {
     let t = r
         .ok()
         .and_then(|t| t.to_str().ok())
         .ok_or_else(|| beyond("where: not text"))?;
-    if t.len() > WHERE_MAX_TEXT {
-        return Err(beyond("where: a text is too long"));
-    }
+    WHERE_TEXT.admit(t.len())?;
     Ok(t.to_owned())
 }
 
-/// Read a `where` whole or refuse it whole. `left` counts the nodes that may still be read.
+/// Read a `where` whole or refuse it whole. `seen` counts the nodes read so far.
 fn node(
     r: condition_spec::Reader<'_>,
     depth: usize,
-    left: &mut usize,
+    seen: &mut usize,
 ) -> Result<ConditionSpec, Refusal> {
-    if depth > WHERE_MAX_DEPTH {
-        return Err(beyond("where: too deep"));
-    }
-    *left = left
-        .checked_sub(1)
-        .ok_or_else(|| beyond("where: too large"))?;
+    WHERE_DEPTH.admit(depth)?;
+    *seen += 1;
+    WHERE_NODES.admit(*seen)?;
     let unreadable = |_| beyond("where: not readable");
     let mut spec = ConditionSpec::default();
     spec.kind = text(r.get_kind())?;
     let args = r.get_args().map_err(unreadable)?;
-    if args.len() as usize > WHERE_MAX_ARGS {
-        return Err(beyond("where: too many arguments"));
-    }
+    WHERE_ARGS.admit(args.len() as usize)?;
     for a in args {
         spec.args
             .push(Value::new(&text(a.get_path())?, &text(a.get_text())?));
     }
     for part in r.get_parts().map_err(unreadable)? {
-        spec.parts.push(node(part, depth + 1, left)?);
+        spec.parts.push(node(part, depth + 1, seen)?);
     }
     Ok(spec)
 }
@@ -73,6 +59,26 @@ fn node(
 /// `bad-arguments` 400: deeper than [`WHERE_MAX_DEPTH`], more nodes than [`WHERE_MAX_NODES`], more arguments than
 /// [`WHERE_MAX_ARGS`], a text longer than [`WHERE_MAX_TEXT`], or not readable. A part is never dropped.
 pub(super) fn read_where(r: condition_spec::Reader<'_>) -> Result<ConditionSpec, Refusal> {
-    let mut left = WHERE_MAX_NODES;
-    node(r, 1, &mut left)
+    node(r, 1, &mut 0)
+}
+
+/// The same borders for a `where` that came over no wire (a linked link). It stops at the first one crossed, so it
+/// never walks deeper than [`WHERE_MAX_DEPTH`] allows.
+///
+/// # Errors
+/// `bad-arguments` 400: as [`read_where`].
+pub(super) fn within(spec: &ConditionSpec) -> Result<(), Refusal> {
+    fn walk(spec: &ConditionSpec, depth: usize, seen: &mut usize) -> Result<(), Refusal> {
+        WHERE_DEPTH.admit(depth)?;
+        *seen += 1;
+        WHERE_NODES.admit(*seen)?;
+        WHERE_TEXT.admit(spec.kind.len())?;
+        WHERE_ARGS.admit(spec.args.len())?;
+        for a in &spec.args {
+            WHERE_TEXT.admit(a.path.len())?;
+            WHERE_TEXT.admit(a.text.len())?;
+        }
+        spec.parts.iter().try_for_each(|p| walk(p, depth + 1, seen))
+    }
+    walk(spec, 1, &mut 0)
 }
