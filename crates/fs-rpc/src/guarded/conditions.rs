@@ -10,7 +10,7 @@
 
 use fs_interfaces::module::{Refusal, Value};
 use fs_interfaces::object::{
-    ABOUT, Answer, Condition, ConditionMaker, ConditionSpec, Dispatch, Keyed, Refused, Registry,
+    Answer, Bound, Condition, ConditionMaker, ConditionSpec, Dispatch, Keyed, Refused, Registry,
 };
 use fs_types::Utc;
 
@@ -21,7 +21,7 @@ pub const ABOUT_SENDER: &str = "about.sender";
 
 /// Pattern: Registry + Port - the makers of this program and the link its conditions read through.
 ///
-/// Rules for a maker: WHO is meant is read only from the `about.` arguments, never from an argument of its own; its own
+/// Rules for a maker: WHO is meant is read only from the facts ([`Bound::facts`]), never from an argument of its own; its own
 /// argument names are declared at [`with`](Self::with). The link `bus` is the program's own, never a seat of the run asked about.
 pub struct Conditions {
     makers: Registry<dyn ConditionMaker>,
@@ -73,12 +73,12 @@ impl Conditions {
         out
     }
 
-    fn make(&self, spec: &ConditionSpec) -> Result<Box<dyn Condition>, Refusal> {
+    fn make(&self, bound: &Bound) -> Result<Box<dyn Condition>, Refusal> {
         let maker = self
             .makers
-            .get(&spec.kind)
+            .get(bound.kind())
             .ok_or_else(|| Refusal::forbidden("unknown-kind"))?;
-        maker.make(spec, &self.makers)
+        maker.make(bound, &self.makers)
     }
 }
 
@@ -97,17 +97,17 @@ impl Keyed for Strict {
 impl ConditionMaker for Strict {
     fn make(
         &self,
-        spec: &ConditionSpec,
+        bound: &Bound,
         makers: &Registry<dyn ConditionMaker>,
     ) -> Result<Box<dyn Condition>, Refusal> {
-        let known = |path: &str| {
-            path == ABOUT_RUN
-                || path == ABOUT_SENDER
-                || (!path.starts_with(ABOUT) && self.args.contains(&path))
-        };
-        if !spec.args.iter().all(|a| known(&a.path)) {
+        // A stored argument never carries an `about.` name (`ConditionSpec::about` refuses it): the facts come apart.
+        if !bound
+            .args()
+            .iter()
+            .all(|a| self.args.contains(&a.path.as_str()))
+        {
             return Err(Refusal::forbidden("unknown-argument"));
         }
-        self.inner.make(spec, makers)
+        self.inner.make(bound, makers)
     }
 }

@@ -11,8 +11,8 @@ use std::sync::{Arc, Mutex};
 
 use fs_interfaces::module::{Applied, Page, PageQuery, Refusal, Value};
 use fs_interfaces::object::{
-    Answer, Answering, Budget, Command, Condition, ConditionMaker, ConditionSpec, Dispatch, Keyed,
-    Node, Permit, Registry, Reply, SECONDS, STEPS, TreeAsk,
+    Answer, Answering, Bound, Budget, Command, Condition, ConditionMaker, ConditionSpec, Dispatch,
+    Keyed, Node, Permit, Registry, Reply, SECONDS, STEPS, TreeAsk,
 };
 use fs_rpc::{ABOUT_RUN, ABOUT_SENDER, Caller, Conditions, Ports};
 use fs_types::Utc;
@@ -60,10 +60,12 @@ impl Keyed for Is {
 impl ConditionMaker for Is {
     fn make(
         &self,
-        spec: &ConditionSpec,
+        bound: &Bound,
         _: &Registry<dyn ConditionMaker>,
     ) -> Result<Box<dyn Condition>, Refusal> {
-        self.0.lock().expect("given").push(spec.args.clone());
+        // What was stored, then what it is asked about: the two come apart.
+        let got = [bound.args(), bound.facts()].concat();
+        self.0.lock().expect("given").push(got);
         Ok(Box::new(Fixed(self.1)))
     }
 }

@@ -15,8 +15,8 @@ use std::rc::Rc;
 
 use fs_interfaces::module::{Applied, ModuleRead, Page, PageQuery, RecordView, Refusal, Value};
 use fs_interfaces::object::{
-    ABOUT_RECORD, Answer, Command, Condition, ConditionMaker, ConditionSpec, Dispatch, Keyed, Node,
-    Registry, Reply, TreeAsk, register_combinators,
+    ABOUT_RECORD, Answer, Bound, Command, Condition, ConditionMaker, ConditionSpec, Dispatch,
+    Keyed, Node, Registry, Reply, TreeAsk, register_combinators,
 };
 use fs_types::Utc;
 
@@ -94,7 +94,7 @@ impl Sieve {
         // Synchronous: the scope never spans an await.
         let _asking = Asking::of(self.leaves.clone());
         self.makers
-            .get(&bound.kind)
+            .get(bound.kind())
             .ok_or_else(not_a_filter)?
             .make(&bound, &self.makers)
     }
@@ -180,14 +180,14 @@ impl Keyed for Leaf {
 impl ConditionMaker for Leaf {
     fn make(
         &self,
-        spec: &ConditionSpec,
+        bound: &Bound,
         makers: &Registry<dyn ConditionMaker>,
     ) -> Result<Box<dyn Condition>, Refusal> {
         let leaves = ASKED.with_borrow(Clone::clone).ok_or_else(not_a_filter)?;
         leaves
             .maker(&self.kind)
             .ok_or_else(not_a_filter)?
-            .make(spec, makers)
+            .make(bound, makers)
     }
 }
 

@@ -50,11 +50,7 @@ impl FormSourceFixture for SettingsFixture {
             "lock-reason",
             "order",
         ];
-        vec![DeclaredForm {
-            key: FORM.into(),
-            scope: String::new(),
-            fields: fields.map(String::from).to_vec(),
-        }]
+        vec![DeclaredForm::new(FORM, fields)]
     }
 
     fn commands(&self) -> Vec<DeclaredCommand> {
@@ -75,12 +71,12 @@ impl FormSourceFixture for SettingsFixture {
             path: "value".into(),
             text: text.into(),
         };
-        let call = |command: &str, args: Vec<(String, String)>, text: &str| Sample {
-            command: command.into(),
-            record: WEEK.into(),
-            args,
-            makes_record: true,
-            verify: value(text),
+        let call = |command: &str, args: Vec<(String, String)>, text: &str| {
+            let mut sample = Sample::new(command, WEEK);
+            sample.args = args;
+            sample.makes_record = true;
+            sample.verify = value(text);
+            sample
         };
         vec![
             call("value.set", vec![("value".into(), "3".into())], "3"),

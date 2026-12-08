@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+Break (port to the contract of IB-7 to IB-10, SECURITY; 0.6.0 line, fs-interfaces `0a9a4968`): a leaf maker (of `Conditions` and of `ModuleRead::filters`) now gets a `Bound`: the stored arguments in `args()`, what it is asked about (`about.run`, `about.sender`, `about.record`, `about.value.<path>`) in `facts()` (IB-7). `Conditions` still refuses every argument a maker did not declare. No other behaviour of the door changed. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Bruch (SICHERHEIT): ein maker bekommt `Bound`; gespeicherte Argumente und Fakten kommen getrennt. Sonst verhaelt sich die Tuer wie vorher. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Break (port to the contract of IB-1 to IB-6, SECURITY; 0.6.0 line): `may` of a page and of a record holds declared keys only (W-3); every refusal that leaves the door, the linked link or `Ports::clears` / `clears_declared` / `start_run` goes through `Refusal::or_internal` (W-5); `WHERE_MAX_DEPTH`, `_NODES`, `_ARGS`, `_TEXT` are gone for the contract's `SPEC_*` (arguments of a leaf 8 -> 16); `READ_COMMAND`, `WATCH_COMMAND`, `REVERT_COMMAND`, `START_COMMAND` are the contract's, re-exported; a scope of a module without `resolve_scope` is `unknown-scope` (the settings module declares its own program). Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Bruch (SICHERHEIT): `may` enthaelt nur deklarierte Befehle; jede Ablehnung nach aussen geht durch `or_internal`; die Grenzen eines `where` sind die des Vertrags (16 Argumente); ein module ohne Bereiche lehnt jeden Bereich ab. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 

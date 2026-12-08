@@ -21,7 +21,7 @@ use fs_interfaces::module::{
     StepRef, Value, Verdict,
 };
 use fs_interfaces::object::{
-    ABOUT, ABOUT_KIND, ABOUT_RECORD, Answer, Answering as Answered, Condition, ConditionMaker,
+    ABOUT_KIND, ABOUT_RECORD, Answer, Answering as Answered, Bound, Condition, ConditionMaker,
     ConditionSpec, Dispatch, Keyed, Registry, Stamped,
 };
 use fs_interfaces::owner::fake::person;
@@ -75,45 +75,36 @@ impl Keyed for Maker {
     }
 }
 
-struct Built(What, ConditionSpec);
+struct Built(What, Bound);
 
-fn arg<'a>(spec: &'a ConditionSpec, path: &str) -> Option<&'a str> {
-    spec.args
-        .iter()
-        .find(|a| a.path == path)
-        .map(|a| a.text.as_str())
+/// A stored argument, or a fact the leaf is asked about (`about.`; a stored argument never has such a name).
+fn arg<'a>(bound: &'a Bound, path: &str) -> Option<&'a str> {
+    let stored = bound.args().iter().find(|a| a.path == path);
+    stored.map(|a| a.text.as_str()).or_else(|| bound.fact(path))
 }
 
 impl ConditionMaker for Maker {
     fn make(
         &self,
-        spec: &ConditionSpec,
+        bound: &Bound,
         _: &Registry<dyn ConditionMaker>,
     ) -> Result<Box<dyn Condition>, Refusal> {
         let takes: &[&str] = match self.1 {
             What::Is => &["field", "value"],
             _ => &[],
         };
-        let own: Vec<&str> = spec
-            .args
-            .iter()
-            .map(|a| a.path.as_str())
-            .filter(|p| !p.starts_with(ABOUT))
-            .collect();
+        let own: Vec<&str> = bound.args().iter().map(|a| a.path.as_str()).collect();
         let once = own
             .iter()
             .all(|p| own.iter().filter(|o| *o == p).count() == 1);
-        if !spec.parts.is_empty() || !once || !own.iter().all(|p| takes.contains(p)) {
+        if !bound.parts().is_empty() || !once || !own.iter().all(|p| takes.contains(p)) {
             return Err(Refusal::of("bad-arguments", 400, "not mine"));
         }
-        self.2.lock().expect("facts").push(
-            spec.args
-                .iter()
-                .map(|a| a.path.clone())
-                .filter(|p| p.starts_with(ABOUT))
-                .collect(),
-        );
-        Ok(Box::new(Built(self.1, spec.clone())))
+        self.2
+            .lock()
+            .expect("facts")
+            .push(bound.facts().iter().map(|a| a.path.clone()).collect());
+        Ok(Box::new(Built(self.1, bound.clone())))
     }
 }
 
