@@ -12,7 +12,7 @@ use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::Actor;
 use fs_interfaces::object::{Frame, ProfileRef};
 use fs_interfaces::owner::fake::person;
-use fs_rpc::{Caller, Ports};
+use fs_rpc::{Caller, Ports, REVERT_COMMAND};
 use fs_types::Utc;
 use guarded_support::client::{connect, invoke, run};
 use guarded_support::held::Held;
@@ -24,11 +24,17 @@ const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
 /// A command key the module names and does not declare.
 const GONE: &str = "note.forgotten-word";
 
-/// A wrapper over the notes with one note (it has a secret), every connection `actor`, the rules allow `change.revert`.
+/// A wrapper over the notes with one note (it has a secret), every connection `actor`, the rules allow `change.revert`;
+/// the run profile lists `change.revert` and the commands the tests take back.
 async fn world(actor: Actor) -> (Held<Notes>, Rules) {
+    world_listing(actor, vec![REVERT_COMMAND, SET, SEAL]).await
+}
+
+/// [`world`] with a run profile that lists `listed`.
+async fn world_listing(actor: Actor, listed: Vec<&'static str>) -> (Held<Notes>, Rules) {
     let rules = Rules::default();
-    let ports =
-        Ports::new(move |_: &Caller| actor, |_: &Caller| Some(person(OWNER))).with_permits(Undoes);
+    let ports = Ports::new(move |_: &Caller| actor, |_: &Caller| Some(person(OWNER)))
+        .with_permits(Undoes(listed));
     let mut g = Held::new(Notes::new(rules.clone()), ports);
     let maker = connect(&mut g, "alice");
     // A bot without a run creates nothing; its world needs no note.
@@ -192,5 +198,37 @@ fn a_failed_lookup_takes_nothing_back_and_is_screened() {
         let origin = by.get_origin().unwrap();
         assert_eq!(origin.get_program().unwrap().to_string().unwrap(), "");
         assert_eq!(came(&g), (1, 0));
+    });
+}
+
+/// The profile is asked about the command of the change too: a run that may revert but may not do that command takes
+/// nothing back, and the answer does not name it. The person is not narrowed.
+#[test]
+fn a_run_takes_back_only_what_its_profile_lists() {
+    run(async {
+        let (mut g, _) = world_listing(Actor::Person, vec![REVERT_COMMAND]).await;
+        let no = revert(&of_run(&g).await).await;
+        assert_eq!((no.failed, no.status), (true, 403), "{no:?}");
+        assert!(no.detail.starts_with("outside profile"), "{no:?}");
+        assert!(!no.whole.contains(SET), "{no:?}");
+        assert_eq!(came(&g), (1, 0));
+        let done = revert(&connect(&mut g, "alice")).await;
+        assert!(!done.failed, "{done:?}");
+    });
+}
+
+/// A run pays two steps for one `revert`: `change.revert` and the command it undoes. The 50 steps of the profile are 25
+/// reverts.
+#[test]
+fn a_revert_costs_a_run_two_steps() {
+    run(async {
+        let (g, _) = world(Actor::Person).await;
+        let c = of_run(&g).await;
+        for n in 0..25 {
+            let done = revert(&c).await;
+            assert!(!done.failed, "{n}: {done:?}");
+        }
+        let no = revert(&c).await;
+        assert_eq!((no.failed, no.status), (true, 403), "{no:?}");
     });
 }

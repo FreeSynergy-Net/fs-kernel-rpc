@@ -224,7 +224,9 @@ impl<M: ModuleCore> Conn<M> {
 
     /// Profile and rules for `change.revert` first, then [`admit_revert`] on the module that takes the change back: it
     /// names the command of the change and asks the declaration (unknown = refused; a command for people only is not
-    /// taken back by a bot or a run). The name of that command stays in the door: nothing here puts it into an answer.
+    /// taken back by a bot or a run). Then the profile of the seat is asked about THAT command: a run takes back only what
+    /// it may do itself, and pays a second step for it. The name of that command stays in the door: nothing here puts it
+    /// into an answer.
     pub(super) async fn revert_steps(
         &self,
         change: &str,
@@ -237,10 +239,24 @@ impl<M: ModuleCore> Conn<M> {
         let cleared = admit_revert(self.core.as_ref(), &cx, change)
             .await
             .map_err(|r| self.scrub(&cx, r, None))?;
+        self.clears_undone(cleared.command(), at).await?;
         self.core
             .revert(cleared, step, at)
             .await
             .map_err(|r| self.scrub(&cx, r, None))
+    }
+
+    /// Step 2b for the command a `revert` undoes: the key alone, no record and no arguments (so a `sees` parameter of
+    /// that command asks for no proof here). A person without a run passes; a run is charged one step.
+    async fn clears_undone(&self, command: &str, at: Utc) -> Result<(), Refusal> {
+        let Some(seat) = self.seat.as_deref() else {
+            return Err(Refusal::forbidden("no-person"));
+        };
+        let facts = self.core.declared().admit(command, &seat.context())?;
+        let mut what = Invocation::default();
+        command.clone_into(&mut what.command);
+        let stamped = seat.stamp(facts, what, at);
+        self.ports.clears_stamp(seat, &stamped).await
     }
 
     pub(super) async fn changes_steps(&self, query: ChangesQuery) -> Result<ChangePage, Refusal> {

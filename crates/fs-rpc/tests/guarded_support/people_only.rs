@@ -19,13 +19,13 @@ const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
 pub const PEOPLE_ONLY: &str = "card.move";
 const OPEN: &str = "card.create";
 
-/// A profile that lists `change.revert` and nothing else.
-pub struct Undoes;
+/// A profile that lists exactly these words.
+pub struct Undoes(pub Vec<&'static str>);
 
 impl Permits for Undoes {
     fn permit<'a>(&'a self, _: &'a ProfileRef) -> Reply<'a, Permit> {
         let permit = Permit::of(
-            [REVERT_COMMAND],
+            self.0.iter().copied(),
             Vec::new(),
             Budget::of([(STEPS, 50), (SECONDS, 3600)]),
         );
@@ -42,7 +42,7 @@ fn sample(command: &str) -> Sample {
 /// the wrapper lets take anything back: a bot without a run has the empty permit).
 pub async fn suite(core: FakeCore) -> Report {
     let ports = Ports::new(|_: &Caller| Actor::Person, |_: &Caller| Some(person(OWNER)))
-        .with_permits(Undoes);
+        .with_permits(Undoes(vec![REVERT_COMMAND, OPEN, PEOPLE_ONLY]));
     let mut g = Held::new(core, ports);
     let by = g.ports().seat(&Caller::new("alice", None), None);
     let by = by.expect("a seat");

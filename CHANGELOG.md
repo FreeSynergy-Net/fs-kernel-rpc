@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+Fix (review of the revert bundle, condition K1, SECURITY; 0.6.0 line): after `admit_revert` the door asks the profile of the seat about the command of the change too: a run takes back only what its profile lists (`outside profile`, the command is not named); a person without a run is unchanged. A `revert` of a run now costs TWO steps of its budget (`change.revert` and the command undone), on purpose. Written with AI help (Claude Sonnet 5.5).
+- Auf Deutsch: Fix (SICHERHEIT): ein run nimmt nur zurueck, was sein Profil auch selbst erlaubt; der Name des Befehls bleibt in der Tuer; ein `revert` kostet einen run zwei Schritte. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
+
 Break (door review S-9, card K3, SECURITY; 0.6.0 line, fs-interfaces `32a5122f`): at `revert` the door asks profile and rules for `change.revert`, then `admit_revert` on the module that takes the change back: a change without a known command is `unknown-change` 404, a command no longer declared `not-revertible` 422, a command for people only is refused for a run and a bot (`human-only`). The name of the command never leaves the door. `handled::Parts` gets the required `command_of`, and `revert` takes a `ClearedRevert` (no `cx`, `change`); a module no longer asks `admit` itself. The settings module names no command, so its `revert` answers `unknown-change` 404 (was `unsupported` 501). The kit rows HR0-HR6 run behind `Guarded` with a run as the other seat. Written with AI help (Claude Sonnet 5.5).
 - Auf Deutsch: Bruch (SICHERHEIT): beim `revert` fragt die Tuer erst die Regeln fuer `change.revert`, dann `admit_revert` am selben module; unbekannt wird abgelehnt; ein Befehl nur fuer Menschen wird fuer run und Bot nicht zurueckgenommen; der Name des Befehls bleibt in der Tuer. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5).
 
