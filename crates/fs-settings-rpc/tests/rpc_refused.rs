@@ -43,6 +43,9 @@ fn an_unusable_id_is_refused_with_a_code_and_a_log_line() {
     let shared = spy.clone();
     let heard = Arc::new(Mutex::new(Vec::<String>::new()));
     let noted = heard.clone();
+    // the usable caller is the service's own user (`OsUserIsPerson`): the id is asked of the system, never written down here
+    let me = fs_rpc::own_user_id().expect("the system says who runs the test");
+    let carol = me.clone();
     let server = serve_per(&tmp.path().join("i.sock"), move || {
         let mut svc = support::numbers(SettingsService::new_os_user_is_person(
             shared.clone(),
@@ -57,7 +60,7 @@ fn an_unusable_id_is_refused_with_a_code_and_a_log_line() {
             callers: vec![
                 Caller::new("", Some("alice".to_owned())),
                 Caller::new("a b/c", Some("bob".to_owned())),
-                Caller::new("1002", Some("carol".to_owned())),
+                Caller::new(carol.as_str(), Some("carol".to_owned())),
             ],
             seen: 0,
         }
@@ -75,7 +78,7 @@ fn an_unusable_id_is_refused_with_a_code_and_a_log_line() {
     assert_eq!(seen.len(), 1, "only the usable caller wrote: {seen:?}");
     assert_eq!(
         (seen[0].0.as_deref(), seen[0].2.as_str()),
-        (Some("carol"), "urn:fs:os-user:1002")
+        (Some("carol"), format!("urn:fs:os-user:{me}").as_str())
     );
     assert!(
         seen.iter().all(|(_, _, by)| !by.contains("unknown")
