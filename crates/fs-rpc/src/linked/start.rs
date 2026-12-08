@@ -2,9 +2,13 @@
 //!
 //! Pattern: Parameter Object, grown as a Builder - the same shape in a service binary (way `process`) and in a binary that
 //! links modules in (way `linked`). A core takes nothing from its process: no environment variable, no user id, no static.
+//! What it needs of that the root hands in here (the user: [`Start::self_caller`]).
 //!
 //! SECURITY: a start value is made by a composition root and by nobody a module serves: nothing a caller sends is in it.
 //! It holds no seat and no profile. Without an owner and an actor source it fails closed (no ports, every caller a bot).
+//!
+//! The self caller is READ by whoever holds the start value: the root that built it and the maker it is handed to (every
+//! module of a linked root that names its user). It goes into no [`Ports`], no seat and no door, so no connection reaches it.
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -14,7 +18,7 @@ use fs_interfaces::object::Router;
 use fs_types::PersonRef;
 
 use crate::clock::{Clock, system_clock};
-use crate::transport::Caller;
+use crate::transport::{Caller, own_user_id};
 use crate::{ActorOfConnection, FixedPerson, PersonOfConnection, Ports, Serving, Stop, Underway};
 
 /// Pattern: Parameter Object - what one module is handed at its start. One value per module, never shared by two.
@@ -27,6 +31,7 @@ pub struct Start {
     stop: Stop,
     underway: Underway,
     owners: Rc<Router>,
+    self_caller: Option<Caller>,
 }
 
 impl Start {
@@ -41,7 +46,16 @@ impl Start {
             stop: Stop::new(),
             underway: Underway::new(),
             owners: Rc::default(),
+            self_caller: None,
         }
+    }
+
+    /// The caller of the user who runs this program, for a module that asks about ITSELF at its start (the source of
+    /// persons creating "me"). Handed in by the composition root alone; it names a caller and grants nothing - who is a
+    /// person stays the answer of the actor object.
+    pub fn with_self_caller(mut self, caller: Caller) -> Self {
+        self.self_caller = Some(caller);
+        self
     }
 
     /// The owner of the device, ready: a core never waits for another module to learn it.
@@ -63,8 +77,12 @@ impl Start {
         self
     }
 
-    /// [`with_ending`](Self::with_ending) of a service binary: those of its [`Serving`].
-    pub fn with_serving(self, serving: &Serving) -> Self {
+    /// [`with_ending`](Self::with_ending) of a service binary: those of its [`Serving`]. A service runs as its user, so the
+    /// self caller is [`own_user_id`] unless the root said one; where the system does not say it, there is none.
+    pub fn with_serving(mut self, serving: &Serving) -> Self {
+        self.self_caller = self
+            .self_caller
+            .or_else(|| own_user_id().map(|me| Caller::new(me, None)));
         self.with_ending(serving.stop.clone(), serving.underway.clone())
     }
 
@@ -81,6 +99,14 @@ impl Start {
     #[must_use]
     pub fn data(&self) -> &Path {
         &self.data
+    }
+
+    /// Who this program runs for, as a caller ([`with_self_caller`](Self::with_self_caller)); a module asks its own actor
+    /// source and door with it and never makes an id up. `None`: the root said nothing, and the module does nothing that
+    /// needs a person.
+    #[must_use]
+    pub fn self_caller(&self) -> Option<&Caller> {
+        self.self_caller.as_ref()
     }
 
     /// The owner of the device. `None` only for the module that is the source of persons.

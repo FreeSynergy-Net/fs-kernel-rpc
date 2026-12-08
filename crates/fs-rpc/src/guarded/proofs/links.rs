@@ -78,6 +78,14 @@ impl<M: ModuleCore> Guarded<M> {
     }
 }
 
+#[cfg(test)]
+impl Redeemer {
+    /// Who the seat of this link is.
+    pub(super) fn actor(&self) -> Option<fs_interfaces::module::Actor> {
+        self.seat.as_deref().map(|seat| seat.context().actor())
+    }
+}
+
 impl<M: ModuleCore> Keyed for Linked<M> {
     fn key(&self) -> &str {
         &self.key

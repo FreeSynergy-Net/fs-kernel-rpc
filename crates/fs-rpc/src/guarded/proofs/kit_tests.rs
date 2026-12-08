@@ -27,6 +27,7 @@ use super::super::{Guarded, Ports, Run, Seat};
 use super::receive::shown;
 use super::{Linked, Redeemer};
 use crate::handled::ReadForms;
+use crate::linked::Redeemable;
 use crate::transport::Caller;
 
 const ALICE: &str = "urn:uuid:00000000-0000-0000-0000-00000000000a";
@@ -284,4 +285,14 @@ fn a_proof_does_not_outlive_its_connection() {
             Err(fs_interfaces::object::not_shown())
         );
     });
+}
+
+/// Card C-L1: the seat of a link between modules is a bot, even at a door whose own links are persons.
+#[tokio::test(flavor = "current_thread")]
+async fn the_redeemer_of_another_module_sits_as_a_bot() {
+    let world = world().await;
+    let at_door = seat(&world.owner, "a", None).expect("seat");
+    assert_eq!(at_door.context().actor(), Actor::Person);
+    let link = Redeemable::redeemer_for(&world.owner, AUDIENCE, &Caller::new("a", None));
+    assert_eq!(link.actor(), Some(Actor::Bot));
 }

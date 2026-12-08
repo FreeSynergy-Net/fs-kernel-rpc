@@ -22,7 +22,7 @@ use super::WATCH_COMMAND;
 use super::conditions::{ABOUT_RUN, ABOUT_SENDER};
 use super::exits::leaving;
 use super::own_words::own_words;
-use super::ports::Ports;
+use super::ports::{ActorOfConnection, AllBots, Ports};
 use super::run::Run;
 use crate::transport::Caller;
 
@@ -88,6 +88,20 @@ impl Ports {
     /// stays refused for it. `None`: the connection has no known person, or the run works for somebody else (fail closed).
     #[must_use]
     pub fn seat(&self, caller: &Caller, run: Option<Rc<Run>>) -> Option<Seat> {
+        self.seat_asking(self.actor.as_ref(), caller, run)
+    }
+
+    /// A seat without a run that is a BOT whatever the actor source of these ports says: for a link between modules.
+    pub(crate) fn bot_seat(&self, caller: &Caller) -> Option<Seat> {
+        self.seat_asking(&AllBots, caller, None)
+    }
+
+    fn seat_asking(
+        &self,
+        actors: &dyn ActorOfConnection,
+        caller: &Caller,
+        run: Option<Rc<Run>>,
+    ) -> Option<Seat> {
         let person = self.person.person(caller)?;
         if run.as_ref().is_some_and(|r| *r.person() != person) {
             return None;
@@ -98,7 +112,7 @@ impl Ports {
         };
         let actor = match run {
             Some(_) => Actor::Bot,
-            None => self.actor.actor(caller),
+            None => actors.actor(caller),
         };
         let connection = Connection::new();
         let mut cx = Context::from_connection(who, actor, person).over(&connection);

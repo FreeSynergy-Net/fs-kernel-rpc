@@ -28,6 +28,7 @@ pub struct Seen {
     pub makes: AtomicUsize,
     pub thread: Mutex<Option<ThreadId>>,
     pub owner: Mutex<Option<PersonRef>>,
+    pub self_caller: Mutex<Option<Caller>>,
     pub ending: Mutex<Option<(Stop, Underway)>>,
     pub written: Arc<AtomicBool>,
 }
@@ -96,6 +97,7 @@ impl Maker for TestMaker {
             seen.makes.fetch_add(1, Ordering::SeqCst);
             *seen.thread.lock().unwrap() = Some(std::thread::current().id());
             *seen.owner.lock().unwrap() = start.owner().cloned();
+            *seen.self_caller.lock().unwrap() = start.self_caller().cloned();
             *seen.ending.lock().unwrap() = Some((start.stop(), start.underway()));
             if self.writes_at_start {
                 slow_write(start.underway(), seen.written.clone());

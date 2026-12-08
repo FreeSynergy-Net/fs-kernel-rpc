@@ -31,7 +31,8 @@ pub struct Composition {
     pub(super) owner_from: String,
     pub(super) places: Places,
     actors: BTreeMap<String, Actors>,
-    pub(super) caller: Caller,
+    /// The user the root named ([`Composition::as_os_user`]).
+    pub(super) own: Option<Caller>,
     pub(super) now: Option<Now>,
 }
 
@@ -46,13 +47,15 @@ impl Composition {
             owner_from: owner_from.into(),
             places: Box::new(places),
             actors: BTreeMap::new(),
-            caller: caller(),
+            own: None,
             now: None,
         }
     }
 
-    /// Who is on the link of the module `provider` (its [`Hold`](crate::Hold)): an object the root names for THIS link, for a
-    /// program of one person [`FixedActor`](crate::FixedActor)`(Actor::Person)`. A link the root does not name is a bot.
+    /// Who is at the door of the module `provider`: an object the root names PER DOOR, for a program of one person
+    /// [`FixedActor`](crate::FixedActor)`(Actor::Person)`. It answers for the link of that module (its [`Hold`](crate::Hold))
+    /// and for the seats the module makes for itself; the redeem-only link another module gets at this door is always a
+    /// bot. A door the root does not name has bots only.
     ///
     /// SECURITY: all linked connections have the same caller, so the object cannot tell two holders of one link apart. A root
     /// therefore never gives a link it named a person (or a job of [`Hold::call`](crate::Hold::call)) to an AI front (MCP
@@ -68,13 +71,20 @@ impl Composition {
 
     /// Every linked connection (redeemers too) carries `user_id` as its caller id instead of the word `in-process`, so what
     /// is written is written by the same id as over a socket. The root passes it, usually
-    /// [`own_user_id`](crate::own_user_id). It makes nobody a person ([`with_link_actor`](Self::with_link_actor)).
+    /// [`own_user_id`](crate::own_user_id). Every module is handed it as its [`Start::self_caller`](super::Start::self_caller);
+    /// without this call there is none. It makes nobody a person ([`with_link_actor`](Self::with_link_actor)).
     pub fn as_os_user(mut self, user_id: impl Into<String>) -> Self {
-        self.caller = Caller::new(user_id, None);
+        self.own = Some(Caller::new(user_id, None));
         self
     }
 
-    /// The actor object of the link of `provider`.
+    /// The caller of every linked connection: the user the root named, else the word `in-process`.
+    pub(super) fn caller(&self) -> Caller {
+        let own = self.own.clone();
+        own.unwrap_or_else(|| Caller::new(IN_PROCESS, None))
+    }
+
+    /// The actor object of the door of `provider`.
     pub(super) fn actor_of(&self, provider: &str) -> Actors {
         let named = self.actors.get(provider).cloned();
         named.unwrap_or_else(|| Arc::new(AllBots))
@@ -85,11 +95,6 @@ impl Composition {
         self.now = Some(Arc::new(now));
         self
     }
-}
-
-/// The caller of every linked connection of a root that does not say who runs it ([`Composition::as_os_user`]).
-fn caller() -> Caller {
-    Caller::new(IN_PROCESS, None)
 }
 
 fn refused(why: String) -> io::Error {

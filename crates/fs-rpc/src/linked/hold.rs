@@ -147,7 +147,7 @@ fn run(
         let served = TaskTracker::new();
         for module in living {
             if let Some(wire) = wires.remove(&module.key) {
-                served.spawn_local(serve(module, wire, composition.caller.clone()));
+                served.spawn_local(serve(module, wire, composition.caller()));
             }
         }
         let _ = ready.send(Ok(()));
@@ -194,7 +194,10 @@ async fn make_each(
         if let Some(owner) = &owner {
             start = start.with_owner(Clone::clone(owner));
         }
-        let owners = owners_of(&key, maker.needs(), living, &composition.caller)?;
+        if let Some(me) = composition.own.clone() {
+            start = start.with_self_caller(me);
+        }
+        let owners = owners_of(&key, maker.needs(), living, &composition.caller())?;
         start = start.with_owners(owners);
         let module = maker.make(start).await?;
         // Read from the ONE module the root named; what any other module says is never asked.

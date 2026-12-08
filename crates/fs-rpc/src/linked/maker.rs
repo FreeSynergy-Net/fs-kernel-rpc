@@ -64,14 +64,14 @@ pub trait Made: PerConnection {
 
 /// Pattern: Factory Method - the one thing another module may get of a door: a [`Redeemer`].
 pub trait Redeemable {
-    /// The redeem-only link of the module `held_by`, over a seat of its own made from `caller`. Called by the composition
-    /// root alone.
+    /// The redeem-only link of the module `held_by`, over a seat of its own made from `caller`: a BOT, whoever the door
+    /// calls a person (a link between modules never needs one). Called by the composition root alone.
     fn redeemer_for(&self, held_by: &str, caller: &Caller) -> Redeemer;
 }
 
 impl<M: ModuleCore> Redeemable for Guarded<M> {
     fn redeemer_for(&self, held_by: &str, caller: &Caller) -> Redeemer {
-        self.redeemer(held_by, self.ports().seat(caller, None).map(Rc::new))
+        self.redeemer(held_by, self.ports().bot_seat(caller).map(Rc::new))
     }
 }
 
