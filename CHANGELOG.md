@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+New crate `fs-kernel-providers` (OE-0b, SECURITY): which installed, system-checked module folder provides which kind, read only. Provider key = folder name; a kind named by two folders has no provider; read at start, one re-read on a miss at most every 10 s. Nothing uses it yet. Written by a worker with the help of Claude (Anthropic).
+- Auf Deutsch: neue Crate `fs-kernel-providers`: welcher installierte, vom System geprüfte module-Ordner welche Art liefert, nur lesend. Noch ohne Nutzer. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
+
 Checked read, `fs-trusted-path` (additive): `SystemPlaces::read` / `holds`, `plain_file`, `open_plain`, `read_bounded`, `FileRefusal`; moved from the starter (`registry/read.rs`, `registry/verify.rs`), which still holds its copy until it pins this version. Written by a worker with the help of Claude (Anthropic).
 - Auf Deutsch: geprüftes Lesen (additiv), aus dem starter hierher verschoben; der starter behält seine Kopie, bis er diese Version nutzt. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
 

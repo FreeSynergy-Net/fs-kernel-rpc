@@ -1,0 +1,18 @@
+[package]
+name = "fs-kernel-providers"
+description = "Which installed, system-checked FreeSynergy module folder provides which kind (read only)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+
+[dependencies]
+fs-trusted-path = { path = "../fs-trusted-path", version = "0.5.0", registry = "freesynergy" }
+fs-types = { version = "0.1", registry = "freesynergy" }
+capnp = "0.27"
+
+[dev-dependencies]
+fs-trusted-path = { path = "../fs-trusted-path", features = ["test-support"] }
+tempfile = "3"

@@ -688,6 +688,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-kernel-providers"
+version = "0.5.0"
+dependencies = [
+ "capnp",
+ "fs-trusted-path",
+ "fs-types",
+ "tempfile",
+]
+
+[[package]]
 name = "fs-kernel-registry"
 version = "0.5.4"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"

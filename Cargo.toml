@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fs-trusted-path", "crates/fs-rpc", "crates/fs-settings-rpc", "crates/fs-kernel-service-kit"]
+members = ["crates/fs-trusted-path", "crates/fs-rpc", "crates/fs-settings-rpc", "crates/fs-kernel-service-kit", "crates/fs-kernel-providers"]
 
 [workspace.package]
 version = "0.5.0"
