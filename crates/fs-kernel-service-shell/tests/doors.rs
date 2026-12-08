@@ -85,7 +85,8 @@ fn doors_of_its_own_get_the_checked_folder_the_owner_and_only_the_own_user_as_a_
     let (_, said) = run(&own, dir.path(), &[], &Me);
     assert!(said.contains("seen enough"), "{said}");
     let want = Handed {
-        data: dir.path().join("data").canonicalize().unwrap(),
+        // The checked folder is what `prepare_data_dir` hands out (on Windows not the `\\?\` form of `canonicalize`).
+        data: fs_rpc::prepare_data_dir(&dir.path().join("data")).unwrap(),
         owner: Some(person(ME)),
         own: Some(Actor::Person),
         stranger: Some(Actor::Bot),

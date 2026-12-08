@@ -119,9 +119,9 @@ mod tests {
 
     #[test]
     fn the_sample_has_its_own_socket_and_the_data_folder_is_the_modules() {
-        for (words, sample, file) in [
-            (&["serve"][..], false, "note.sock"),
-            (&["--sample"][..], true, "note-sample.sock"),
+        for (words, sample, name) in [
+            (&["serve"][..], false, "note"),
+            (&["--sample"][..], true, "note-sample"),
         ] {
             // Without a runtime folder there is no default socket: then there is nothing to compare.
             let Ok(Asked::Serve {
@@ -133,7 +133,12 @@ mod tests {
                 assert!(fs_rpc::default_socket("note").is_none());
                 continue;
             };
-            assert_eq!((s, socket.ends_with(file)), (sample, true), "{socket:?}");
+            // The system's own form of the name: a socket file on Unix, a pipe on Windows.
+            assert_eq!(
+                (s, Some(socket)),
+                (sample, fs_rpc::default_socket(name)),
+                "{name}"
+            );
             assert!(data.ends_with("modules/note"), "{data:?}");
         }
     }
