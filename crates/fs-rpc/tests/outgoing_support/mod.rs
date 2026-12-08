@@ -165,14 +165,6 @@ pub struct Left {
 }
 
 impl Left {
-    /// `internal` 500 and nothing of what the module said.
-    pub fn is_internal(&self) -> bool {
-        self.kind.contains("internal")
-            && self.status.is_none_or(|s| s == 500)
-            && !self.detail.contains(SECRET)
-            && !self.conflict
-    }
-
     /// The word and the status, nothing of what the module said besides.
     pub fn is_bare(&self, kind: &str, status: u16) -> bool {
         self.kind.contains(kind)

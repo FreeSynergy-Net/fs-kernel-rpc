@@ -63,7 +63,7 @@ fn a_half_filled_refusal_leaves_as_internal() {
             let g = Held::new(Odd::default(), ports());
             g.core().bad.set(Some((kind, status)));
             for (exit, left) in exits(&g).await.into_iter().chain(linked_exits(&g).await) {
-                if !left.is_internal() {
+                if !left.is_bare("internal", 500) {
                     wrong.push(format!("{kind:?}/{status} {exit}: {left:?}"));
                 }
             }
