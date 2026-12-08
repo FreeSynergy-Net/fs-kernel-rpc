@@ -6,7 +6,7 @@ use std::fs;
 use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 
-use fs_trusted_path::{FileRefusal, SystemPlaces, open_plain, plain_file};
+use fs_trusted_path::{FileRefusal, SystemPlaces, open_plain, plain_file, read_bounded};
 
 fn mode(p: &Path, m: u32) {
     fs::set_permissions(p, fs::Permissions::from_mode(m)).unwrap();
@@ -37,6 +37,14 @@ fn a_closed_file_is_read_and_a_missing_one_is_none() {
         Ok(None)
     );
     assert_eq!(places.read(&file, &file, 4), Ok(None));
+}
+
+#[test]
+fn an_open_file_one_byte_over_the_border_is_too_large() {
+    // the file that grew after `plain_file` looked at it: only the read itself can stop it
+    let (_tmp, _folder, file, _places) = world();
+    let open = open_plain(&file).unwrap();
+    assert_eq!(read_bounded(&open, 3), Err(FileRefusal::TooLarge));
 }
 
 #[test]
