@@ -13,6 +13,7 @@ pub trait Providers {
 
 /// Why a module folder gives no kind.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Why {
     /// The folder name is not a plain name (`[a-z0-9_-]+`).
     BadName,
@@ -34,6 +35,7 @@ impl fmt::Display for Why {
 
 /// Something that is not in the table, and why.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Refused {
     /// The system folder of the modules cannot be listed (whole or in part).
     Listing,

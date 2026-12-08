@@ -26,6 +26,7 @@ use crate::{Level, PlaceRefusal, Trust};
 
 /// Why there is no program file to start for a module (one border each; the cause word is the text of [`Display`](fmt::Display)).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ModuleRefusal {
     /// The name is not a plain folder name (`[a-z0-9_-]+`).
     BadName,

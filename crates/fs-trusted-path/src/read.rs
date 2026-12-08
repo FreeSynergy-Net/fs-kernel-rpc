@@ -15,6 +15,7 @@ use crate::places::SystemPlaces;
 
 /// Why a file is not read (one border each).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FileRefusal {
     /// The folder, a folder between it and the file, or the file is a link.
     Symlink,
