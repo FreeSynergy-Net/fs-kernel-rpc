@@ -12,9 +12,9 @@ mod module_support;
 
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::{
-    Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, Context, Declaration, FeedBreak,
-    Follow, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
-    Verdict,
+    Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
+    FeedBreak, Follow, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules,
+    StepRef, Verdict,
 };
 use fs_interfaces::object::Stamped;
 use fs_module::conformance::run_conformance;
@@ -92,12 +92,14 @@ impl<M: ModuleCore> ModuleCore for Lax<M> {
     }
     async fn revert(
         &self,
-        cx: &Context,
-        change: &str,
+        cleared: ClearedRevert<'_>,
         step: StepRef,
         at: Utc,
     ) -> Result<Applied, Refusal> {
-        self.inner.revert(cx, change, step, at).await
+        self.inner.revert(cleared, step, at).await
+    }
+    async fn command_of(&self, cx: &Context, change: &str) -> Result<Option<String>, Refusal> {
+        self.inner.command_of(cx, change).await
     }
 }
 

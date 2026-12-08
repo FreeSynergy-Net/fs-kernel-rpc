@@ -10,9 +10,9 @@ use capnp::capability::FromClientHook;
 use fs_interfaces::common_capnp::problem;
 use fs_interfaces::formsource_capnp::{conflict, form_source};
 use fs_interfaces::module::{
-    Applied, Ask, Blob, ChangeFeed, ChangeKind, ChangePage, ChangeRef, ChangesQuery, CommandFacts,
-    Conflict, Context, Declaration, FieldClash, Follow, HiddenReason, ModuleCore, ModuleRead,
-    Origin, Page, PageQuery, RecordView, Refusal, RightsRules, StepRef, Verdict,
+    Applied, Ask, Blob, ChangeFeed, ChangeKind, ChangePage, ChangeRef, ChangesQuery, ClearedRevert,
+    CommandFacts, Conflict, Context, Declaration, FieldClash, Follow, HiddenReason, ModuleCore,
+    ModuleRead, Origin, Page, PageQuery, RecordView, Refusal, RightsRules, StepRef, Verdict,
 };
 use fs_interfaces::object::{
     Budget, Command, DEPTH, Dispatch, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS, Stamped,
@@ -146,7 +146,10 @@ impl ModuleCore for Odd {
         self.check()?;
         Ok(Applied::default())
     }
-    async fn revert(&self, _: &Context, _: &str, _: StepRef, _: Utc) -> Result<Applied, Refusal> {
+    async fn command_of(&self, _: &Context, _: &str) -> Result<Option<String>, Refusal> {
+        Ok(Some(DO.to_owned()))
+    }
+    async fn revert(&self, _: ClearedRevert<'_>, _: StepRef, _: Utc) -> Result<Applied, Refusal> {
         self.check()?;
         Ok(Applied::default())
     }

@@ -7,8 +7,8 @@ use std::ops::{Deref, DerefMut};
 use std::rc::Rc;
 
 use fs_interfaces::module::{
-    Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, Context, Declaration, FeedBreak, Follow,
-    ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
+    Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
+    FeedBreak, Follow, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
 };
 use fs_interfaces::object::{ConditionMaker, Registry, Stamped};
 use fs_rpc::handled::ReadForms;
@@ -68,12 +68,14 @@ impl<M: ModuleCore> ModuleCore for Shared<M> {
     }
     async fn revert(
         &self,
-        cx: &Context,
-        change: &str,
+        cleared: ClearedRevert<'_>,
         step: StepRef,
         at: Utc,
     ) -> Result<Applied, Refusal> {
-        self.0.revert(cx, change, step, at).await
+        self.0.revert(cleared, step, at).await
+    }
+    async fn command_of(&self, cx: &Context, change: &str) -> Result<Option<String>, Refusal> {
+        self.0.command_of(cx, change).await
     }
 }
 

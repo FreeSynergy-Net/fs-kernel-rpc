@@ -13,17 +13,20 @@
 
 pub mod client;
 pub mod held;
-mod rules;
+pub mod people_only;
+pub mod rules;
 pub mod scope;
+pub mod undo;
 
 pub use rules::Rules;
 
 use std::{cell::RefCell, collections::HashMap};
 
 use fs_interfaces::module::{
-    Applied, Blob, ChangeFeed, ChangeKind, ChangePage, ChangeRef, ChangesQuery, CommandFacts,
-    Conflict, Context, Declaration, FeedBreak, FieldClash, Follow, Invocation, ModuleCore,
-    ModuleRead, Origin, Page, PageQuery, RecordView, Refusal, RightsRules, StepRef, Value,
+    Applied, Blob, ChangeFeed, ChangeKind, ChangePage, ChangeRef, ChangesQuery, ClearedRevert,
+    CommandFacts, Conflict, Context, Declaration, FeedBreak, FieldClash, Follow, Invocation,
+    ModuleCore, ModuleRead, Origin, Page, PageQuery, RecordView, Refusal, RightsRules, StepRef,
+    Value,
 };
 use fs_interfaces::object::Stamped;
 use fs_types::{BasicValue, Utc};
@@ -76,6 +79,7 @@ pub struct Notes {
     /// `changes` also answers one change of `note-1` with a 33 MB activity text (heavier than the answer limit).
     pub huge_change: std::cell::Cell<bool>,
     pub spy: scope::Spy, // scope, feed break, conflict record (Stufe 4 V2)
+    pub undo: undo::Undo,
 }
 
 impl Notes {
@@ -94,6 +98,7 @@ impl Notes {
             conflict_by: RefCell::default(),
             huge_change: std::cell::Cell::default(),
             spy: scope::Spy::default(),
+            undo: undo::Undo::default(),
         }
     }
 
@@ -308,32 +313,31 @@ impl ModuleCore for Notes {
         Ok(applied)
     }
 
+    async fn command_of(&self, _: &Context, change: &str) -> Result<Option<String>, Refusal> {
+        self.undo.asked.set(self.undo.asked.get() + 1);
+        if self.undo.lookup_fails.get() {
+            return Err(undo::secret_conflict(
+                change,
+                &self.notes.borrow()["note-1"].secret,
+                &self.spy.record_named("note-1"),
+            ));
+        }
+        Ok(self.undo.made_by.borrow().clone())
+    }
+
     async fn revert(
         &self,
-        cx: &Context,
-        change: &str,
+        cleared: ClearedRevert<'_>,
         _: StepRef,
         _: Utc,
     ) -> Result<Applied, Refusal> {
+        let (cx, change) = (cleared.cx(), cleared.change());
+        self.undo.reverted.set(self.undo.reverted.get() + 1);
         if self.revert_conflict.get() {
-            let by = ChangeRef::new(
+            return Err(undo::secret_conflict(
                 change,
-                "note-1",
-                "2",
-                "1",
-                Origin::new("urn:uuid:other", "other", "", ""),
-                ChangeKind::Update,
-                Utc::from_millis(1),
-            );
-            let secret = self.notes.borrow()["note-1"].secret.clone();
-            return Err(Refusal::conflict(
-                "changed-since",
-                Conflict::new(
-                    by,
-                    vec![
-                        FieldClash::new("secret", &secret, "").on(&self.spy.record_named("note-1")),
-                    ],
-                ),
+                &self.notes.borrow()["note-1"].secret,
+                &self.spy.record_named("note-1"),
             ));
         }
         let mut applied = Applied::default();

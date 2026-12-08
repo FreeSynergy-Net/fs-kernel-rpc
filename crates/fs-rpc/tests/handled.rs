@@ -15,9 +15,9 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use fs_interfaces::module::{
-    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, CommandFacts, Context,
-    Declaration, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules,
-    StepRef, Verdict,
+    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, CommandFacts,
+    Context, Declaration, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, Refusal,
+    RightsRules, StepRef, Verdict,
 };
 use fs_interfaces::object::{Handler, Handlers, Keyed, Registry, Reply, Stamped};
 use fs_interfaces::owner::fake::person;
@@ -152,9 +152,11 @@ impl Parts for Tiny {
         self.spy.units.set(self.spy.units.get() + 1);
         self.spy.clone()
     }
-    /// Every change of this fake was a `note.seal`: the module asks its declaration itself, the wrapper cannot know.
-    async fn revert(&self, cx: &Context, _: &str, _: StepRef, at: Utc) -> Result<Applied, Refusal> {
-        self.declared().admit(SEAL, cx)?;
+    /// Every change of this fake was a `note.seal`; the module asks nobody about the sender, the wrapper did.
+    async fn command_of(&self, _: &Context, _: &str) -> Result<Option<String>, Refusal> {
+        Ok(Some(SEAL.to_owned()))
+    }
+    async fn revert(&self, _: ClearedRevert<'_>, _: StepRef, at: Utc) -> Result<Applied, Refusal> {
         self.spy.reverted_at.borrow_mut().push(at);
         Ok(Applied::default())
     }
@@ -300,8 +302,8 @@ async fn revert(c: &fs_interfaces::formsource_capnp::form_source::Client) -> (bo
     (a.get_failed(), a.get_problem().unwrap().get_status())
 }
 
-/// Revert of a people-only command: a person may, a run of that person may not (`human-only`, said by the module through
-/// its declaration), a bot neither; `at` reaches the module as the rules were asked.
+/// Revert of a people-only command: a person may, a run of that person may not (`human-only`, said by the wrapper through
+/// the declaration of the module), a bot neither; `at` reaches the module as the rules were asked.
 #[test]
 fn a_people_only_command_is_not_taken_back_by_a_bot_or_a_run() {
     use fs_interfaces::object::{Budget, Frame, Permit, ProfileRef, SECONDS, STEPS};

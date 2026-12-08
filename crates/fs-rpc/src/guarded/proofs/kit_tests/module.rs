@@ -10,8 +10,9 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use fs_interfaces::module::{
-    Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, Context, Declaration, HiddenReason,
-    ModuleCore, ModuleRead, Page, PageQuery, RecordView, Refusal, RightsRules, StepRef, Verdict,
+    Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
+    HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, RecordView, Refusal, RightsRules,
+    StepRef, Verdict,
 };
 use fs_interfaces::object::{Command, Stamped};
 use fs_types::Utc;
@@ -92,7 +93,10 @@ impl ModuleCore for Tasks {
         Ok(Applied::default())
     }
 
-    async fn revert(&self, _: &Context, _: &str, _: StepRef, _: Utc) -> Result<Applied, Refusal> {
+    async fn command_of(&self, _: &Context, _: &str) -> Result<Option<String>, Refusal> {
+        Ok(None)
+    }
+    async fn revert(&self, _: ClearedRevert<'_>, _: StepRef, _: Utc) -> Result<Applied, Refusal> {
         Err(Refusal::of("unsupported", 501, "revert"))
     }
 }

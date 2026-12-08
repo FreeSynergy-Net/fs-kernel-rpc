@@ -2,12 +2,12 @@
 //!
 //! Pattern: Strategy (the parts of one module behind one interface).
 
-use fs_interfaces::module::{Applied, Context, ModuleRead, Refusal, StepRef};
+use fs_interfaces::module::{Applied, ClearedRevert, Context, ModuleRead, Refusal, StepRef};
 use fs_interfaces::object::Handlers;
 use fs_types::Utc;
 
 /// Pattern: Strategy - the parts of ONE module: its reading half ([`ModuleRead`], with its rules and its declaration),
-/// its commands as handler objects, its unit of work and its way back. Everything else of a module core is written once
+/// its commands as handler objects, its unit of work and its way back (with the name of the command of a change). Everything else of a module core is written once
 /// in [`Handled`](super::Handled).
 ///
 /// A module never checks rights here (the wrapper asked the rules before) and keeps no "current user": `cx` is always
@@ -25,19 +25,24 @@ pub trait Parts: ModuleRead {
     /// The unit of work for the request of `cx`. Called once per command, directly before the handler.
     fn unit(&self, cx: &Context) -> Self::Unit;
 
-    /// Take a change back (the whole unit); `at` is the instant the rules were asked for (`ModuleCore::revert`).
-    ///
-    /// The wrapper cannot know which command a change was, so the module asks
-    /// `self.declared().admit(<key of that command>, cx)` itself: a command for people only is not taken back by a bot
-    /// or a run.
+    /// Take a change back (the whole unit); which change and for whom stand in `cleared`, `at` is the instant the rules
+    /// were asked for (`ModuleCore::revert`). The wrapper asked the declaration about the command of the change before
+    /// (`admit_revert`), so the module asks nothing about the sender here.
     ///
     /// # Errors
-    /// [`Refusal`]: `conflict`, `not-revertible`, `gone`, `forbidden` (`human-only`).
+    /// [`Refusal`]: `unknown-change`, `conflict`, `not-revertible`, `gone`.
     async fn revert(
         &self,
-        cx: &Context,
-        change: &str,
+        cleared: ClearedRevert<'_>,
         step: StepRef,
         at: Utc,
     ) -> Result<Applied, Refusal>;
+
+    /// The key of the command that made `change`, the original one for an undo; `Ok(None)` for everything `cx` may not
+    /// be told about. REQUIRED, with the rules of `ModuleCore::command_of`: the wrapper refuses the revert of a change
+    /// without a name.
+    ///
+    /// # Errors
+    /// [`Refusal`]: only when the lookup itself fails.
+    async fn command_of(&self, cx: &Context, change: &str) -> Result<Option<String>, Refusal>;
 }

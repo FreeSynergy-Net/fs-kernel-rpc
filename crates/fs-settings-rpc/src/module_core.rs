@@ -17,8 +17,8 @@ use std::sync::{Arc, LazyLock};
 
 use fs_interfaces::forms::parse_key;
 use fs_interfaces::module::{
-    Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, Context, Declaration, Invocation,
-    ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
+    Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
+    Invocation, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
 };
 use fs_interfaces::object::Stamped;
 use fs_module::{CommandKind, declaration, read_commands};
@@ -284,8 +284,7 @@ impl<S: SettingsStore + 'static> ModuleCore for SettingsCore<S> {
 
     async fn revert(
         &self,
-        _cx: &Context,
-        _change: &str,
+        _cleared: ClearedRevert<'_>,
         _step: StepRef,
         _at: Utc,
     ) -> Result<Applied, Refusal> {
@@ -294,6 +293,11 @@ impl<S: SettingsStore + 'static> ModuleCore for SettingsCore<S> {
             501,
             "level 1: no log to take a change back from",
         ))
+    }
+
+    /// No log, so no change has a name: behind the wrapper every `revert` ends there (`unknown-change` 404).
+    async fn command_of(&self, _cx: &Context, _change: &str) -> Result<Option<String>, Refusal> {
+        Ok(None)
     }
 }
 

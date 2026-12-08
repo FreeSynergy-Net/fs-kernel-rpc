@@ -9,7 +9,7 @@
 
 use fs_interfaces::module::{
     Applied, Ask, Blob, ChangePage, ChangesQuery, Context, Follow, HiddenField, Invocation,
-    ModuleCore, Page, PageQuery, Refusal, StepRef, Verdict,
+    ModuleCore, Page, PageQuery, Refusal, StepRef, Verdict, admit_revert,
 };
 use fs_types::Utc;
 
@@ -222,6 +222,9 @@ impl<M: ModuleCore> Conn<M> {
         none.is_err_and(|no| no.kind == "unsupported")
     }
 
+    /// Profile and rules for `change.revert` first, then [`admit_revert`] on the module that takes the change back: it
+    /// names the command of the change and asks the declaration (unknown = refused; a command for people only is not
+    /// taken back by a bot or a run). The name of that command stays in the door: nothing here puts it into an answer.
     pub(super) async fn revert_steps(
         &self,
         change: &str,
@@ -230,8 +233,12 @@ impl<M: ModuleCore> Conn<M> {
         let cx = self.context()?;
         let at = (self.clock)();
         self.permit(&cx, REVERT_COMMAND, Some(change), at).await?;
+        // A failed lookup is a refusal of the module like any other: screened too.
+        let cleared = admit_revert(self.core.as_ref(), &cx, change)
+            .await
+            .map_err(|r| self.scrub(&cx, r, None))?;
         self.core
-            .revert(&cx, change, step, at)
+            .revert(cleared, step, at)
             .await
             .map_err(|r| self.scrub(&cx, r, None))
     }

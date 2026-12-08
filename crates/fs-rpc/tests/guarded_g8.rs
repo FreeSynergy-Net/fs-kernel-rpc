@@ -16,6 +16,7 @@ mod filter_support;
 mod guarded_support;
 
 use guarded_support::held::Held;
+use guarded_support::people_only;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -24,9 +25,9 @@ use capnp::capability::FromClientHook;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::fake::{CREATE as OWNED_CREATE, OwnerOnlyModule, SET as OWNED_SET};
 use fs_interfaces::module::{
-    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, Context, Declaration,
-    FeedBreak, Follow, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules,
-    StepRef, Verdict,
+    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context,
+    Declaration, FeedBreak, Follow, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, Refusal,
+    RightsRules, StepRef, Verdict,
 };
 use fs_interfaces::object::Stamped;
 use fs_interfaces::owner::fake::person;
@@ -130,12 +131,14 @@ impl<M: ModuleCore> ModuleCore for Lax<M> {
     }
     async fn revert(
         &self,
-        cx: &Context,
-        change: &str,
+        cleared: ClearedRevert<'_>,
         step: StepRef,
         at: Utc,
     ) -> Result<Applied, Refusal> {
-        self.inner.revert(cx, change, step, at).await
+        self.inner.revert(cleared, step, at).await
+    }
+    async fn command_of(&self, cx: &Context, change: &str) -> Result<Option<String>, Refusal> {
+        self.inner.command_of(cx, change).await
     }
 }
 
@@ -148,12 +151,7 @@ fn has(list: &[String], text: &str) -> bool {
 /// Level 3: "W1-W10 where" is skipped HERE because `FakeCore` declares no filter makers (W0 "a `where` is never ignored" is
 /// not skipped); the rows themselves run over the wrapper in `g8_the_where_rows_of_the_suite_pass_over_guarded`.
 /// "TC1-TC6 tree cursor": the fake declares no tree; fs-rpc serves none yet.
-/// "HR1".."HR3": `FakeCore` declares no command for people only here; the rule is the module's (`ModuleCore::revert`), the
-/// rows over the wrapper need a second seat that is another actor (card).
-const ALLOWED_SKIPS: [&str; 8] = [
-    "HR1 ",
-    "HR2 ",
-    "HR3 ",
+const ALLOWED_SKIPS: [&str; 5] = [
     "9 card.clear:",
     "12 blob",
     "L2-9 gone",
@@ -165,7 +163,12 @@ const ALLOWED_SKIPS: [&str; 8] = [
 #[test]
 fn g8_the_suite_passes_over_guarded_fake_core() {
     run(async {
-        let report = suite(FakeCore::new(Mode::Strict).with_blob(), true).await;
+        // The rows HR0-HR6 run: card.move is for people only, the other seat is a run the person started.
+        let core = FakeCore::new(Mode::Strict)
+            .with_blob()
+            .people_only(people_only::PEOPLE_ONLY)
+            .closed_to("stranger");
+        let report = people_only::suite(core).await;
         assert!(report.failures.is_empty(), "failed: {:?}", report.failures);
         assert!(report.checked > 50, "the suite ran: {}", report.checked);
         assert!(
@@ -279,5 +282,18 @@ fn g8_the_where_rows_of_the_suite_pass_over_guarded() {
         };
         assert!(w(&report.failures).is_empty(), "{:?}", w(&report.failures));
         assert!(w(&report.skipped).is_empty(), "{:?}", w(&report.skipped));
+    });
+}
+
+/// Counter-proof (iv): the case says "for people only", the declaration of the module does not: the run's revert goes
+/// through, so what refuses it in G8 is the declaration the wrapper asks.
+#[test]
+fn counter_iv_a_module_that_declares_nothing_for_people_turns_hr1_red() {
+    run(async {
+        let core = FakeCore::new(Mode::Strict)
+            .with_blob()
+            .closed_to("stranger");
+        let report = people_only::suite(core).await;
+        assert!(has(&report.failures, "HR1"), "{:?}", report.failures);
     });
 }

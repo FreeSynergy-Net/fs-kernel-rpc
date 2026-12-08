@@ -16,9 +16,9 @@ use std::sync::{Arc, Mutex};
 use capnp::capability::FromClientHook;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::{
-    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, Context, Declaration,
-    HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, RecordView, Refusal, RightsRules,
-    StepRef, Value, Verdict,
+    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context,
+    Declaration, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, RecordView, Refusal,
+    RightsRules, StepRef, Value, Verdict,
 };
 use fs_interfaces::object::{
     ABOUT_KIND, ABOUT_RECORD, Answer, Answering as Answered, Bound, Condition, ConditionMaker,
@@ -241,7 +241,10 @@ impl ModuleCore for Shelf {
     async fn apply(&self, _: &Stamped) -> Result<Applied, Refusal> {
         Err(Refusal::of("unsupported", 501, "read only"))
     }
-    async fn revert(&self, _: &Context, _: &str, _: StepRef, _: Utc) -> Result<Applied, Refusal> {
+    async fn command_of(&self, _: &Context, _: &str) -> Result<Option<String>, Refusal> {
+        Ok(None)
+    }
+    async fn revert(&self, _: ClearedRevert<'_>, _: StepRef, _: Utc) -> Result<Applied, Refusal> {
         Err(Refusal::of("unsupported", 501, "read only"))
     }
 }

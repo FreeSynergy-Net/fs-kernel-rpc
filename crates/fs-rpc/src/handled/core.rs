@@ -5,8 +5,8 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
 use fs_interfaces::module::{
-    Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, Context, Declaration, FeedBreak, Follow,
-    ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
+    Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
+    FeedBreak, Follow, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
 };
 use fs_interfaces::object::{ConditionMaker, Registry, Stamped};
 use fs_types::Utc;
@@ -101,11 +101,14 @@ impl<P: Parts> ModuleCore for Handled<P> {
 
     async fn revert(
         &self,
-        cx: &Context,
-        change: &str,
+        cleared: ClearedRevert<'_>,
         step: StepRef,
         at: Utc,
     ) -> Result<Applied, Refusal> {
-        self.parts.revert(cx, change, step, at).await
+        self.parts.revert(cleared, step, at).await
+    }
+
+    async fn command_of(&self, cx: &Context, change: &str) -> Result<Option<String>, Refusal> {
+        self.parts.command_of(cx, change).await
     }
 }
