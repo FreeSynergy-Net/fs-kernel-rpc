@@ -6,6 +6,7 @@
 #![allow(clippy::result_large_err)]
 
 mod floor;
+mod gate;
 mod module;
 
 use std::cell::RefCell;
@@ -23,7 +24,8 @@ use fs_types::{PersonRef, Utc};
 
 use self::module::{Log, Rules, Tasks};
 use super::super::{Guarded, Ports, Run, Seat};
-use super::{Linked, Redeemer, shown};
+use super::receive::shown;
+use super::{Linked, Redeemer};
 use crate::handled::ReadForms;
 use crate::transport::Caller;
 

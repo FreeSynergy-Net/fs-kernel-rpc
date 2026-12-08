@@ -19,6 +19,7 @@ use fs_interfaces::module::{ChangesQuery, Claimed, ModuleCore, PageQuery, Refusa
 
 use super::WATCH_COMMAND;
 use super::blob::Bytes;
+use super::proofs::{Beside, RecordForms};
 use super::seat::Seat;
 use super::where_wire::read_where;
 use super::wire::{
@@ -42,6 +43,8 @@ pub(super) struct Conn<M: ModuleCore> {
     pub(super) seat: Option<Rc<Seat>>,
     /// The ports (the permits of profiles and the conditions are asked through them).
     pub(super) ports: Rc<Ports>,
+    /// The record forms of the module: its own read door for a `sees` parameter of an own kind. NOT the proof table.
+    pub(super) forms: RecordForms,
 }
 
 /// An answer of a write: `failed` + `problem`; a refusal leaves `result` empty.
@@ -120,7 +123,7 @@ impl<M: ModuleCore> Server for Conn<M> {
     ) -> Result<(), capnp::Error> {
         let p = params.get()?;
         let inv = invocation(p.get_command()?, p.get_record()?, p.get_args()?)?;
-        let outcome = self.write(inv, false).await;
+        let outcome = self.write(inv, false, Beside::nothing()).await;
         answer!(results, &outcome);
         Ok(())
     }
@@ -136,7 +139,7 @@ impl<M: ModuleCore> Server for Conn<M> {
         inv.expect = (!expect.is_empty()).then_some(expect);
         let step = read_step(p.get_step()?)?;
         inv.step = (!(step.run.is_empty() && step.step.is_empty())).then_some(step);
-        let outcome = self.write(inv, true).await;
+        let outcome = self.write(inv, true, Beside::nothing()).await;
         answer!(results, &outcome);
         if let Err(Refusal {
             conflict: Some(c), ..

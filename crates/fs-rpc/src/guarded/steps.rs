@@ -1,6 +1,7 @@
 //! The steps of a call: context, rules, module. Every method of the `FormSource` server goes through these.
 //!
-//! Pattern: Template Method as a wrapper - declaration, rules, stamp, then the module; the order is written here once.
+//! Pattern: Template Method as a wrapper - declaration, stamp, profile, rules, what must be seen, then the module; the order
+//! is written here once.
 //! Deviation: none; a verdict is read only through `is_allowed()`.
 
 #![allow(clippy::field_reassign_with_default)] // the values are `#[non_exhaustive]`: built by Default plus assignment
@@ -13,6 +14,7 @@ use fs_interfaces::module::{
 use fs_types::Utc;
 
 use super::filter_door::Sieve;
+use super::proofs::Beside;
 use super::{READ_COMMAND, REVERT_COMMAND, Seat, WATCH_COMMAND};
 use crate::page::check_answer;
 
@@ -80,6 +82,7 @@ impl<M: ModuleCore> Conn<M> {
         &self,
         mut inv: Invocation,
         level_two: bool,
+        beside: Beside,
     ) -> Result<Applied, Refusal> {
         if !level_two {
             inv.expect = None;
@@ -104,12 +107,8 @@ impl<M: ModuleCore> Conn<M> {
         let record = stamped.command().what.record.as_deref();
         self.ports.clears_stamp(seat, &stamped).await?;
         self.rules_allow(&cx, &stamped.command().what.command, record, at)?;
-        // No proof is redeemed here yet and a module never redeems one: a `sees` parameter with a value is refused.
-        let args = &stamped.command().what.args;
-        let filled = |p: &str| args.iter().any(|a| a.path == p && !a.text.is_empty());
-        if facts.sees.iter().any(|s| filled(&s.param)) {
-            return Err(Refusal::of("unsupported", 501, "sees"));
-        }
+        // The LAST step before `apply`: a command that was refused above used no proof up.
+        self.show(seat, &stamped, &facts.sees, &beside).await?;
         self.core
             .apply(&stamped)
             .await

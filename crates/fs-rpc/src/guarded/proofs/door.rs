@@ -8,20 +8,26 @@
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
-use fs_interfaces::module::{Ask, ModuleCore, PageQuery, Refusal};
+use fs_interfaces::module::{Ask, Context, ModuleCore, PageQuery, Refusal};
 use fs_interfaces::object::{PROVABLE, Proof, ProofAsk, Redeem, Sight, not_shown};
 
 use super::super::conn::Conn;
 use super::super::{Guarded, READ_COMMAND, Seat};
 use super::table::{Asker, Table};
 use crate::handled::ReadForms;
+use fs_types::Utc;
 
-/// The one table of a module and the kinds it proves, each with the form that shows ONE record of it.
+/// The kinds a module proves and shows, each with the form that shows ONE record of it.
+pub(in super::super) type RecordForms = Rc<RefCell<BTreeMap<String, String>>>;
+
+/// The one table of a module and the kinds it proves.
 #[derive(Default)]
 pub(in super::super) struct Proofs {
     pub(super) table: RefCell<Table>,
-    forms: RefCell<BTreeMap<String, String>>,
+    /// Shared with every connection (the door reads its own records); the table is not.
+    pub(in super::super) forms: RecordForms,
 }
 
 impl Proofs {
@@ -49,7 +55,8 @@ impl Proofs {
 impl<M: ModuleCore> Guarded<M> {
     /// Let this module prove that an asker may see a record of `kind`: `forms.record` is the form that shows ONE record,
     /// read with the record id as scope. The form holds records of `kind` only. A kind that is not named here is proven
-    /// to nobody (`unsupported`). Called by the composition root, before it hands out links.
+    /// to nobody (`unsupported`). A `sees` parameter that names a record of `kind` in a command of THIS module is checked at
+    /// the same read door, without a proof. Called by the composition root, before it hands out links.
     #[must_use]
     pub fn provable(self, kind: &str, forms: &ReadForms) -> Self {
         self.proofs
@@ -61,6 +68,40 @@ impl<M: ModuleCore> Guarded<M> {
 }
 
 impl<M: ModuleCore> Conn<M> {
+    /// The read door of ONE record, the same for `prove` and for a `sees` parameter of an own kind: the profile of the
+    /// seat, then the record form of the module AND the rules, both asked every time.
+    ///
+    /// # Errors
+    /// `not-shown`: outside the profile, not seen or not there.
+    pub(super) async fn read_door(
+        &self,
+        cx: &Context,
+        form: String,
+        record: &str,
+        at: Utc,
+    ) -> Result<(), Refusal> {
+        self.seat_clears(READ_COMMAND, at)
+            .await
+            .map_err(|_| not_shown())?;
+        let mut query = PageQuery::default();
+        query.form = form;
+        record.clone_into(&mut query.scope);
+        query.limit = 1;
+        let page = self.core.page(cx, query).await;
+        let there = page.is_ok_and(|p| p.records.iter().any(|r| r.id == record));
+        // The read right of `Guarded::screen`, asked for the named record whether the module showed it or not.
+        let seen = self
+            .core
+            .rules()
+            .may(&Ask::new(cx, READ_COMMAND, Some(record), at))
+            .is_allowed();
+        if there & seen {
+            Ok(())
+        } else {
+            Err(not_shown())
+        }
+    }
+
     /// Issue a proof to the asker of this connection (rule 1). Every run seat is refused (version 1).
     ///
     /// # Errors
@@ -80,24 +121,7 @@ impl<M: ModuleCore> Conn<M> {
             return Err(not_shown());
         }
         let (cx, at) = (seat.context(), (self.clock)());
-        self.seat_clears(READ_COMMAND, at)
-            .await
-            .map_err(|_| not_shown())?;
-        let mut query = PageQuery::default();
-        query.form = form;
-        query.scope.clone_from(&sight.record);
-        query.limit = 1;
-        let page = self.core.page(&cx, query).await;
-        let there = page.is_ok_and(|p| p.records.iter().any(|r| r.id == sight.record));
-        // The read right of `Guarded::screen`, asked for the named record whether the module showed it or not.
-        let seen = self
-            .core
-            .rules()
-            .may(&Ask::new(&cx, READ_COMMAND, Some(&sight.record), at))
-            .is_allowed();
-        if !(there & seen) {
-            return Err(not_shown());
-        }
+        self.read_door(&cx, form, &sight.record, at).await?;
         let asker = Asker {
             actor: cx.actor(),
             person: cx.person().clone(),

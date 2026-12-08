@@ -4,7 +4,9 @@
 //! never from an argument of a call.
 
 use fs_interfaces::module::{Actor, Refusal};
-use fs_interfaces::object::{Permit, Permits, ProfileRef, Reply};
+use fs_interfaces::object::{Permit, Permits, ProfileRef, Reply, Router};
+use std::rc::Rc;
+
 use fs_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_types::{PersonRef, Utc};
 
@@ -63,6 +65,9 @@ pub struct Ports {
     pub run_ids: Box<dyn RunIds>,
     /// The "now" of this door: what the rules are asked for and what a change is stamped with. The default is the clock of the system.
     pub clock: Clock,
+    /// The owners the door redeems proofs at, found by the KIND of the object ([`with_owners`](Self::with_owners)). Not
+    /// readable from outside: a module that holds its ports cannot redeem through them. The default knows no owner.
+    pub(crate) owners: Rc<Router>,
 }
 
 impl Ports {
@@ -79,7 +84,17 @@ impl Ports {
             conditions: None,
             run_ids: Box::new(RandomRunIds),
             clock: system_clock(),
+            owners: Rc::default(),
         }
+    }
+
+    /// The same ports, redeeming the proofs for objects of OTHER modules at `owners`: per kind the redeem-only link
+    /// ([`Redeemer`](crate::Redeemer)) of the module that owns it. Given by the composition root; without it every such
+    /// object is `not-shown`.
+    #[must_use]
+    pub fn with_owners(mut self, owners: Router) -> Self {
+        self.owners = Rc::new(owners);
+        self
     }
 
     /// The same ports, asking the conditions of a permit through `conditions`.
@@ -92,7 +107,7 @@ impl Ports {
     /// The same ports, asking `clock` for "now". Chosen by the program that builds the door, never by a caller.
     #[must_use]
     pub fn with_clock(mut self, clock: impl Fn() -> Utc + 'static) -> Self {
-        self.clock = std::rc::Rc::new(clock);
+        self.clock = Rc::new(clock);
         self
     }
 

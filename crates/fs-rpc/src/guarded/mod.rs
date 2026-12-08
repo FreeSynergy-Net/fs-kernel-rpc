@@ -28,7 +28,7 @@ pub use ports::{
     ActorOfConnection, AllBots, FixedPerson, LocalPerson, NoPermits, OsUserIsPerson,
     PersonOfConnection, Ports, id_usable,
 };
-pub use proofs::{Linked, Redeemer, shown};
+pub use proofs::{Linked, Redeemer};
 pub use run::{Run, START_COMMAND};
 pub use run_ids::{RandomRunIds, RunIds};
 pub use seat::Seat;

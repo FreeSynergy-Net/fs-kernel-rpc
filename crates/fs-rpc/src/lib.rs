@@ -87,7 +87,7 @@ pub use guarded::{
     LocalPerson, NoPermits, OsUserIsPerson, PersonOfConnection, Ports, READ_COMMAND,
     REVERT_COMMAND, RandomRunIds, Redeemer, Run, RunDoor, RunIds, START_COMMAND, Seat,
     WATCH_COMMAND, WHERE_MAX_ARGS, WHERE_MAX_DEPTH, WHERE_MAX_EXAMINED, WHERE_MAX_NODES,
-    WHERE_MAX_TEXT, WatchHub, id_usable, shown,
+    WHERE_MAX_TEXT, WatchHub, id_usable,
 };
 pub use handshake::{connect_matching, connect_matching_with};
 pub use heartbeat::{

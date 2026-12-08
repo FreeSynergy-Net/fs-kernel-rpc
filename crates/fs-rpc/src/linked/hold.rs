@@ -16,7 +16,7 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use capnp::capability::Client;
-use fs_interfaces::object::Registry;
+use fs_interfaces::object::{Registry, Router};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::sync::oneshot;
 use tokio_util::task::TaskTracker;
@@ -72,7 +72,7 @@ impl Drop for ModuleThread {
 /// dropping the handles waits for nothing.
 ///
 /// # Errors
-/// `InvalidInput`: the needs cannot be met. `NotFound`: the owner source told no owner. Or what a maker said, or the thread
+/// `InvalidInput`: the needs cannot be met, or two needed modules claim one kind. `NotFound`: the owner source told no owner. Or what a maker said, or the thread
 /// did not start. Then nothing keeps running.
 pub fn hold_linked(
     composition: Composition,
@@ -196,15 +196,7 @@ async fn make_each(
         if let Some(owner) = &owner {
             start = start.with_owner(Clone::clone(owner));
         }
-        for need in maker.needs() {
-            let door = living
-                .iter()
-                .find(|l| l.key == *need)
-                .and_then(|l| l.module.redeemable());
-            if let Some(door) = door {
-                start = start.with_link(*need, Rc::new(door.redeemer_for(&key, &caller())));
-            }
-        }
+        start = start.with_owners(owners_of(&key, maker.needs(), living)?);
         let module = maker.make(start).await?;
         // Read from the ONE module the root named; what any other module says is never asked.
         let told = (key == composition.owner_from).then(|| module.me());
@@ -221,6 +213,28 @@ async fn make_each(
         }
     }
     Ok(())
+}
+
+/// Where the door of the module `key` redeems: one redeem-only link per needed module, stamped with `key`.
+///
+/// # Errors
+/// `InvalidInput`: two needed modules claim one kind (or one provider key): nobody is asked then, the start is refused.
+fn owners_of(key: &str, needs: &[&str], living: &[Living]) -> io::Result<Router> {
+    let mut owners = Router::new();
+    for need in needs {
+        let door = living
+            .iter()
+            .find(|l| l.key == *need)
+            .and_then(|l| l.module.redeemable());
+        if let Some(door) = door {
+            let link = Box::new(door.redeemer_for(key, &caller()));
+            owners.add(link).map_err(|no| {
+                let why = format!("the owners of {key}: {} {}", no.kind, no.detail);
+                io::Error::new(io::ErrorKind::InvalidInput, why)
+            })?;
+        }
+    }
+    Ok(owners)
 }
 
 async fn finish(key: &str, underway: &Underway) {

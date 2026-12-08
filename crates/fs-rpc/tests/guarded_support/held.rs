@@ -11,6 +11,7 @@ use fs_interfaces::module::{
     ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
 };
 use fs_interfaces::object::{ConditionMaker, Registry, Stamped};
+use fs_rpc::handled::ReadForms;
 use fs_rpc::{Guarded, Ports};
 use fs_types::Utc;
 
@@ -97,6 +98,12 @@ impl<M: ModuleCore> Held<M> {
 
     pub fn core(&self) -> &Rc<M> {
         &self.core
+    }
+
+    /// [`Guarded::provable`], keeping the handle.
+    pub fn provable(mut self, kind: &str, forms: &ReadForms) -> Self {
+        self.guarded = self.guarded.provable(kind, forms);
+        self
     }
 }
 

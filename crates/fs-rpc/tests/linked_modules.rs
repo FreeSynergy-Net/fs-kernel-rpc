@@ -1,5 +1,5 @@
-//! `hold_linked`: several modules on one thread - the order of needs, the owner from one source, the seats of the root, the
-//! redeem-only links, and the end of one module that waits for its writes.
+//! `hold_linked`: several modules on one thread - the order of needs, the owner from one source, the seats of the root, and
+//! the end of one module that waits for its writes. What the doors are handed to redeem at: `linked_redeem.rs`.
 //!
 //! Pattern: Test (in-process, jobs of `Hold::call`; the makers are test doubles over the notes module).
 
@@ -43,7 +43,7 @@ fn refusal(result: io::Result<BTreeMap<String, Hold>>) -> io::ErrorKind {
 }
 
 /// `c` is named before `b` by its key order and needs it: made after it, on the same thread, with the owner of `a` although
-/// `b` claims another one. Only needed modules are linked, and the link cannot send.
+/// `b` claims another one.
 #[test]
 fn modules_share_a_thread_and_get_the_owner_of_the_one_source() {
     let (a, seen_a) = source();
@@ -63,12 +63,6 @@ fn modules_share_a_thread_and_get_the_owner_of_the_one_source() {
     assert_eq!(*seen_a.owner.lock().unwrap(), None);
     assert_eq!(*seen_b.owner.lock().unwrap(), Some(person(ALICE)));
     assert_eq!(*seen_c.owner.lock().unwrap(), Some(person(ALICE)));
-    assert_eq!(*seen_b.links.lock().unwrap(), vec!["a"]);
-    assert_eq!(*seen_c.links.lock().unwrap(), vec!["c"]);
-    assert_eq!(
-        seen_c.refused_send.lock().unwrap().as_deref(),
-        Some("redeem-only")
-    );
     assert_eq!(create(&held["b"]), (false, 0));
     assert_eq!(
         rules.asked.lock().unwrap().last().unwrap().person,

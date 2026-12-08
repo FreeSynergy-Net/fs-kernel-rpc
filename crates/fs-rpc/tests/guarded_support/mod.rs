@@ -65,6 +65,8 @@ pub struct Notes {
     /// The stamps `apply` was handed, whole.
     pub sent: RefCell<Vec<Stamped>>,
     pub declared: Declaration,
+    /// The provider key.
+    pub provider: &'static str,
     /// The `changes` queries the module received (what the wrapper passed on).
     pub queries: RefCell<Vec<ChangesQuery>>,
     /// `revert` answers with a conflict on the secret of the first note (a spy for `scrub`).
@@ -86,6 +88,7 @@ impl Notes {
             applied: RefCell::default(),
             sent: RefCell::default(),
             declared: declaration(),
+            provider: "test.notes",
             queries: RefCell::default(),
             revert_conflict: std::cell::Cell::default(),
             conflict_by: RefCell::default(),
@@ -142,7 +145,7 @@ impl ModuleRead for Notes {
         2
     }
     fn provider(&self) -> &str {
-        "test.notes"
+        self.provider
     }
     fn rules(&self) -> &dyn RightsRules {
         &self.rules

@@ -152,6 +152,7 @@ impl<M: ModuleCore> Guarded<M> {
             clock: self.clock.clone(),
             seat,
             ports: self.ports.clone(),
+            forms: self.proofs.forms.clone(),
         }
     }
 

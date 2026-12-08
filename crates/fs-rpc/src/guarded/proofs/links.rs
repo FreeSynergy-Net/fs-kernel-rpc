@@ -16,6 +16,7 @@ use fs_interfaces::object::{
 use super::super::conn::Conn;
 use super::super::{Guarded, Seat};
 use super::door::Proofs;
+use super::sees::Beside;
 
 fn refused<'a, T: 'a>(refusal: Refusal) -> Reply<'a, T> {
     Box::pin(std::future::ready(Err(refusal)))
@@ -84,11 +85,11 @@ impl<M: ModuleCore> Keyed for Linked<M> {
 }
 
 impl<M: ModuleCore> Dispatch for Linked<M> {
-    /// The proofs are dropped HERE, before the door: what is stamped, and so everything a module can store, log or
-    /// replay, never held one. Kind, activity and trail come from the declaration and the seat, as over a socket.
-    fn send(&self, command: Command) -> Reply<'_, Applied> {
-        let what = command.without_proofs().what;
-        Box::pin(self.conn.write(what, true))
+    /// The proofs go to the door BESIDE the invocation: what is stamped, and so everything a module can store, log or
+    /// replay, never holds one. Kind, activity and trail come from the declaration and the seat, as over a socket.
+    fn send(&self, mut command: Command) -> Reply<'_, Applied> {
+        let beside = Beside::of(std::mem::take(&mut command.proofs));
+        Box::pin(self.conn.write(command.what, true, beside))
     }
 
     fn page<'a>(&'a self, _kind: &'a str, query: PageQuery) -> Reply<'a, Page> {

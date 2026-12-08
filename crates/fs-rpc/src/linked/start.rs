@@ -6,12 +6,11 @@
 //! SECURITY: a start value is made by a composition root and by nobody a module serves: nothing a caller sends is in it.
 //! It holds no seat and no profile. Without an owner and an actor source it fails closed (no ports, every caller a bot).
 
-use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use fs_interfaces::object::Dispatch;
+use fs_interfaces::object::Router;
 use fs_types::PersonRef;
 
 use crate::clock::{Clock, system_clock};
@@ -27,12 +26,12 @@ pub struct Start {
     clock: Clock,
     stop: Stop,
     underway: Underway,
-    links: BTreeMap<String, Rc<dyn Dispatch>>,
+    owners: Rc<Router>,
 }
 
 impl Start {
     /// A module with the data folder `data`; `actor` says who on a connection is a person (a root that has no answer gives
-    /// [`AllBots`](crate::AllBots)). No owner, no links, the clock of the system, a stop and a work registry of its own.
+    /// [`AllBots`](crate::AllBots)). No owner, no owners of other kinds, the clock of the system, a stop and a work registry of its own.
     pub fn new(data: impl Into<PathBuf>, actor: impl ActorOfConnection + 'static) -> Self {
         Self {
             data: data.into(),
@@ -41,7 +40,7 @@ impl Start {
             clock: system_clock(),
             stop: Stop::new(),
             underway: Underway::new(),
-            links: BTreeMap::new(),
+            owners: Rc::default(),
         }
     }
 
@@ -69,10 +68,12 @@ impl Start {
         self.with_ending(serving.stop.clone(), serving.underway.clone())
     }
 
-    /// The way to the module `provider`. A linked root gives a [`Redeemer`](crate::Redeemer) (it can only redeem), never
-    /// the other module's [`Linked`](crate::Linked): a module does not carry the person's rights into another one.
-    pub fn with_link(mut self, provider: impl Into<String>, link: Rc<dyn Dispatch>) -> Self {
-        self.links.insert(provider.into(), link);
+    /// Where the DOOR of this module redeems proofs, per kind. A linked root adds one [`Redeemer`](crate::Redeemer) per
+    /// needed module (it can only redeem), never the other module's [`Linked`](crate::Linked): a module does not carry the
+    /// person's rights into another one. The router goes into the ports ([`ports`](Self::ports)); the core cannot read it
+    /// and never redeems.
+    pub fn with_owners(mut self, owners: Router) -> Self {
+        self.owners = Rc::new(owners);
         self
     }
 
@@ -106,14 +107,8 @@ impl Start {
         self.underway.clone()
     }
 
-    /// The way to the module `provider`, if the root gave one.
-    #[must_use]
-    pub fn link(&self, provider: &str) -> Option<Rc<dyn Dispatch>> {
-        self.links.get(provider).cloned()
-    }
-
     /// The ports of a door: actor and clock of the root, every connection acts for the owner of the start value, and the
-    /// closed defaults for everything else (no permits).
+    /// closed defaults for everything else (no permits). With them the door redeems at the owners of the start value.
     ///
     /// # Errors
     /// `NotFound`: the root gave no owner.
@@ -128,6 +123,9 @@ impl Start {
     #[must_use]
     pub fn ports_with(&self, person: impl PersonOfConnection + 'static) -> Ports {
         let (actor, clock) = (self.actor.clone(), self.clock.clone());
-        Ports::new(move |caller: &Caller| actor.actor(caller), person).with_clock(move || clock())
+        let mut ports = Ports::new(move |caller: &Caller| actor.actor(caller), person)
+            .with_clock(move || clock());
+        ports.owners = self.owners.clone();
+        ports
     }
 }

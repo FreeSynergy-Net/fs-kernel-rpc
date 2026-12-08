@@ -10,7 +10,7 @@ use std::thread::ThreadId;
 use std::time::Duration;
 
 use capnp::capability::Client;
-use fs_interfaces::object::{Command, Keyed, Registry};
+use fs_interfaces::object::{Keyed, Registry};
 use fs_interfaces::owner::fake::person;
 use fs_rpc::{
     Caller, CatalogFile, Composition, Guarded, Made, Maker, PerConnection, Redeemable, Start, Stop,
@@ -20,7 +20,7 @@ use fs_types::PersonRef;
 use futures::future::LocalBoxFuture;
 
 use crate::guarded_support::client::{ALICE, BOB};
-use crate::guarded_support::{CREATE, Notes, Rules};
+use crate::guarded_support::{Notes, Rules};
 
 /// What a maker saw when it made its module.
 #[derive(Default)]
@@ -28,8 +28,6 @@ pub struct Seen {
     pub makes: AtomicUsize,
     pub thread: Mutex<Option<ThreadId>>,
     pub owner: Mutex<Option<PersonRef>>,
-    pub links: Mutex<Vec<String>>,
-    pub refused_send: Mutex<Option<String>>,
     pub ending: Mutex<Option<(Stop, Underway)>>,
     pub written: Arc<AtomicBool>,
 }
@@ -99,13 +97,6 @@ impl Maker for TestMaker {
             *seen.thread.lock().unwrap() = Some(std::thread::current().id());
             *seen.owner.lock().unwrap() = start.owner().cloned();
             *seen.ending.lock().unwrap() = Some((start.stop(), start.underway()));
-            for other in ["a", "b", "c"] {
-                if let Some(link) = start.link(other) {
-                    seen.links.lock().unwrap().push(other.to_owned());
-                    let sent = link.send(Command::new("Note", "Create", CREATE)).await;
-                    *seen.refused_send.lock().unwrap() = sent.err().map(|r| r.detail);
-                }
-            }
             if self.writes_at_start {
                 slow_write(start.underway(), seen.written.clone());
                 tokio::task::yield_now().await;
