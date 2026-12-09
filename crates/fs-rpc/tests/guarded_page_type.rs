@@ -59,6 +59,13 @@ fn a_linked_page_is_typed_by_its_kind_and_refuses_another_named_type() {
         q.form = "notes@1.0.0".into();
         let page = link.page("Note", q.clone()).await.unwrap();
         assert_eq!(page.answered.as_str(), "Note", "typed by the kind");
+        // The fixture serves only `Note`: a link that reads the kind `Other` must get 404 for an untyped ask (typed by the kind) and
+        // for an ask that names `Note` (a named type that differs from the kind).
+        let untyped = link.page("Other", q.clone()).await.unwrap_err();
+        assert_eq!(untyped.status, 404, "untyped ask of another kind");
+        let named = q.clone().of_type(TargetType::parse("Note").unwrap());
+        let mismatch = link.page("Other", named).await.unwrap_err();
+        assert_eq!(mismatch.status, 404, "named Note, kind Other");
         let other = q.of_type(TargetType::parse("Other").unwrap());
         let no = link.page("Note", other).await.unwrap_err();
         assert_eq!(no.status, 404, "a named type that differs from the kind");
