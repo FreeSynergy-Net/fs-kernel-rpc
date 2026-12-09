@@ -38,7 +38,8 @@ pub(super) struct Sieve<M> {
     spec: ConditionSpec,
     combinators: Registry<dyn ConditionMaker>,
     core: Rc<M>,
-    form: String,
+    /// The ask the `where` is for (type and form: which entry answers decides which leaves it has).
+    asked: PageQuery,
 }
 
 impl<M: ModuleRead> Sieve<M> {
@@ -57,7 +58,7 @@ impl<M: ModuleRead> Sieve<M> {
         // The borders first, for both links: what walks the tree below recurses over it.
         within(sent)?;
         let kinds: Vec<String> = core
-            .filters(&query.form)
+            .filters_for(query)
             .map(|leaves| leaves.keys().map(str::to_owned).collect())
             .unwrap_or_default();
         let mut combinators = Registry::<dyn ConditionMaker>::new();
@@ -74,7 +75,7 @@ impl<M: ModuleRead> Sieve<M> {
             spec,
             combinators,
             core: core.clone(),
-            form: query.form.clone(),
+            asked: query.clone(),
         };
         // Once without facts: an argument a leaf does not take fails the call, also when no record is there to ask about.
         sieve.make(&[]).map_err(|_| not_a_filter())?;
@@ -85,7 +86,7 @@ impl<M: ModuleRead> Sieve<M> {
         let bound = self.spec.about(facts)?;
         let makers = Over {
             combinators: &self.combinators,
-            leaves: self.core.filters(&self.form),
+            leaves: self.core.filters_for(&self.asked),
         };
         makers
             .get(bound.kind())

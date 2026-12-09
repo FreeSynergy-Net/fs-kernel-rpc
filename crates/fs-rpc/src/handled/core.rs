@@ -53,6 +53,11 @@ impl<P: Parts> ModuleRead for Handled<P> {
         self.parts.filters(form)
     }
 
+    /// The decorator passes the typed ask on: the entry that answers (type and form) has its own leaves.
+    fn filters_for(&self, query: &PageQuery) -> Option<&Registry<dyn ConditionMaker>> {
+        self.parts.filters_for(query)
+    }
+
     async fn page(&self, cx: &Context, query: PageQuery) -> Result<Page, Refusal> {
         self.parts.page(cx, query).await
     }
