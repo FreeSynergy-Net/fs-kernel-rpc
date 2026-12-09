@@ -11,7 +11,7 @@ use guarded_support::client::*;
 async fn ask(
     c: &fs_interfaces::formsource_capnp::form_source::Client,
     ty: &str,
-) -> Result<(String, usize), Problem> {
+) -> Result<(String, usize), u16> {
     let mut req = c.page_request();
     req.get().set_form("notes@1.0.0");
     req.get().set_type(ty);
@@ -21,7 +21,7 @@ async fn ask(
             let n = r.get_page().unwrap().get_records().unwrap().len() as usize;
             Ok((r.get_type().unwrap().to_string().unwrap(), n))
         }
-        Err(e) => Err(Problem::from_error(&e).expect("a problem")),
+        Err(e) => Err(Problem::from_error(&e).expect("a problem").status),
     }
 }
 
@@ -43,16 +43,12 @@ fn typed_ask_is_echoed_wrong_type_is_unknown_form_untyped_is_unchanged() {
             "typed: echo"
         );
         assert_eq!(
-            ask(&c, "Other").await.unwrap_err().status,
+            ask(&c, "Other").await.unwrap_err(),
             404,
             "another type: unknown-form"
         );
         // Junk is a type like any other on the wire; this module serves none of that name: 404, never another type's records.
-        assert_eq!(
-            ask(&c, "no such type").await.unwrap_err().status,
-            404,
-            "junk type"
-        );
+        assert_eq!(ask(&c, "no such type").await.unwrap_err(), 404, "junk type");
         // Untyped: the same records as before the field existed.
         assert_eq!(ask(&c, "").await.unwrap().1, 1, "untyped: unchanged answer");
         assert_eq!(ids_of(&c).await, 1, "plain page helper unchanged");

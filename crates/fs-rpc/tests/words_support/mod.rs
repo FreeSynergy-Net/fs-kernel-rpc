@@ -96,7 +96,7 @@ impl ModuleRead for Store {
     async fn page(&self, _: &Context, q: PageQuery) -> Result<Page, Refusal> {
         PAGES.with_borrow_mut(|asked| asked.push(q.scope.clone()));
         TYPES.with_borrow_mut(|asked| {
-            asked.push(q.source_type.as_ref().map(|t| t.as_str().to_owned()))
+            asked.push(q.source_type.as_ref().map(|t| t.as_str().to_owned()));
         });
         let mut all = records();
         if q.form == RECORD {

@@ -228,7 +228,7 @@ fn the_read_words_ask_for_the_type_of_their_kind() {
         send(&owner, get("ada")).await.expect("found");
         send(&owner, asked("people.list")).await.expect("a list");
         let types = types_asked();
-        assert!(!types.is_empty());
+        assert_ne!(types, [], "the module was asked");
         assert!(
             types.iter().all(|t| t.as_deref() == Some("Person")),
             "{types:?}"
