@@ -2,8 +2,17 @@
 
 Version = tag.
 
-## Next (not released)
+## 0.6.3
 
+Version decision: 0.6.3, not 0.7.0. `cargo semver-checks --baseline-rev v0.6.2 -p fs-rpc --release-type minor` finds no break (202 checks pass, no public item removed or changed); the other crates have no source change. The behaviour change is fail closed, but the public API stays additive.
+- The page `type` is passed and echoed: `FormSource.page` reads the wire field `type` into `PageQuery::source_type` and writes `Page::answered` back as `type`.
+- Typed asks are answered typed (the read words, the record form of a proof and of a `sees` parameter name the type of the kind); untyped asks are answered as before.
+- Fail closed on a type mismatch: proofs and read words refuse when the form-entry type of the module differs from the command kind (`unknown-form` 404); a linked `page` refuses a different named type.
+- Floor: `fs-interfaces` 0.6.8 (for `fs-rpc`).
+- Who must move: `fs-module-person` forms `rows@1.1.0` and `single-record@1.3.0` (they must declare the type the door now checks).
+- Written with AI help (Claude Sonnet 5.5).
+
+Details:
 `FormSource.page` reads the wire field `type` (the type of the asking source) into `PageQuery::source_type` and writes the echo `PageQuery`-side `Page::answered` as `type` on the answer (needs `fs-interfaces` 0.6.8). An asker that names no type is answered as before. Written with AI help (Claude Sonnet 5.5).
 A type text the module does not serve ends as `unknown-form` 404 (fails closed). A linked `page` takes its type from the kind it reads and refuses a different named type (404).
 The door names the type of the kind in its own asks too (the read words of `readable`, the record form of a proof and of a `sees` parameter): a module that serves one form key for two types answers the right one. Needs `fs-interfaces` 0.6.8.
