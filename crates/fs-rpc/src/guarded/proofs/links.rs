@@ -8,7 +8,7 @@
 
 use std::rc::Rc;
 
-use fs_interfaces::module::{Applied, ModuleCore, Page, PageQuery, Refusal};
+use fs_interfaces::module::{Applied, ModuleCore, Page, PageQuery, Refusal, TargetType};
 use fs_interfaces::object::{
     Command, Dispatch, Keyed, Link, Node, Proof, ProofAsk, Redeem, Reply, Sight, TreeAsk,
 };
@@ -100,7 +100,21 @@ impl<M: ModuleCore> Dispatch for Linked<M> {
         Box::pin(self.conn.write(command.what, true, beside))
     }
 
-    fn page<'a>(&'a self, _kind: &'a str, query: PageQuery) -> Reply<'a, Page> {
+    /// The kind is the type of what is read: it names the type of the ask, and a type the ask names itself must be the same
+    /// (fails closed), so a form key two types share never answers with the records of the other one.
+    fn page<'a>(&'a self, kind: &'a str, mut query: PageQuery) -> Reply<'a, Page> {
+        let of_kind = TargetType::parse(kind);
+        match (&query.source_type, of_kind) {
+            (Some(named), Some(kind)) if *named != kind => {
+                return refused(Refusal::of(
+                    "unknown-form",
+                    404,
+                    "the type of the ask is not the kind read",
+                ));
+            }
+            (None, kind) => query.source_type = kind,
+            _ => {}
+        }
         Box::pin(self.conn.read_page(query))
     }
 

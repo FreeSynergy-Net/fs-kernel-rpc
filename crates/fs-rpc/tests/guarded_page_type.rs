@@ -34,6 +34,8 @@ fn typed_ask_is_echoed_wrong_type_is_unknown_form_untyped_is_unchanged() {
             404,
             "another type: unknown-form"
         );
+        // Junk is a type like any other on the wire; this module serves none of that name: 404, never another type's records.
+        assert_eq!(ask(&c, "no such type").await.unwrap_err().status, 404, "junk type");
         // Untyped: the same records as before the field existed.
         assert_eq!(ask(&c, "").await.unwrap().1, 1, "untyped: unchanged answer");
         assert_eq!(ids_of(&c).await, 1, "plain page helper unchanged");
@@ -42,4 +44,23 @@ fn typed_ask_is_echoed_wrong_type_is_unknown_form_untyped_is_unchanged() {
 
 async fn ids_of(c: &fs_interfaces::formsource_capnp::form_source::Client) -> usize {
     page(c).await.get().unwrap().get_page().unwrap().get_records().unwrap().len() as usize
+}
+
+/// The linked page takes the type from the kind it reads; a type the ask names that differs from the kind is refused.
+#[test]
+fn a_linked_page_is_typed_by_its_kind_and_refuses_another_named_type() {
+    use fs_interfaces::module::{PageQuery, TargetType};
+    use fs_interfaces::object::Dispatch;
+    use fs_rpc::Caller;
+    run(async {
+        let (g, _) = notes();
+        let link = g.linked(g.ports().seat(&Caller::new("alice", None), None).map(std::rc::Rc::new));
+        let mut q = PageQuery::default();
+        q.form = "notes@1.0.0".into();
+        let page = link.page("Note", q.clone()).await.unwrap();
+        assert_eq!(page.answered.as_str(), "Note", "typed by the kind");
+        let other = q.of_type(TargetType::parse("Other").unwrap());
+        let no = link.page("Note", other).await.unwrap_err();
+        assert_eq!(no.status, 404, "a named type that differs from the kind");
+    });
 }

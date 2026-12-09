@@ -24,15 +24,14 @@ pub(super) fn name(r: capnp::text::Reader<'_>) -> Result<String> {
 }
 
 /// The `type` a `FormSource.page` asker names: the type of its source. Empty = not named (an asker from before the field), so
-/// the form key alone decides, as it always did. Text that is no type is a bad request, not a guess.
+/// the form key alone decides, as it always did. `TargetType::parse` refuses only the empty text, so any other text is a type
+/// as far as the wire goes; one the module does not serve ends as `unknown-form` 404 at the module (fails closed).
 pub(super) fn source_type(r: capnp::text::Reader<'_>) -> Result<Option<TargetType>> {
     let wire = name(r)?;
     if wire.is_empty() {
         return Ok(None);
     }
-    TargetType::parse(&wire)
-        .map(Some)
-        .ok_or_else(|| refusal_error(&bad_arguments("type is not a source type")))
+    Ok(TargetType::parse(&wire))
 }
 
 pub(super) fn read_values(
