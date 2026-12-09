@@ -216,3 +216,19 @@ fn an_old_read_word_fails_closed_on_anything_but_a_bare_command() {
         assert_eq!(answered(&plain, &query), refused, "{query:?}");
     }
 }
+
+/// The read words name the type of their kind in the ask, so a module that serves one form key for two types answers the
+/// right one.
+#[test]
+fn the_read_words_ask_for_the_type_of_their_kind() {
+    run(async {
+        let g = people(ports());
+        let owner = link(&g, "owner");
+        let _ = types_asked();
+        send(&owner, get("ada")).await.expect("found");
+        send(&owner, asked("people.list")).await.expect("a list");
+        let types = types_asked();
+        assert!(!types.is_empty());
+        assert!(types.iter().all(|t| t.as_deref() == Some("Person")), "{types:?}");
+    });
+}

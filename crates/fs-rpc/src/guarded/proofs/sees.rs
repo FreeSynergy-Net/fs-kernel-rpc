@@ -85,7 +85,7 @@ impl<M: ModuleCore> Conn<M> {
             };
             let form = self.forms.borrow().get(kind).cloned();
             if let Some(form) = form {
-                self.read_door(cx, form, record, at).await?;
+                self.read_door(cx, kind, form, record, at).await?;
                 continue;
             }
             // An own kind without a record form has no read door; it is never asked of anyone else. A run has no proofs.

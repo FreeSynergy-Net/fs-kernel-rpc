@@ -95,6 +95,7 @@ impl ModuleRead for Store {
     }
     async fn page(&self, _: &Context, q: PageQuery) -> Result<Page, Refusal> {
         PAGES.with_borrow_mut(|asked| asked.push(q.scope.clone()));
+        TYPES.with_borrow_mut(|asked| asked.push(q.source_type.as_ref().map(|t| t.as_str().to_owned())));
         let mut all = records();
         if q.form == RECORD {
             if q.scope == "stranger" {
@@ -242,6 +243,7 @@ pub async fn send(link: &dyn Dispatch, what: Invocation) -> Result<Applied, Refu
 thread_local! {
     static PAGES: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
     static RULED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    static TYPES: std::cell::RefCell<Vec<Option<String>>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// The scopes the module was asked a page of since the last call (a test runs on one thread).
@@ -252,4 +254,9 @@ pub fn pages_asked() -> Vec<String> {
 /// The records the rules were asked about `people.get` since the last call.
 pub fn rules_asked() -> Vec<String> {
     RULED.take()
+}
+
+/// The types the module was asked a page for since the last call (`None` = the ask named none).
+pub fn types_asked() -> Vec<Option<String>> {
+    TYPES.take()
 }

@@ -10,7 +10,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use fs_interfaces::module::{Ask, Context, ModuleCore, PageQuery, Refusal};
+use fs_interfaces::module::{Ask, Context, ModuleCore, PageQuery, Refusal, TargetType};
 use fs_interfaces::object::{PROVABLE, Proof, ProofAsk, Redeem, Sight, not_shown};
 
 use super::super::conn::Conn;
@@ -77,6 +77,7 @@ impl<M: ModuleCore> Conn<M> {
     pub(super) async fn read_door(
         &self,
         cx: &Context,
+        kind: &str,
         form: String,
         record: &str,
         at: Utc,
@@ -88,6 +89,8 @@ impl<M: ModuleCore> Conn<M> {
             .map_err(|_| not_shown())?;
         let mut query = PageQuery::default();
         query.form = form;
+        // The form holds records of `kind` only: the ask names that type.
+        query.source_type = TargetType::parse(kind);
         record.clone_into(&mut query.scope);
         query.limit = 1;
         let page = self.core.page(cx, query).await;
@@ -129,7 +132,7 @@ impl<M: ModuleCore> Conn<M> {
             return Err(not_shown());
         }
         let (cx, at) = (seat.context(), (self.clock)());
-        self.read_door(&cx, form, sight.record(), at).await?;
+        self.read_door(&cx, sight.kind(), form, sight.record(), at).await?;
         let asker = Asker {
             actor: cx.actor(),
             person: cx.person().clone(),

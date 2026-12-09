@@ -5,6 +5,7 @@ Version = tag.
 ## Next (not released)
 
 `FormSource.page` reads the wire field `type` (the type of the asking source) into `PageQuery::source_type` and writes the echo `PageQuery`-side `Page::answered` as `type` on the answer (needs `fs-interfaces` 0.6.8). An asker that names no type is answered as before. Written with AI help (Claude Sonnet 5.5).
+The door names the type of the kind in its own asks too (the read words of `readable`, the record form of a proof and of a `sees` parameter): a module that serves one form key for two types answers the right one. Needs `fs-interfaces` 0.6.8.
 
 ## 0.6.2
 
