@@ -29,7 +29,9 @@ use super::wire::{
     NAME, problem_of, refusal_error, weight, write_applied, write_change_ref, write_conflict,
     write_cursor, write_page,
 };
-use super::wire_read::{cursor_text, invocation, name, read_change_id, read_step};
+use super::wire_read::{
+    cursor_text, invocation, name, read_change_id, read_step, source_type,
+};
 use super::{Ports, WatchHub};
 use crate::clock::Clock;
 use crate::page::check_answer;
@@ -92,6 +94,7 @@ impl<M: ModuleCore> Server for Conn<M> {
         query.scope = name(p.get_scope()?)?;
         query.cursor = cursor_text(p.get_cursor()?)?;
         query.limit = p.get_limit();
+        query.source_type = source_type(p.get_type()?)?;
         if p.has_where() {
             // Read whole or refused whole; `read_page` applies it itself, the module never gets it.
             query.filter = Some(read_where(p.get_where()?).map_err(|r| refusal_error(&r))?);
@@ -100,6 +103,8 @@ impl<M: ModuleCore> Server for Conn<M> {
         check_answer(weight(&page))?;
         let mut out = results.get();
         write_page(out.reborrow().init_page(), &page);
+        // The echo of the type that answered; empty = this module did not read `type` (the asker decides what that means).
+        out.set_type(page.answered.as_str());
         write_cursor(out.init_next(), &page.next);
         Ok(())
     }

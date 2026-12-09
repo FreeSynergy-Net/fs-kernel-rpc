@@ -6,7 +6,7 @@
 use capnp::Result;
 use fs_interfaces::common_capnp::{cursor, uuid as uuid_wire};
 use fs_interfaces::formsource_capnp::{step_ref, value};
-use fs_interfaces::module::{Invocation, StepRef, Value};
+use fs_interfaces::module::{Invocation, StepRef, TargetType, Value};
 
 use super::wire::{ARGUMENTS, Bound, CURSOR, NAME, bad_arguments, refusal_error};
 use crate::ids::read_uuid;
@@ -21,6 +21,18 @@ fn admit(bound: Bound, len: usize) -> Result<()> {
 pub(super) fn name(r: capnp::text::Reader<'_>) -> Result<String> {
     admit(NAME, r.len())?;
     Ok(r.to_string()?)
+}
+
+/// The `type` a `FormSource.page` asker names: the type of its source. Empty = not named (an asker from before the field), so
+/// the form key alone decides, as it always did. Text that is no type is a bad request, not a guess.
+pub(super) fn source_type(r: capnp::text::Reader<'_>) -> Result<Option<TargetType>> {
+    let wire = name(r)?;
+    if wire.is_empty() {
+        return Ok(None);
+    }
+    TargetType::parse(&wire)
+        .map(Some)
+        .ok_or_else(|| refusal_error(&bad_arguments("type is not a source type")))
 }
 
 pub(super) fn read_values(

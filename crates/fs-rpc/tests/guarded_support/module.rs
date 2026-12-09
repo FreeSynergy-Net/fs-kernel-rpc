@@ -1,6 +1,7 @@
 //! The contract side of `Notes`: what the door asks the fake module (split from `mod.rs`, 300-line rule).
 
 use super::*;
+use fs_interfaces::module::{AnsweredType, ServedKey, TargetType};
 
 impl ModuleRead for Notes {
     fn declared(&self) -> &Declaration {
@@ -18,6 +19,12 @@ impl ModuleRead for Notes {
 
     async fn page(&self, _: &Context, q: PageQuery) -> Result<Page, Refusal> {
         self.spy.page()?;
+        // The one served entry of `notes@1.0`: the type `Note`. An asker that names another type gets `unknown-form`; one that
+        // names none gets this entry, as before; the echo tells which entry answered.
+        let served = ServedKey::new(TargetType::parse("Note").unwrap(), "notes@1.0.0").unwrap();
+        let Some(served) = q.pick([(&served, &served)]) else {
+            return Err(Refusal::of("unknown-form", 404, "not this type"));
+        };
         let notes = self.notes.borrow();
         let mut ids: Vec<&String> = notes.keys().collect();
         ids.sort();
@@ -35,6 +42,7 @@ impl ModuleRead for Notes {
             })
             .collect();
         self.spy.paginate(&mut page, &q.cursor);
+        page.answered = AnsweredType::of(served);
         Ok(page)
     }
 

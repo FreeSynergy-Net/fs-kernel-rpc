@@ -2,6 +2,10 @@
 
 Version = tag.
 
+## Next (not released)
+
+`FormSource.page` reads the wire field `type` (the type of the asking source) into `PageQuery::source_type` and writes the echo `PageQuery`-side `Page::answered` as `type` on the answer (needs `fs-interfaces` 0.6.8). An asker that names no type is answered as before. Written with AI help (Claude Sonnet 5.5).
+
 ## 0.6.2
 
 Appending: `fs-settings-rpc` also takes `fs-settings` 0.5 (`>=0.4.0, <0.6.0`), so it fits `fs-forms` 0.4.0 and the components 0.5.0; no change of source, `SettingsStore` is the same in both. A consumer must end up with one `fs-settings` in its lock. Written with AI help (Claude Sonnet 5.5).
