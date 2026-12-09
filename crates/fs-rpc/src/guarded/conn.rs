@@ -29,9 +29,7 @@ use super::wire::{
     NAME, problem_of, refusal_error, weight, write_applied, write_change_ref, write_conflict,
     write_cursor, write_page,
 };
-use super::wire_read::{
-    cursor_text, invocation, name, read_change_id, read_step, source_type,
-};
+use super::wire_read::{cursor_text, invocation, name, read_change_id, read_step, source_type};
 use super::{Ports, WatchHub};
 use crate::clock::Clock;
 use crate::page::check_answer;

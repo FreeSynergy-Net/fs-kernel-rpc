@@ -132,7 +132,8 @@ impl<M: ModuleCore> Conn<M> {
             return Err(not_shown());
         }
         let (cx, at) = (seat.context(), (self.clock)());
-        self.read_door(&cx, sight.kind(), form, sight.record(), at).await?;
+        self.read_door(&cx, sight.kind(), form, sight.record(), at)
+            .await?;
         let asker = Asker {
             actor: cx.actor(),
             person: cx.person().clone(),
