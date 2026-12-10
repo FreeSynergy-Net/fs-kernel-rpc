@@ -44,7 +44,9 @@ fn kb12_starts_without_service_and_connects_later() {
     assert_eq!(code(&e), "store-unreachable");
     let store = MemoryStore::new();
     let _server = person(&socket, &store, false);
-    std::thread::sleep(Duration::from_millis(120));
+    until("the client sees the service", || {
+        c.stamp() != s0 && c.health() == Health::Ok
+    });
     assert_ne!(c.stamp(), s0, "the health change is visible in the stamp");
     assert_eq!(c.health(), Health::Ok);
     c.write(
@@ -55,6 +57,18 @@ fn kb12_starts_without_service_and_connects_later() {
         Some(&Raw::Int(1)),
     )
     .unwrap();
+}
+
+/// Waits for the CONDITION, not for a time: polls until it holds, fails with a clear message at the deadline.
+fn until(what: &str, condition: impl Fn() -> bool) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    while !condition() {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "gave up after 10 s waiting for: {what}"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
 }
 
 fn with_watchdog<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {

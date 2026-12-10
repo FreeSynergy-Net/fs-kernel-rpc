@@ -77,8 +77,10 @@ async fn every_event_arrives_and_a_skipped_one_does_not() {
         for n in 0..3 {
             tx.send(n);
         }
-        until("two changes seen", || listener.seen.get() == 2).await;
-        assert_eq!(listener.seen.get(), 2);
+        until("two changes seen", || listener.seen.get() >= 2).await;
+        // A deliberate negative check: settle briefly, then the skipped event must still not have arrived.
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(listener.seen.get(), 2, "the skipped event was delivered");
     })
     .await;
 }

@@ -6,8 +6,6 @@
 
 mod guarded_support;
 
-use std::time::Duration;
-
 use fs_interfaces::module::FeedLoss;
 use fs_interfaces::owner::fake::person;
 use guarded_support::client::*;
@@ -54,8 +52,8 @@ fn watch_follows_the_resolved_id() {
         );
         invoke(&alice, CREATE, "", &[("text", "one")]).await; // note-1: not followed
         invoke(&alice, CREATE, "", &[("text", "two")]).await; // note-2: followed
-        wait_for(|| !seen.borrow().is_empty()).await;
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        // Events arrive in order: when `note-2` is there, a wrongly delivered `note-1` would be there too, so no settle time is needed.
+        wait_for(|| seen.borrow().iter().any(|id| id == "note-2")).await;
         assert_eq!(*seen.borrow(), ["note-2"]);
     });
 }
