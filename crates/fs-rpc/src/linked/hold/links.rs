@@ -39,7 +39,8 @@ pub(super) fn owners_of(
     Ok(owners)
 }
 
-/// What the module `key` reads: one read link per needed module that publishes a kind of `reads`, stamped with `key`.
+/// What the module `key` reads: one read link per needed module that lists `key` among its readers and publishes a kind of
+/// `reads`, stamped with `key`.
 ///
 /// # Errors
 /// `InvalidInput`: `key` is no provider name, or two needed modules publish one kind: nobody is asked then, the start is
@@ -60,10 +61,11 @@ pub(super) fn neighbours_of(
         io::Error::new(io::ErrorKind::InvalidInput, why)
     })?;
     for need in needs {
-        let door = living
-            .iter()
-            .find(|l| l.key == *need)
-            .and_then(|l| l.module.readable());
+        let module = living.iter().find(|l| l.key == *need).map(|l| &l.module);
+        // The PUBLISHER names who reads: a holder it does not list gets no link at all, whatever it declared.
+        let door = module
+            .filter(|module| module.readers().allows(&holder))
+            .and_then(|module| module.readable());
         let link = door.map(|door| door.reader_for(&holder, reads, caller));
         if let Some(link) = link.filter(|link| !link.is_empty()) {
             neighbours.add(Box::new(link)).map_err(|no| {

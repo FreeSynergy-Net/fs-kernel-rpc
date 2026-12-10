@@ -29,6 +29,8 @@ use links::{neighbours_of, owners_of};
 
 mod links;
 #[cfg(test)]
+mod reader_tests;
+#[cfg(test)]
 mod tests;
 
 const CLOSE_GRACE: Duration = Duration::from_millis(100);

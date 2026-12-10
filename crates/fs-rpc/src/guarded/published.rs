@@ -10,6 +10,8 @@ use fs_interfaces::module::Page;
 use fs_kernel_rights::{KindSet, RecordKinds};
 use fs_types::KindName;
 
+use super::ReaderList;
+
 /// Pattern: Null Object - no record has a kind.
 struct NoRecords;
 
@@ -25,6 +27,8 @@ impl RecordKinds for NoRecords {
 pub(super) struct Published {
     kinds: KindSet,
     records: Rc<dyn RecordKinds>,
+    /// Who may read; nobody unless the maker says so.
+    readers: ReaderList,
 }
 
 impl Default for Published {
@@ -38,7 +42,17 @@ impl Published {
         Self {
             kinds,
             records: Rc::new(records),
+            readers: ReaderList::NONE,
         }
+    }
+
+    pub(super) fn with_readers(mut self, readers: ReaderList) -> Self {
+        self.readers = readers;
+        self
+    }
+
+    pub(super) fn readers(&self) -> &ReaderList {
+        &self.readers
     }
 
     /// The same, narrowed to what a holder `reads`.
@@ -46,6 +60,7 @@ impl Published {
         Self {
             kinds: self.kinds.meet(reads),
             records: self.records.clone(),
+            readers: self.readers.clone(),
         }
     }
 

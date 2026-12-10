@@ -15,7 +15,7 @@ use futures::future::LocalBoxFuture;
 
 use super::Start;
 use crate::transport::{Caller, PerConnection};
-use crate::{Guarded, ProviderName, Reader, Redeemer};
+use crate::{Guarded, ProviderName, Reader, ReaderList, Redeemer};
 
 /// One file of a module's catalog, compiled in: what an installed module has in its folder (`commands.json`, `forms.json`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,6 +72,14 @@ pub trait Made: PerConnection {
     fn readable(&self) -> Option<&dyn Readable> {
         None
     }
+
+    /// The modules that may read what this module publishes ([`readable`](Self::readable)). The PUBLISHER names them, as
+    /// data of its own; the default is nobody, so a holder that is not listed gets no read link even if it declared what it
+    /// reads (fails closed). A module that publishes must override this (a door: [`Guarded::readable_by`]).
+    fn readers(&self) -> &ReaderList {
+        static NOBODY: ReaderList = ReaderList::NONE;
+        &NOBODY
+    }
 }
 
 /// Pattern: Factory Method - the read face another module may get of a door: a [`Reader`].
@@ -109,5 +117,9 @@ impl<M: ModuleCore> Made for Guarded<M> {
     /// A door that publishes nothing hands out readers that route nothing, and the root drops those.
     fn readable(&self) -> Option<&dyn Readable> {
         Some(self)
+    }
+
+    fn readers(&self) -> &ReaderList {
+        self.reader_list()
     }
 }

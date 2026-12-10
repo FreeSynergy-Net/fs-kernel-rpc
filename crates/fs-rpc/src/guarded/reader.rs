@@ -17,6 +17,7 @@ use fs_kernel_rights::{KindSet, RecordKinds};
 use fs_types::{CheckedName, KindName};
 
 use super::Guarded;
+use super::ReaderList;
 use super::published::Published;
 use crate::ProviderName;
 use crate::transport::Caller;
@@ -53,6 +54,21 @@ impl<M: ModuleCore> Guarded<M> {
     pub fn publishes(mut self, kinds: KindSet, records: impl RecordKinds + 'static) -> Self {
         self.published = Published::of(kinds, records);
         self
+    }
+
+    /// Who may read what this module publishes: only the modules listed get a read link from the composition root
+    /// ([`Made::readers`](crate::Made::readers)). The default is nobody, so a door that publishes and names no reader is
+    /// read by no neighbour. The module's own maker reads the list from the module's data and puts it here.
+    #[must_use]
+    pub fn readable_by(mut self, readers: ReaderList) -> Self {
+        self.published = self.published.with_readers(readers);
+        self
+    }
+
+    /// The modules [`readable_by`](Self::readable_by) lists.
+    #[must_use]
+    pub fn reader_list(&self) -> &ReaderList {
+        self.published.readers()
     }
 
     /// The read link of the module `held_by`, for the kinds it `reads` AND this module publishes. ONLY the composition

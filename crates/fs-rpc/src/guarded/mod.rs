@@ -18,6 +18,7 @@ mod proofs;
 mod published;
 mod read_words;
 mod reader;
+mod reader_list;
 mod run;
 mod run_ids;
 mod screen;
@@ -44,6 +45,7 @@ pub use ports::{
 };
 pub use proofs::{Linked, Redeemer};
 pub use reader::Reader;
+pub use reader_list::ReaderList;
 pub use run::Run;
 pub use run_ids::{RandomRunIds, RunIds};
 pub use seat::Seat;

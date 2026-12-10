@@ -90,7 +90,7 @@ pub use guarded::{
     Ports, READ_COMMAND, REVERT_COMMAND, RandomRunIds, Redeemer, Run, RunDoor, RunIds,
     START_COMMAND, Seat, WATCH_COMMAND, WHERE_MAX_EXAMINED, WatchHub, id_usable,
 };
-pub use guarded::{NEIGHBOUR_READ, NeighbourRead, Reader};
+pub use guarded::{NEIGHBOUR_READ, NeighbourRead, Reader, ReaderList};
 pub use handshake::{connect_matching, connect_matching_with};
 pub use heartbeat::{
     Beat, BeatError, Beating, HangTimes, Heartbeat, Hung, Pulse, SaveOnTerm, Verdict, Watch,
