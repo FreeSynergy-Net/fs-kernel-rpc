@@ -13,7 +13,7 @@ publish = ["freesynergy"]
 conformance = ["fs-settings/conformance"]
 
 [dependencies]
-fs-rpc = { path = "../fs-rpc", version = "0.6.4", registry = "freesynergy" }
+fs-rpc = { path = "../fs-rpc", version = "0.6.5", registry = "freesynergy" }
 # Versions from the registry `freesynergy`, taken by a range.
 # fs-settings spans two lines on purpose: the sources of 0.4.0 and 0.5.0 are the same (only the versions of its neighbours moved),
 # so a user of either line keeps compiling. The next line (it changes the port SettingsStore) is a break here too.

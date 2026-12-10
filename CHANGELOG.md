@@ -2,6 +2,12 @@
 
 Version = tag.
 
+## 0.6.5
+
+Additive. Needs fs-interfaces 0.6.12 (every crate that depends on it requires it now).
+- `RecordView.revision` crosses the wire: the door writes `Some(token)` as the token text and `None` as the empty text into the new capnp field `revision @4 :Text` of the record (one writer, `write_record`). An old peer that never sets the field reads as none, so the host fails closed on a required expect. The host-side reader (empty = none, else `RevisionToken::from_wire`) is not in this repo; the tests show the rule next to the writer.
+- Test only: `rpc_feed.rs` "every event arrives and a skipped one does not" settles briefly and checks again after the count is reached (a wrongly delivered skipped event can no longer slip through); the last fixed sleeps before a positive assert (`guarded_follows.rs`, `guarded_scope_loss.rs`, `fs-settings-rpc/tests/rpc_client.rs`) are bounded waits on the condition. Written with AI help (Claude Sonnet 5.5).
+
 ## 0.6.4
 
 Test only, no source change: `a_burst_on_the_delivering_thread_reaches_a_healthy_consumer` (and the other waits in `crates/fs-rpc/tests/rpc_feed.rs`) no longer depends on timing; they wait on the condition with a 10 s deadline instead of a fixed sleep (the v0.6.3 tag run failed on windows with 15615 of 16384 after 500 ms). Written with AI help (Claude Sonnet 5.5).

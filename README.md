@@ -8,7 +8,7 @@ What is different here: it holds only the runtime. The contracts (schemas and ge
 
 ## What it can do today
 
-Current version: 0.6.4.
+Current version: 0.6.5.
 
 - `catalog::CatalogServer`: answers `TypeCatalog.describe` from a `fs_types::TypeRegistry` (the server half of ADR 0066; it was in fs-types).
 - Serve a contract on a local socket (`serve`, `run_until_signal`; a stop while the program still opens its store ends the run in bounded time, `open` is dropped, no socket stays), connect to it (`connect`, `connect_matching` with version handshake and restart of an old server).
