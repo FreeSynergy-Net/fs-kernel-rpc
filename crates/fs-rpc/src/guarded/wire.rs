@@ -14,7 +14,7 @@ use fs_interfaces::formsource_capnp::{
 };
 use fs_interfaces::module::{
     Applied, ChangeRef, Conflict, HiddenReason, Invocation, Origin, Page, PageQuery, RecordView,
-    Refusal,
+    Refusal, RevisionToken,
 };
 use fs_interfaces::object::{SPEC_ARGS_MAX, SPEC_DEPTH_MAX, SPEC_NODES_MAX, SPEC_TEXT_MAX};
 use uuid::Uuid;
@@ -209,6 +209,8 @@ pub(super) fn write_hidden(mut out: hidden_field::Builder<'_>, path: &str, reaso
 
 fn write_record(mut out: record_view::Builder<'_>, r: &RecordView) {
     out.set_id(r.id.as_str());
+    // The token of the version shown; empty text = none (an absent field on an old peer reads the same, so it fails closed).
+    out.set_revision(r.revision.as_ref().map_or("", RevisionToken::wire));
     let mut may = out
         .reborrow()
         .init_may(u32::try_from(r.may.len()).unwrap_or(0));
