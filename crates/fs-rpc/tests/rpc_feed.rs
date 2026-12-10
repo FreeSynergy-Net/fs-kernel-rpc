@@ -3,13 +3,13 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use capnp_rpc::new_client;
 use fs_interfaces::common_capnp::change_listener;
 use fs_objects::ObjectId;
+use fs_rpc::FEED_ENDED_PROBLEM_TYPE;
 use fs_rpc::{FEED_CAPACITY, Notice, change_channel, forward};
-use fs_rpc::{FEED_ENDED_PROBLEM_TYPE, FEED_STALL};
 
 /// Counts changes; can fail on one of them, or never answer at all.
 #[derive(Clone, Default)]
@@ -45,8 +45,16 @@ impl change_listener::Server for Listener {
     }
 }
 
-async fn settle() {
-    tokio::time::sleep(Duration::from_millis(50)).await;
+/// Waits for the CONDITION, not for a time: polls until it holds, fails with a clear message at the deadline.
+async fn until(what: &str, condition: impl Fn() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !condition() {
+        assert!(
+            Instant::now() < deadline,
+            "gave up after 10 s waiting for: {what}"
+        );
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
 }
 
 async fn deleted(_: u32) -> Result<Option<Notice>, String> {
@@ -69,7 +77,7 @@ async fn every_event_arrives_and_a_skipped_one_does_not() {
         for n in 0..3 {
             tx.send(n);
         }
-        settle().await;
+        until("two changes seen", || listener.seen.get() == 2).await;
         assert_eq!(listener.seen.get(), 2);
     })
     .await;
@@ -83,11 +91,15 @@ async fn dropping_the_capability_ends_it_and_frees_the_program_side() {
         let (tx, rx) = change_channel();
         let subscription = forward(rx, guard.clone(), client, deleted);
         tx.send(1);
-        settle().await;
-        assert_eq!(Arc::strong_count(&guard), 2);
+        until("the feed holds the program side", || {
+            Arc::strong_count(&guard) == 2
+        })
+        .await;
         drop(subscription);
-        settle().await;
-        assert_eq!(Arc::strong_count(&guard), 1);
+        until("the program side is freed", || {
+            Arc::strong_count(&guard) == 1
+        })
+        .await;
     })
     .await;
 }
@@ -105,9 +117,12 @@ async fn a_failing_listener_frees_the_program_side_while_the_capability_lives() 
         let _subscription = forward(rx, guard.clone(), client, deleted);
         for n in 0..4 {
             tx.send(n);
-            settle().await;
+            tokio::task::yield_now().await;
         }
-        assert_eq!(Arc::strong_count(&guard), 1);
+        until("the program side is freed", || {
+            Arc::strong_count(&guard) == 1
+        })
+        .await;
     })
     .await;
 }
@@ -129,7 +144,10 @@ async fn a_consumer_that_stops_answering_is_told_and_cannot_grow_memory() {
                 tokio::task::yield_now().await;
             }
         }
-        tokio::time::sleep(FEED_STALL + Duration::from_millis(200)).await;
+        until("the stalled feed ends", || {
+            Arc::strong_count(&guard) == 1 && listener.ended.borrow().is_some()
+        })
+        .await;
         assert_eq!(Arc::strong_count(&guard), 1, "the feed must have ended");
         assert!(
             listener
@@ -154,12 +172,16 @@ async fn a_burst_on_the_delivering_thread_reaches_a_healthy_consumer() {
         for n in 0..burst {
             tx.send(n);
         }
-        tokio::time::sleep(Duration::from_millis(500)).await;
-        assert_eq!(listener.seen.get(), FEED_CAPACITY);
+        until("the whole burst is seen", || {
+            listener.seen.get() == FEED_CAPACITY
+        })
+        .await;
         assert_eq!(*listener.ended.borrow(), None);
         tx.send(0);
-        settle().await;
-        assert_eq!(listener.seen.get(), FEED_CAPACITY + 1, "the feed goes on");
+        until("the feed goes on", || {
+            listener.seen.get() == FEED_CAPACITY + 1
+        })
+        .await;
     })
     .await;
 }
@@ -174,7 +196,7 @@ async fn an_overflow_still_delivers_what_is_queued_and_then_says_so() {
         for n in 0..=u32::try_from(FEED_CAPACITY).unwrap() {
             tx.send(n);
         }
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        until("the overflow is told", || listener.ended.borrow().is_some()).await;
         assert_eq!(listener.seen.get(), FEED_CAPACITY);
         assert!(
             listener
@@ -196,7 +218,7 @@ async fn a_source_that_closes_is_told_too() {
         let (tx, rx) = change_channel::<u32>();
         let _subscription = forward(rx, (), client, deleted);
         drop(tx);
-        settle().await;
+        until("the close is told", || listener.ended.borrow().is_some()).await;
         assert!(
             listener
                 .ended
@@ -219,7 +241,7 @@ async fn a_change_that_cannot_be_told_ends_the_feed_and_says_so() {
             Err::<Option<Notice>, _>("store is gone".to_string())
         });
         tx.send(1);
-        settle().await;
+        until("the end is told", || listener.ended.borrow().is_some()).await;
         assert_eq!(listener.seen.get(), 0);
         assert!(
             listener

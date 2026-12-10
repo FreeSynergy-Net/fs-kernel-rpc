@@ -2,6 +2,10 @@
 
 Version = tag.
 
+## 0.6.4
+
+Test only, no source change: `a_burst_on_the_delivering_thread_reaches_a_healthy_consumer` (and the other waits in `crates/fs-rpc/tests/rpc_feed.rs`) no longer depends on timing; they wait on the condition with a 10 s deadline instead of a fixed sleep (the v0.6.3 tag run failed on windows with 15615 of 16384 after 500 ms). Written with AI help (Claude Sonnet 5.5).
+
 ## 0.6.3
 
 Version decision: 0.6.3, not 0.7.0. `cargo semver-checks --baseline-rev v0.6.2 -p fs-rpc --release-type minor` finds no break (202 checks pass, no public item removed or changed); the other crates have no source change. The behaviour change is fail closed, but the public API stays additive.
