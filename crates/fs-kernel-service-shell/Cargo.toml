@@ -9,7 +9,7 @@ repository.workspace = true
 publish = ["freesynergy"]
 
 [dependencies]
-fs-rpc = { path = "../fs-rpc", version = "0.6.5", registry = "freesynergy" }
+fs-rpc = { path = "../fs-rpc", version = "0.6.6", registry = "freesynergy" }
 fs-interfaces = { version = "0.6.12", registry = "freesynergy" }
 fs-types = { version = "0.1", registry = "freesynergy" }
 serde_json = "1"

@@ -2,6 +2,15 @@
 
 Version = tag.
 
+## 0.6.6
+
+Additive (a defaulted trait method and new types; no public item changed or removed). A behaviour rule of the composition root changes, fail closed: a linked module that declares `Maker::reads()` now gets a read link of a neighbour only if the PUBLISHER lists it.
+- `ReaderList` (new, `fs_rpc::ReaderList`): the modules a publisher lets read what it publishes, a checked set of `ProviderName`. `ReaderList::NONE` / `default()` = nobody; `ReaderList::of(names)` and `ReaderList::parse(&str names)` (one bad name refuses the whole list); `allows(&ProviderName)`, `is_empty()`, `iter()`.
+- `Made::readers(&self) -> &ReaderList` (new, defaulted to nobody, so every existing `Made` implementor compiles unchanged) and `Guarded::readable_by(ReaderList)` / `Guarded::reader_list()`: the publisher declares the list as data of its own. `impl Made for Guarded<M>` returns the list of the door.
+- `linked::hold` (`neighbours_of`): a holder the publisher does not list gets NO `Reader`, even if it declared `reads()`; a listed holder gets a `Reader` for the kinds both it declared AND the publisher published (intersection, as before). The `Reader` stays read-only.
+- Who must move: a module that publishes (`Guarded::publishes`) and is read by a linked neighbour must name its readers, e.g. `fs-module-person`: `guarded.publishes(kinds, records).readable_by(ReaderList::parse(["group"])?)` (list from its own data) and, if its `Made` is its own type, `fn readers(&self) -> &ReaderList`. Until then nobody reads it (fails closed).
+- Written with AI help (Claude Sonnet 5.5).
+
 ## 0.6.5
 
 Additive. Needs fs-interfaces 0.6.12 (every crate that depends on it requires it now).

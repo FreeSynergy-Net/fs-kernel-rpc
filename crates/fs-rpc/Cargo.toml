@@ -14,7 +14,7 @@ publish = ["freesynergy"]
 fs-types = { version = "0.1.6", registry = "freesynergy" }
 fs-interfaces = { version = "0.6.12", registry = "freesynergy" }
 # `KindSet`: which kinds a door publishes and a neighbour reads.
-fs-kernel-rights = { path = "../fs-kernel-rights", version = "0.6.5", registry = "freesynergy" }
+fs-kernel-rights = { path = "../fs-kernel-rights", version = "0.6.6", registry = "freesynergy" }
 fs-objects = { version = "0.2", registry = "freesynergy" }
 capnp = "0.27"
 capnp-rpc = "0.27"
@@ -34,7 +34,7 @@ rustix = { version = "1", features = ["process", "net", "param", "event", "pipe"
 
 [target.'cfg(windows)'.dependencies]
 # The Windows identity and rights basics (moved out of this crate into fs-trusted-path).
-fs-trusted-path = { path = "../fs-trusted-path", version = "0.6.5", registry = "freesynergy" }
+fs-trusted-path = { path = "../fs-trusted-path", version = "0.6.6", registry = "freesynergy" }
 # Who is on the other end of a named pipe, and who runs this; rights of the pipe and of the data folder.
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Pipes", "Win32_System_Threading",
