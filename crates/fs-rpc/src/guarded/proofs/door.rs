@@ -20,7 +20,7 @@ use super::super::wire::NAME;
 use super::super::{Guarded, READ_COMMAND, Seat};
 use super::table::{Asker, Table};
 use crate::handled::ReadForms;
-use fs_types::Utc;
+use fs_types::{CheckedName as _, KindName, Utc};
 
 /// The kinds a module proves and shows, each with the form that shows ONE record of it.
 pub(in super::super) type RecordForms = Rc<RefCell<BTreeMap<String, String>>>;
@@ -35,8 +35,12 @@ pub(in super::super) struct Proofs {
 
 impl Proofs {
     /// The kinds proofs are issued for.
-    pub(super) fn kinds(&self) -> Vec<String> {
-        self.forms.borrow().keys().cloned().collect()
+    pub(super) fn kinds(&self) -> Vec<KindName> {
+        let forms = self.forms.borrow();
+        forms
+            .keys()
+            .filter_map(|k| KindName::parse(k).ok())
+            .collect()
     }
 
     /// The redeem of a link held by the module `held_by` over `seat`. A run seat, no seat and an empty key are no identity.
@@ -79,7 +83,7 @@ impl<M: ModuleCore> Conn<M> {
     pub(super) async fn read_door(
         &self,
         cx: &Context,
-        kind: &str,
+        kind: &KindName,
         form: String,
         record: &str,
         at: Utc,
@@ -92,7 +96,7 @@ impl<M: ModuleCore> Conn<M> {
         let mut query = PageQuery::default();
         query.form = form;
         // The form holds records of `kind` only: the ask names that type.
-        query.source_type = TargetType::parse(kind);
+        query.source_type = TargetType::parse(kind.as_str());
         record.clone_into(&mut query.scope);
         query.limit = 1;
         let page = self.core.page(cx, query).await;
@@ -123,7 +127,7 @@ impl<M: ModuleCore> Conn<M> {
             return Err(not_shown());
         };
         let (sight, audience) = (ask.sight().clone(), ask.audience().to_owned());
-        let Some(form) = proofs.forms.borrow().get(sight.kind()).cloned() else {
+        let Some(form) = proofs.forms.borrow().get(sight.kind().as_str()).cloned() else {
             return Err(Refusal::saying(&kinds::UNSUPPORTED, "prove"));
         };
         // The audience is kept in the table: empty or beyond the bounds is nobody.

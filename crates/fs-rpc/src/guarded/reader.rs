@@ -14,7 +14,7 @@ use fs_interfaces::object::{
     Command, Dispatch, Keyed, Link, Node, Proof, ProofAsk, Redeem, Reply, Sight, TreeAsk,
 };
 use fs_kernel_rights::{KindSet, RecordKinds};
-use fs_types::{CheckedName, KindName};
+use fs_types::KindName;
 
 use super::Guarded;
 use super::ReaderList;
@@ -33,8 +33,8 @@ pub struct Reader {
 }
 
 impl Reader {
-    fn reads(&self, kind: &str) -> bool {
-        KindName::parse(kind).is_ok_and(|kind| self.kinds.holds(&kind))
+    fn reads(&self, kind: &KindName) -> bool {
+        self.kinds.holds(kind)
     }
 
     /// Whether the neighbour publishes nothing the holder reads.
@@ -99,7 +99,7 @@ impl Dispatch for Reader {
         refused("read-only")
     }
 
-    fn page<'a>(&'a self, kind: &'a str, query: PageQuery) -> Reply<'a, Page> {
+    fn page<'a>(&'a self, kind: &'a KindName, query: PageQuery) -> Reply<'a, Page> {
         if !self.reads(kind) {
             return refused("not-read");
         }
@@ -123,7 +123,7 @@ impl Dispatch for Reader {
 }
 
 impl Link for Reader {
-    fn kinds(&self) -> Vec<String> {
-        self.kinds.iter().map(ToString::to_string).collect()
+    fn kinds(&self) -> Vec<KindName> {
+        self.kinds.iter().cloned().collect()
     }
 }

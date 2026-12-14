@@ -12,12 +12,14 @@ use fs_interfaces::formsource_capnp::{
     HiddenReason as WireReason, change_ref, conflict, hidden_field, origin, record_page,
     record_view, write_result,
 };
+use fs_interfaces::module::kinds;
 use fs_interfaces::module::{
     Applied, ChangeRef, Conflict, HiddenReason, Invocation, Origin, Page, PageQuery, RecordView,
     Refusal, RevisionToken,
 };
-use fs_interfaces::object::{Keyed as _, SPEC_ARGS_MAX, SPEC_DEPTH_MAX, SPEC_NODES_MAX, SPEC_TEXT_MAX};
-use fs_interfaces::module::kinds;
+use fs_interfaces::object::{
+    Keyed as _, SPEC_ARGS_MAX, SPEC_DEPTH_MAX, SPEC_NODES_MAX, SPEC_TEXT_MAX,
+};
 use uuid::Uuid;
 
 use crate::ids::write_uuid;

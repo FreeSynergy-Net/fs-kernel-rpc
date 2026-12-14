@@ -69,7 +69,11 @@ pub(super) fn neighbours_of(
         let link = door.map(|door| door.reader_for(&holder, reads, caller));
         if let Some(link) = link.filter(|link| !link.is_empty()) {
             neighbours.add(Box::new(link)).map_err(|no| {
-                let why = format!("the neighbours of {key}: {} {}", no.kind().key(), no.detail());
+                let why = format!(
+                    "the neighbours of {key}: {} {}",
+                    no.kind().key(),
+                    no.detail()
+                );
                 io::Error::new(io::ErrorKind::InvalidInput, why)
             })?;
         }

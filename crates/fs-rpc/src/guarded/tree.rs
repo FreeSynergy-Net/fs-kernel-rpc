@@ -15,6 +15,7 @@ use std::collections::{HashMap, HashSet};
 use fs_interfaces::forms::{self, Relation};
 use fs_interfaces::module::{ModuleCore, PageQuery, RecordView, Refusal};
 use fs_interfaces::object::{Node, TreeAsk};
+use fs_types::CheckedName as _;
 
 use super::conn::Conn;
 use super::tree_cursors::{Asker, GoOn, TreeCursors};
@@ -55,7 +56,7 @@ fn parent_of<'a>(record: &'a RecordView, channel: &str) -> Option<&'a str> {
 
 /// The borders of an ask, the same for both links.
 fn admit(ask: &TreeAsk) -> Result<(), Refusal> {
-    for name in [&ask.kind, &ask.root, &ask.form] {
+    for name in [ask.kind.as_str(), &ask.root, &ask.form] {
         NAME.admit(name.len())?;
     }
     CURSOR.admit(ask.after.len())?;
@@ -81,7 +82,7 @@ struct Walk<'a> {
 impl<'a> Walk<'a> {
     /// The node of `record`, narrowed to what was asked: the asker never gets more than that.
     fn node(&mut self, record: &RecordView) -> Node {
-        let mut node = Node::of_record(&self.ask.kind, record);
+        let mut node = Node::of_record(self.ask.kind.as_str(), record);
         node.values.retain(|v| self.ask.asked.shows(&v.path));
         node.hidden.retain(|h| self.ask.asked.shows(&h.path));
         self.weight += node.id.len() + node.kind.len();
@@ -131,7 +132,7 @@ impl<'a> Walk<'a> {
                 Some(record) if fresh => self.node(record),
                 _ => {
                     self.weight += child.len();
-                    Node::new(&self.ask.kind, child)
+                    Node::new(self.ask.kind.as_str(), child)
                 }
             };
             ROLE.clone_into(&mut made.role);

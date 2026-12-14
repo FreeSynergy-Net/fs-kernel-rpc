@@ -18,7 +18,7 @@ use fs_interfaces::object::{
     ABOUT_RECORD, Answer, Command, Condition, ConditionMaker, ConditionSpec, Dispatch, Makers,
     Node, Registry, Reply, TreeAsk, register_combinators,
 };
-use fs_types::Utc;
+use fs_types::{KindName, Utc};
 
 use super::where_wire::within;
 
@@ -153,7 +153,7 @@ impl Dispatch for Deaf {
         nothing()
     }
 
-    fn page<'a>(&'a self, _: &'a str, _: PageQuery) -> Reply<'a, Page> {
+    fn page<'a>(&'a self, _: &'a KindName, _: PageQuery) -> Reply<'a, Page> {
         nothing()
     }
 

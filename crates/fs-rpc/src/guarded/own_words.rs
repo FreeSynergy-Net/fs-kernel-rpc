@@ -7,6 +7,7 @@
 use std::sync::LazyLock;
 
 use fs_interfaces::module::{CommandFacts, Declaration};
+use fs_types::{CheckedName as _, CommandKey, KindName};
 
 use super::{READ_COMMAND, REVERT_COMMAND, START_COMMAND, WATCH_COMMAND};
 
@@ -19,7 +20,11 @@ const WORDS: [(&str, &str, &str); 4] = [
 ];
 
 static OWN: LazyLock<Declaration> = LazyLock::new(|| {
-    let facts = WORDS.map(|(key, kind, activity)| CommandFacts::new(key, kind, activity));
+    let facts = WORDS.map(|(key, kind, activity)| {
+        let key = CommandKey::parse(key).expect("a word of the wrapper is a command key");
+        let kind = KindName::parse(kind).expect("a kind of the wrapper is a kind name");
+        CommandFacts::new(key, kind, activity)
+    });
     Declaration::of(facts.to_vec()).expect("the words of the wrapper are declared completely")
 });
 

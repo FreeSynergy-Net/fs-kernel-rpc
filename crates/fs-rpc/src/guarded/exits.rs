@@ -6,7 +6,6 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-
 use fs_interfaces::module::{
     Applied, Blob, ChangePage, ChangesQuery, Context, Follow, Invocation, ModuleCore, Page,
     PageQuery, Refusal, StepRef,

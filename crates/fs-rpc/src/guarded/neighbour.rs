@@ -6,6 +6,7 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
 use fs_interfaces::object::{Budget, Permit, Permits, ProfileRef, Reply};
+use fs_types::{CheckedName as _, CommandKey};
 
 /// The name of the profile of every read link between modules. Stamped by the door; no caller names it.
 pub const NEIGHBOUR_READ: &str = "neighbour-read";
@@ -24,7 +25,8 @@ impl<P: Permits> Permits for NeighbourRead<P> {
         let commands = SHIPPED
             .lines()
             .map(str::trim)
-            .filter(|l| !l.is_empty() && !l.starts_with('#'));
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .filter_map(|l| CommandKey::parse(l).ok());
         let permit = Permit::of(commands, Vec::new(), Budget::default());
         Box::pin(std::future::ready(permit))
     }

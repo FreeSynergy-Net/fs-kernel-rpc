@@ -107,7 +107,11 @@ impl ReadWord for Get {
     /// Every refusal below 500 is the same one: a module that refuses an unknown scope and a rule that refuses a record that
     /// is there must not be told apart.
     fn refused(&self, no: Refusal) -> Refusal {
-        if no.status().code() < 500 { unknown() } else { no }
+        if no.status().code() < 500 {
+            unknown()
+        } else {
+            no
+        }
     }
 
     /// Without the query there is no record to look for: nothing is found.

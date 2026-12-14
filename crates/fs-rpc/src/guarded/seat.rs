@@ -79,7 +79,7 @@ impl Seat {
             .as_deref()
             .map(|run| run.trail().clone())
             .unwrap_or_default();
-        let mut command = Command::new(&facts.kind, &facts.activity, &facts.key);
+        let mut command = Command::new(facts.kind.clone(), &facts.activity, &facts.key);
         command.what = what;
         let stamped = command
             .under(trail)
