@@ -9,7 +9,9 @@ use std::rc::Rc;
 
 use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_kernel_interfaces::module::Actor;
-use fs_kernel_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS};
+use fs_kernel_interfaces::object::{
+    Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS,
+};
 use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Ports, Run};
 use fs_types::Utc;

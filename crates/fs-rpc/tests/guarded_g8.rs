@@ -26,7 +26,9 @@ use std::rc::Rc;
 
 use capnp::capability::FromClientHook;
 use fs_kernel_interfaces::formsource_capnp::form_source;
-use fs_kernel_interfaces::module::fake::{CREATE as OWNED_CREATE, OwnerOnlyModule, SET as OWNED_SET};
+use fs_kernel_interfaces::module::fake::{
+    CREATE as OWNED_CREATE, OwnerOnlyModule, SET as OWNED_SET,
+};
 use fs_kernel_interfaces::module::{
     Actor, Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context,
     Declaration, FeedBreak, Follow, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules,

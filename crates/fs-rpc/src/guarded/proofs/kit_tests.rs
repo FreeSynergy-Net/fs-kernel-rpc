@@ -247,8 +247,12 @@ fn the_text_is_256_bit_and_each_link_does_only_its_own() {
                 .code(),
             403
         );
-        let redeem =
-            fs_kernel_interfaces::object::Redeem::new(a.clone(), sight.clone(), Actor::Person, who(ALICE));
+        let redeem = fs_kernel_interfaces::object::Redeem::new(
+            a.clone(),
+            sight.clone(),
+            Actor::Person,
+            who(ALICE),
+        );
         assert_eq!(
             w.asker.redeem(redeem.clone()).await,
             Err(fs_kernel_interfaces::object::not_shown())
@@ -281,7 +285,8 @@ fn a_proof_does_not_outlive_its_connection() {
             .await
             .expect("a proof");
         drop(short);
-        let redeem = fs_kernel_interfaces::object::Redeem::new(proof, sight, Actor::Person, who(ALICE));
+        let redeem =
+            fs_kernel_interfaces::object::Redeem::new(proof, sight, Actor::Person, who(ALICE));
         assert_eq!(
             w.audience.redeem(redeem).await,
             Err(fs_kernel_interfaces::object::not_shown())
