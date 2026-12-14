@@ -8,7 +8,7 @@ use std::rc::Rc;
 use capnp::any_pointer;
 use capnp::capability::{Client, DispatchCallResult, FromServer, Params, Promise, Results, Server};
 use capnp::traits::HasTypeId;
-use fs_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::formsource_capnp::form_source;
 
 struct WithForm {
     other: Client,

@@ -10,7 +10,7 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use capnp_rpc::new_client;
-use fs_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{
     Expected, HoldEvent, HoldSpec, ServerIdentity, Serving, Shared, run_until_signal_serving,
 };

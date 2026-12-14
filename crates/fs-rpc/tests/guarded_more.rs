@@ -17,7 +17,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use fs_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_types::Utc;
 use guarded_support::client::*;
 use guarded_support::{CREATE, Notes, Rules, SET};
@@ -288,7 +288,7 @@ fn a_conflict_does_not_leak_a_hidden_field() {
             .setters
             .lock()
             .unwrap()
-            .push(fs_interfaces::owner::fake::person(BOB));
+            .push(fs_kernel_interfaces::owner::fake::person(BOB));
         let w = invoke_if(&bob, SET, "note-1", &[("secret", "guess")], "99").await;
         assert_eq!((w.failed, w.status), (true, 409), "{w:?}");
         assert_eq!(w.clash_paths, ["secret"]);

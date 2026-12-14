@@ -9,13 +9,13 @@ mod guarded_support;
 mod typed_support;
 
 use crate::typed_support::{key, kind, sight};
-use fs_interfaces::module::RevisionToken;
-use fs_interfaces::object::Keyed as _;
+use fs_kernel_interfaces::module::RevisionToken;
+use fs_kernel_interfaces::object::Keyed as _;
 use std::rc::Rc;
 
 use filter_support::{SHELF, Shelf, join, leaf};
-use fs_interfaces::module::{ModuleCore, PageQuery, StepRef, Value};
-use fs_interfaces::object::{Command, ConditionSpec, Dispatch, ProofAsk};
+use fs_kernel_interfaces::module::{ModuleCore, PageQuery, StepRef, Value};
+use fs_kernel_interfaces::object::{Command, ConditionSpec, Dispatch, ProofAsk};
 use fs_rpc::handled::ReadForms;
 use fs_rpc::{Caller, Guarded, Linked};
 use guarded_support::client::{ports, run};

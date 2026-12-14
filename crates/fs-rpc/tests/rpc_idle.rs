@@ -5,7 +5,7 @@ mod typed_support;
 use std::time::{Duration, Instant};
 
 use capnp_rpc::new_client;
-use fs_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{ServeOptions, bind_socket, connect, serve_options};
 
 struct NoBlob;

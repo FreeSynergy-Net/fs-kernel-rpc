@@ -6,8 +6,8 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::decision::Ruling;
-use fs_interfaces::module::{Allowed, Ask, Refusal, RightsRules, Verdict};
+use fs_kernel_interfaces::decision::Ruling;
+use fs_kernel_interfaces::module::{Allowed, Ask, Refusal, RightsRules, Verdict};
 
 /// The yes of `rules` for `ask`, or the refusal that stops the call. The only use of `granted()` in the door.
 pub(super) fn grant(rules: &dyn RightsRules, ask: &Ask<'_>) -> Result<Allowed, Refusal> {

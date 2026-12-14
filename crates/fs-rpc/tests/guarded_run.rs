@@ -9,8 +9,8 @@ mod guarded_support;
 mod typed_support;
 
 use crate::typed_support::keys;
-use fs_interfaces::module::{Actor, Refusal};
-use fs_interfaces::object::{Budget, DEPTH, Frame, Permit, ProfileRef, SECONDS, STEPS};
+use fs_kernel_interfaces::module::{Actor, Refusal};
+use fs_kernel_interfaces::object::{Budget, DEPTH, Frame, Permit, ProfileRef, SECONDS, STEPS};
 use fs_rpc::{Caller, PerConnection, Ports, Run, START_COMMAND, Seat};
 use fs_types::Utc;
 use guarded_profile_support::{guarded, permit, plain, ports, profile, seat, start};

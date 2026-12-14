@@ -3,7 +3,7 @@
 //! Pattern: Value Object - read from the declaration of the module (data); no code of a module can state it. The default,
 //! and the answer to everything unreadable, is "the owner is required".
 
-use fs_interfaces::owner::{LocalOwner, OwnerProblem};
+use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_types::PersonRef;
 
 /// Pattern: Value Object - the declaration file of a module (`include_str!("../data/commands.json")`). The shell reads

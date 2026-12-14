@@ -3,11 +3,11 @@
 //! Pattern: Test double (Object Mother) - a test writes a word, the name object is made once and here; a bad word is a broken test.
 #![allow(dead_code)]
 
-use fs_interfaces::decision::{Decide, Ruling};
-use fs_interfaces::module::{
+use fs_kernel_interfaces::decision::{Decide, Ruling};
+use fs_kernel_interfaces::module::{
     Allowed, Ask, CommandFacts, Context, Denied, HiddenReason, RightsRules, Verdict,
 };
-use fs_interfaces::object::{ObjectRef, Sight};
+use fs_kernel_interfaces::object::{ObjectRef, Sight};
 use fs_types::{CheckedName as _, CommandKey, KindName};
 
 /// The kind name of `word`.

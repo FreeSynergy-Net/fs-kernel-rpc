@@ -6,8 +6,8 @@
 
 use std::sync::Arc;
 
-use fs_interfaces::module::Context;
-use fs_interfaces::object::refuse_profile_write;
+use fs_kernel_interfaces::module::Context;
+use fs_kernel_interfaces::object::refuse_profile_write;
 use fs_rpc::Ports;
 use fs_settings::{
     Actor, GrantedLockRights, LockGrant, LockRights, NoLockRights, SettingCode, keys,

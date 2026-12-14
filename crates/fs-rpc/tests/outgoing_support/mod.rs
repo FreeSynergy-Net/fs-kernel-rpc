@@ -4,20 +4,20 @@
 #![allow(clippy::field_reassign_with_default)] // the values are `#[non_exhaustive]`
 
 use crate::typed_support::{AllowAll, facts, key, keys, kind};
-use fs_interfaces::object::Keyed as _;
+use fs_kernel_interfaces::object::Keyed as _;
 use std::cell::Cell;
 use std::rc::Rc;
 
 use capnp::capability::FromClientHook;
-use fs_interfaces::common_capnp::problem;
-use fs_interfaces::formsource_capnp::{conflict, form_source};
-use fs_interfaces::module::kinds;
-use fs_interfaces::module::{
+use fs_kernel_interfaces::common_capnp::problem;
+use fs_kernel_interfaces::formsource_capnp::{conflict, form_source};
+use fs_kernel_interfaces::module::kinds;
+use fs_kernel_interfaces::module::{
     Applied, Blob, ChangeFeed, ChangeKind, ChangePage, ChangeRef, ChangesQuery, ClearedRevert,
     Conflict, Context, Declaration, FieldClash, Follow, ModuleCore, ModuleRead, Origin, Page,
     PageQuery, RecordView, Refusal, RightsRules, StepRef,
 };
-use fs_interfaces::object::{
+use fs_kernel_interfaces::object::{
     Budget, Command, DEPTH, Dispatch, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS, Stamped,
 };
 use fs_rpc::{Caller, START_COMMAND};

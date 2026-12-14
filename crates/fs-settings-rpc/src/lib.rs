@@ -19,7 +19,7 @@
 //! admits only the service's own user (fs-rpc H1), so every caller is that user. The program is the word of `open` (an API promise, no
 //! security boundary until fs-access); time of the log is the service's.
 //!
-//! The contract `settings` (0.2) and its generated code are the owner's: `fs-interfaces` v0.0.29 (`fs_interfaces::settings_capnp`),
+//! The contract `settings` (0.2) and its generated code are the owner's: `fs-interfaces` v0.0.29 (`fs_kernel_interfaces::settings_capnp`),
 //! re-exported here; this crate keeps no copy of the schema.
 //!
 //! Writing: every write port asks the SEAT of the connection ([`fs_rpc::Ports::seat`]) at the door (`service/door.rs`): no bot and no
@@ -41,7 +41,7 @@ mod module_rows;
 mod module_rules;
 mod problem;
 mod service;
-pub use fs_interfaces::settings_capnp;
+pub use fs_kernel_interfaces::settings_capnp;
 
 mod wire;
 mod wire_log;

@@ -8,9 +8,9 @@
 
 use std::rc::Rc;
 
-use fs_interfaces::module::kinds;
-use fs_interfaces::module::{Applied, ModuleCore, Page, PageQuery, Refusal, TargetType};
-use fs_interfaces::object::{
+use fs_kernel_interfaces::module::kinds;
+use fs_kernel_interfaces::module::{Applied, ModuleCore, Page, PageQuery, Refusal, TargetType};
+use fs_kernel_interfaces::object::{
     Command, Dispatch, Keyed, Link, Node, Proof, ProofAsk, Redeem, Reply, Sight, TreeAsk,
 };
 use fs_types::{CheckedName as _, KindName};
@@ -44,7 +44,7 @@ pub struct Redeemer {
 
 impl<M: ModuleCore> Guarded<M> {
     /// The linked link of one connection ([`Ports::seat`](crate::Ports::seat)). The security rule of
-    /// `fs_interfaces::object::Link`: whatever fronts an unproven sender gets a link of its own. `None`: refused
+    /// `fs_kernel_interfaces::object::Link`: whatever fronts an unproven sender gets a link of its own. `None`: refused
     /// everything.
     #[must_use]
     pub fn linked(&self, seat: Option<Rc<Seat>>) -> Linked<M> {
@@ -83,7 +83,7 @@ impl<M: ModuleCore> Guarded<M> {
 #[cfg(test)]
 impl Redeemer {
     /// Who the seat of this link is.
-    pub(crate) fn actor(&self) -> Option<fs_interfaces::module::Actor> {
+    pub(crate) fn actor(&self) -> Option<fs_kernel_interfaces::module::Actor> {
         self.seat.as_deref().map(|seat| seat.context().actor())
     }
 }

@@ -14,7 +14,7 @@ use guarded_support::{CREATE, Rules};
 async fn two_notes(
     rules: &Rules,
     g: &mut guarded_support::held::Held<guarded_support::Notes>,
-) -> fs_interfaces::formsource_capnp::form_source::Client {
+) -> fs_kernel_interfaces::formsource_capnp::form_source::Client {
     let alice = connect(g, "alice");
     invoke(&alice, CREATE, "", &[("text", "one"), ("secret", "s1")]).await;
     invoke(&alice, CREATE, "", &[("text", "two"), ("secret", "s2")]).await;
@@ -22,7 +22,7 @@ async fn two_notes(
     alice
 }
 
-async fn ids(c: &fs_interfaces::formsource_capnp::form_source::Client) -> Vec<String> {
+async fn ids(c: &fs_kernel_interfaces::formsource_capnp::form_source::Client) -> Vec<String> {
     let r = page(c).await;
     let p = r.get().unwrap().get_page().unwrap();
     p.get_records()
@@ -33,7 +33,7 @@ async fn ids(c: &fs_interfaces::formsource_capnp::form_source::Client) -> Vec<St
 }
 
 async fn blob_status(
-    c: &fs_interfaces::formsource_capnp::form_source::Client,
+    c: &fs_kernel_interfaces::formsource_capnp::form_source::Client,
     record: &str,
 ) -> Option<u16> {
     let mut req = c.blob_request();
@@ -85,7 +85,7 @@ fn blob_is_refused_with_403_when_the_rules_refuse_the_read() {
 }
 
 async fn page_of(
-    c: &fs_interfaces::formsource_capnp::form_source::Client,
+    c: &fs_kernel_interfaces::formsource_capnp::form_source::Client,
     cursor: &str,
 ) -> Result<(Vec<String>, String, bool, bool), capnp::Error> {
     let mut req = c.page_request();

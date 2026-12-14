@@ -11,24 +11,24 @@
 
 use crate::typed_support::kind;
 use crate::typed_support::{no, yes};
-use fs_interfaces::module::kinds;
+use fs_kernel_interfaces::module::kinds;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use capnp::capability::FromClientHook;
-use fs_interfaces::decision::Decide;
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::{
+use fs_kernel_interfaces::decision::Decide;
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::module::{
     Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
     Context, Declaration, Denied, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery,
     RecordView, Refusal, RightsRules, StepRef, Value, Verdict,
 };
-use fs_interfaces::object::{
+use fs_kernel_interfaces::object::{
     ABOUT_KIND, ABOUT_RECORD, Answer, Answering as Answered, Bound, Condition, ConditionMaker,
     ConditionSpec, Dispatch, Keyed, Makers, Registry, Stamped,
 };
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Guarded, PerConnection, Ports, READ_COMMAND};
 use fs_types::Utc;
 

@@ -1,13 +1,13 @@
 //! Which forms a module draws, and what draws each.
 //!
-//! Pattern: Registry (`fs_interfaces::object::Registry`) - one entry per form `name@major.minor`; a new form is one more
+//! Pattern: Registry (`fs_kernel_interfaces::object::Registry`) - one entry per form `name@major.minor`; a new form is one more
 //! entry, no `match` on name and version. What an entry is (`S`: a value, a function, a `Box<dyn ...>`) and what the forms
 //! hold stay in the module, as do the rights.
 
 use std::fmt;
 
-use fs_interfaces::forms::parse_key;
-use fs_interfaces::object::{Keyed, Refused, Registry};
+use fs_kernel_interfaces::forms::parse_key;
+use fs_kernel_interfaces::object::{Keyed, Refused, Registry};
 
 use crate::refusal::{Failure, UNKNOWN_FORM, boxed};
 

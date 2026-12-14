@@ -3,11 +3,11 @@
 //! Pattern: Strategy (the ports) + Null object that fails closed. The answers come from the CONNECTION (the system says who),
 //! never from an argument of a call.
 
-use fs_interfaces::module::{Actor, Refusal};
-use fs_interfaces::object::{Permit, Permits, ProfileRef, Reply, Router};
+use fs_kernel_interfaces::module::{Actor, Refusal};
+use fs_kernel_interfaces::object::{Permit, Permits, ProfileRef, Reply, Router};
 use std::rc::Rc;
 
-use fs_interfaces::owner::{LocalOwner, OwnerProblem};
+use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_types::{PersonRef, Utc};
 
 use super::conditions::Conditions;

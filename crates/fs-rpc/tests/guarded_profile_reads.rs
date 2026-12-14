@@ -8,8 +8,8 @@ mod guarded_profile_support;
 mod guarded_support;
 mod typed_support;
 
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::object::ProfileRef;
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::object::ProfileRef;
 use guarded_profile_support::{guarded, permit, plain, profile, seat};
 use guarded_support::CREATE;
 use guarded_support::client::{introduce, invoke, page_err, run, watch_in};

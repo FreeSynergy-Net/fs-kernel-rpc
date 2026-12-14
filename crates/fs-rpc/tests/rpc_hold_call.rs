@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
-use fs_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{Hold, HoldEvent, OnAttach, hold_calling, stop_server};
 use futures::future::LocalBoxFuture;
 

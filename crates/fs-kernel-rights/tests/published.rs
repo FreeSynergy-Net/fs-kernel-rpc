@@ -2,12 +2,12 @@
 //!
 //! Pattern: Scenario test over a table.
 
-use fs_interfaces::decision::{Decide, Ruling};
-use fs_interfaces::module::{
+use fs_kernel_interfaces::decision::{Decide, Ruling};
+use fs_kernel_interfaces::module::{
     Actor, Allowed, Ask, Caller, Connection, Context, READ_COMMAND, RightsRules, Verdict,
     WATCH_COMMAND,
 };
-use fs_interfaces::owner::fake::sample;
+use fs_kernel_interfaces::owner::fake::sample;
 use fs_kernel_rights::{
     KeptRecord, KindSet, KindsBroken, OwnerOnly, PublishedRead, RecordKinds, check_record_kinds,
 };

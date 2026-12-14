@@ -13,9 +13,9 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use capnp::capability::FromClientHook;
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::Actor;
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::module::Actor;
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{Composition, FixedActor, Hold, hold_linked};
 use guarded_support::CREATE;
 use guarded_support::client::{ALICE, BOB, invoke_if};

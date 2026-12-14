@@ -10,8 +10,8 @@ mod typed_support;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use fs_interfaces::formsource_capnp::{change_sink, form_source};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::formsource_capnp::{change_sink, form_source};
+use fs_kernel_interfaces::owner::fake::person;
 use guarded_support::client::*;
 use guarded_support::{CREATE, SET};
 

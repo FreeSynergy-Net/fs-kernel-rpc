@@ -13,7 +13,7 @@
 use std::collections::HashMap;
 use std::fmt;
 
-use fs_interfaces::object::{ProfileRef, SEAT_PROFILE_PREFIX};
+use fs_kernel_interfaces::object::{ProfileRef, SEAT_PROFILE_PREFIX};
 use fs_types::{CheckedName as _, CommandKey};
 
 use super::shipped::ShippedProfiles;

@@ -14,13 +14,13 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use fs_interfaces::module::{Actor, Declaration, Refusal};
-use fs_interfaces::object::{
+use fs_kernel_interfaces::module::{Actor, Declaration, Refusal};
+use fs_kernel_interfaces::object::{
     Budget, Command, DEPTH, Dispatch, Frame, Keyed as _, Link, NO_SOCKET, ObjectRef, PROOF_ROWS,
     Pending, Permit, Permits, ProfileRef, ProofFixture, ProofScene, ProofSeat, ProofSkip,
     ProofWorld, Reply, Router, SECONDS, STEPS, Sight, SocketSide, WrittenDown, run_proofs,
 };
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::owner::fake::person;
 use fs_types::{PersonRef, Utc};
 
 use self::module::{Log, Rules, Tasks};
@@ -229,7 +229,7 @@ fn the_text_is_256_bit_and_each_link_does_only_its_own() {
     local(async {
         let w = world().await;
         let sight = sight("Task", "t1", "get");
-        let ask = fs_interfaces::object::ProofAsk::new(sight.clone(), AUDIENCE);
+        let ask = fs_kernel_interfaces::object::ProofAsk::new(sight.clone(), AUDIENCE);
         let a = w.asker.prove(ask.clone()).await.expect("a proof");
         let b = w.asker.prove(ask.clone()).await.expect("a proof");
         assert_eq!(a.expose().len(), 64);
@@ -248,14 +248,14 @@ fn the_text_is_256_bit_and_each_link_does_only_its_own() {
             403
         );
         let redeem =
-            fs_interfaces::object::Redeem::new(a.clone(), sight.clone(), Actor::Person, who(ALICE));
+            fs_kernel_interfaces::object::Redeem::new(a.clone(), sight.clone(), Actor::Person, who(ALICE));
         assert_eq!(
             w.asker.redeem(redeem.clone()).await,
-            Err(fs_interfaces::object::not_shown())
+            Err(fs_kernel_interfaces::object::not_shown())
         );
         // A kind that was not made provable is proven to nobody; so is a word outside the floor.
         let note = crate::typed_support::sight("Note", "t1", "get");
-        let other = fs_interfaces::object::ProofAsk::new(note, AUDIENCE);
+        let other = fs_kernel_interfaces::object::ProofAsk::new(note, AUDIENCE);
         assert_eq!(
             w.asker.prove(other).await.expect_err("no").kind().key(),
             "unsupported"
@@ -274,17 +274,17 @@ fn a_proof_does_not_outlive_its_connection() {
         let sight = sight("Task", "t1", "get");
         let short = w.owner.linked(seat(&w.owner, "a", None));
         let proof = short
-            .prove(fs_interfaces::object::ProofAsk::new(
+            .prove(fs_kernel_interfaces::object::ProofAsk::new(
                 sight.clone(),
                 AUDIENCE,
             ))
             .await
             .expect("a proof");
         drop(short);
-        let redeem = fs_interfaces::object::Redeem::new(proof, sight, Actor::Person, who(ALICE));
+        let redeem = fs_kernel_interfaces::object::Redeem::new(proof, sight, Actor::Person, who(ALICE));
         assert_eq!(
             w.audience.redeem(redeem).await,
-            Err(fs_interfaces::object::not_shown())
+            Err(fs_kernel_interfaces::object::not_shown())
         );
     });
 }

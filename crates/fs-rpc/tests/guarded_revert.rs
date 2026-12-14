@@ -9,10 +9,10 @@ mod typed_support;
 
 use std::sync::atomic::Ordering;
 
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::Actor;
-use fs_interfaces::object::{Frame, ProfileRef};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::module::Actor;
+use fs_kernel_interfaces::object::{Frame, ProfileRef};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Ports, REVERT_COMMAND};
 use fs_types::Utc;
 use guarded_support::client::{connect, invoke, run};

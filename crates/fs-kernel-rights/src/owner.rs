@@ -4,10 +4,10 @@
 //! allowed. The transport already admits only the OS user of the service, so this is the second lock, not the first.
 //! Limit: under `OsUserIsPerson` a bot that runs as the same OS user counts as a person; the rules can only tell a bot
 //! when the port says so.
-//! Extends: `fs_interfaces::module::RightsRules`
+//! Extends: `fs_kernel_interfaces::module::RightsRules`
 
-use fs_interfaces::decision::{Decide, Ruling};
-use fs_interfaces::module::{
+use fs_kernel_interfaces::decision::{Decide, Ruling};
+use fs_kernel_interfaces::module::{
     Actor, Allowed, Ask, Caller, Context, Denied, HiddenReason, RightsRules, Verdict,
 };
 use fs_types::PersonRef;

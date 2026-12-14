@@ -10,9 +10,9 @@ mod link;
 mod typed_support;
 
 use crate::typed_support::facts;
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::{Actor, Declaration};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::module::{Actor, Declaration};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::handled::ReadForms;
 use fs_rpc::{Caller, Ports};
 use guarded_support::client::{ALICE, BOB, args, run};

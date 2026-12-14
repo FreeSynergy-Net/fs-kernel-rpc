@@ -4,7 +4,7 @@
 
 mod typed_support;
 use capnp_rpc::new_client;
-use fs_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::run_until_signal;
 use rustix::process::{Signal, getpid, kill_process};
 

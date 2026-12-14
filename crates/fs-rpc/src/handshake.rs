@@ -20,7 +20,7 @@ use super::expected::{Expected, HandshakeError, RestartTimes, ServerInfo};
 use super::serve::{Connection, connect};
 use super::starter::ServerStarter;
 use super::transport::{Endpoint, System};
-use fs_interfaces::common_capnp::control;
+use fs_kernel_interfaces::common_capnp::control;
 
 const POLL: Duration = Duration::from_millis(50);
 

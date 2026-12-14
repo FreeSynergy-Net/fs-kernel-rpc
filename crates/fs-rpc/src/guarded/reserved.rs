@@ -5,8 +5,8 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::module::Refusal;
-use fs_interfaces::object::{ProfileRef, SEAT_PROFILE_PREFIX};
+use fs_kernel_interfaces::module::Refusal;
+use fs_kernel_interfaces::object::{ProfileRef, SEAT_PROFILE_PREFIX};
 
 use super::neighbour::NEIGHBOUR_READ;
 

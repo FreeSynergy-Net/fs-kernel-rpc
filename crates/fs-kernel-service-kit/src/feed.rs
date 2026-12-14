@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
-use fs_interfaces::module::{ChangeFeed, ChangeRef, FeedBreak, FeedLoss};
+use fs_kernel_interfaces::module::{ChangeFeed, ChangeRef, FeedBreak, FeedLoss};
 use fs_objects::Activity;
 use tokio::sync::broadcast::{Receiver, error::RecvError};
 use tokio::task::JoinHandle;

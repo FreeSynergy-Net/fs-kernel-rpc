@@ -9,8 +9,8 @@ use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
-use fs_interfaces::decision::Decide;
-use fs_interfaces::module::{Allowed, Ask, Context, Denied, HiddenReason, RightsRules, Verdict};
+use fs_kernel_interfaces::decision::Decide;
+use fs_kernel_interfaces::module::{Allowed, Ask, Context, Denied, HiddenReason, RightsRules, Verdict};
 use fs_rpc::READ_COMMAND;
 use fs_types::{PersonRef, Utc};
 

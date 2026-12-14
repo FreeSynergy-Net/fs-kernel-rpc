@@ -10,11 +10,11 @@ mod typed_support;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::Actor;
-use fs_interfaces::module::RevisionToken;
-use fs_interfaces::module::fake::{CREATE, OwnerOnlyModule, SET};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::module::Actor;
+use fs_kernel_interfaces::module::RevisionToken;
+use fs_kernel_interfaces::module::fake::{CREATE, OwnerOnlyModule, SET};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Ports};
 use guarded_support::client::{connect, invoke, notes, page, run};
 use guarded_support::held::Held;

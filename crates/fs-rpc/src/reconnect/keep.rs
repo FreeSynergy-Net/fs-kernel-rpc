@@ -13,7 +13,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use capnp::capability::FromClientHook;
-use fs_interfaces::common_capnp::control;
+use fs_kernel_interfaces::common_capnp::control;
 use futures::future::LocalBoxFuture;
 
 use super::backoff::{Backoff, ReconnectTimes};

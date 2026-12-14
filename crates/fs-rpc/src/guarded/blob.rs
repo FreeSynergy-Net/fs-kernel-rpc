@@ -4,8 +4,8 @@
 
 use std::rc::Rc;
 
-use fs_interfaces::common_capnp::blob;
-use fs_interfaces::module::Blob;
+use fs_kernel_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::module::Blob;
 
 use crate::page::clamp_read;
 

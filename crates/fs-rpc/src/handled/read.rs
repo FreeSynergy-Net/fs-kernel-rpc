@@ -4,9 +4,9 @@
 //! `Guarded` holds them (the objects are in `words.rs`); a module says which forms answer with
 //! [`Guarded::readable`](crate::Guarded::readable) and writes no code of its own for a read.
 
-use fs_interfaces::module::kinds;
-use fs_interfaces::module::{Applied, Invocation, Page, PageQuery, Refusal};
-use fs_interfaces::object::{Keyed, Reply};
+use fs_kernel_interfaces::module::kinds;
+use fs_kernel_interfaces::module::{Applied, Invocation, Page, PageQuery, Refusal};
+use fs_kernel_interfaces::object::{Keyed, Reply};
 
 /// Pattern: Protection Proxy - the ONE screened way to the records of a module for one connection: the read step of the seat,
 /// the declared filters, the module's page reader, then the rules strike records and fields and take the counts away. Its

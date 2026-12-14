@@ -2,7 +2,7 @@
 //!
 //! Pattern: Scenario test.
 
-use fs_interfaces::object::Refused;
+use fs_kernel_interfaces::object::Refused;
 
 use super::{FormKey, FormTable};
 use crate::refusal::UNKNOWN_FORM;

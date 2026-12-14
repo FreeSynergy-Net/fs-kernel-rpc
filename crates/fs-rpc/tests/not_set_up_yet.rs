@@ -10,8 +10,8 @@ mod typed_support;
 use std::rc::Rc;
 
 use capnp::capability::{Client, FromClientHook};
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::owner::OwnerProblem;
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::owner::OwnerProblem;
 use fs_rpc::{Caller, NotSetUpYet, PerConnection, Problem, ProviderName, Readiness};
 use fs_types::CheckedName;
 use guarded_support::client::*;

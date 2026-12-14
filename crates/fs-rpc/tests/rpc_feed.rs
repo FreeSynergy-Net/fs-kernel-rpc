@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use capnp_rpc::new_client;
-use fs_interfaces::common_capnp::change_listener;
+use fs_kernel_interfaces::common_capnp::change_listener;
 use fs_objects::ObjectId;
 use fs_rpc::FEED_ENDED_PROBLEM_TYPE;
 use fs_rpc::{FEED_CAPACITY, Notice, change_channel, forward};

@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use capnp::capability::Client;
 use capnp_rpc::new_client;
-use fs_interfaces::tasks_capnp::tasks;
+use fs_kernel_interfaces::tasks_capnp::tasks;
 use tokio::sync::oneshot;
 
 use super::{ReadLimits, accept_until, bind_socket, connect};

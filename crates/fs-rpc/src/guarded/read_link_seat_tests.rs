@@ -7,8 +7,8 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::module::{Actor, Caller as WhoCaller, Declaration, Refusal};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::module::{Actor, Caller as WhoCaller, Declaration, Refusal};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_rights::{KindSet, RecordKinds};
 use fs_types::{CheckedName as _, KindName, ProviderName, Utc};
 

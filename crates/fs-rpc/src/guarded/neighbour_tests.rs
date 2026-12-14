@@ -3,9 +3,9 @@
 //!
 //! Pattern: Test double (Fake) - ports over a fixed person; a neighbour seat, a person seat, a bot seat and a run seat.
 
-use fs_interfaces::module::Actor;
-use fs_interfaces::object::{Frame, ProfileRef};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::module::Actor;
+use fs_kernel_interfaces::object::{Frame, ProfileRef};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_types::{CheckedName as _, ProviderName, Utc};
 
 use super::guarded_support::client::ALICE;

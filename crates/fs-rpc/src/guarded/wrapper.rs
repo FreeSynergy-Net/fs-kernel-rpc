@@ -19,8 +19,8 @@ use std::rc::Rc;
 
 use capnp::capability::Client;
 use capnp_rpc::new_client;
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::{ChangeRef, ModuleCore};
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::module::{ChangeRef, ModuleCore};
 
 use super::attested::Attested;
 use super::conn::Conn;
@@ -34,7 +34,7 @@ use crate::transport::{Caller, PerConnection};
 
 /// Pattern: Template Method as a wrapper + Factory per connection - serves `FormSource` for a module `M` (the level is the module's).
 /// The `where` of `page` (level 3) is the wrapper's work: it is applied to the CUT page with the leaf makers of
-/// [`ModuleRead::filters`](fs_interfaces::module::ModuleRead::filters); the module is never handed one.
+/// [`ModuleRead::filters`](fs_kernel_interfaces::module::ModuleRead::filters); the module is never handed one.
 pub struct Guarded<M: ModuleCore> {
     pub(super) core: Rc<M>,
     ports: Rc<Ports>,

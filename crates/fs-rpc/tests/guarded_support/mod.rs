@@ -24,12 +24,12 @@ pub use rules::Rules;
 use crate::typed_support::facts;
 use std::{cell::RefCell, collections::HashMap};
 
-use fs_interfaces::module::{
+use fs_kernel_interfaces::module::{
     Applied, Blob, ChangeFeed, ChangeKind, ChangePage, ChangeRef, ChangesQuery, ClearedRevert,
     Conflict, Context, Declaration, FeedBreak, FieldClash, Follow, Invocation, ModuleCore,
     ModuleRead, Origin, Page, PageQuery, RecordView, Refusal, RightsRules, StepRef, Value,
 };
-use fs_interfaces::object::Stamped;
+use fs_kernel_interfaces::object::Stamped;
 use fs_types::{BasicValue, Utc};
 
 pub const CREATE: &str = "note.create";

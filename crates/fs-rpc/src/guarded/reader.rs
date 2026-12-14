@@ -9,8 +9,8 @@
 
 use std::rc::Rc;
 
-use fs_interfaces::module::{Applied, ModuleCore, Page, PageQuery, Refusal};
-use fs_interfaces::object::{
+use fs_kernel_interfaces::module::{Applied, ModuleCore, Page, PageQuery, Refusal};
+use fs_kernel_interfaces::object::{
     Command, Dispatch, Keyed, Link, Node, Proof, ProofAsk, Redeem, Reply, Sight, TreeAsk,
 };
 use fs_kernel_rights::{KindSet, RecordKinds};

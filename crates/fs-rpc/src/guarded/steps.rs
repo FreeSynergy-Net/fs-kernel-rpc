@@ -7,8 +7,8 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value (the trait of the module returns it as it is)
 
 use crate::own_kinds;
-use fs_interfaces::module::kinds;
-use fs_interfaces::module::{
+use fs_kernel_interfaces::module::kinds;
+use fs_kernel_interfaces::module::{
     Applied, Ask, Blob, ChangePage, ChangesQuery, Context, Follow, Invocation, ModuleCore, Page,
     PageQuery, Refusal, StepRef, admit_revert,
 };

@@ -4,9 +4,9 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::formsource_capnp::{node, tree_ask};
-use fs_interfaces::module::{HiddenReason, Refusal};
-use fs_interfaces::object::{ABOUT_RECORD, Disclosure, Node, ObjectRef, TreeAsk};
+use fs_kernel_interfaces::formsource_capnp::{node, tree_ask};
+use fs_kernel_interfaces::module::{HiddenReason, Refusal};
+use fs_kernel_interfaces::object::{ABOUT_RECORD, Disclosure, Node, ObjectRef, TreeAsk};
 use fs_types::{CheckedName as _, KindName};
 
 use super::wire::{ARGUMENTS, CURSOR, NAME, bad_arguments, write_hidden};

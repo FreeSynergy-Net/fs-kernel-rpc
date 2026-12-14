@@ -6,13 +6,13 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::module::kinds;
+use fs_kernel_interfaces::module::kinds;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use fs_interfaces::module::{Ask, Context, ModuleCore, PageQuery, Refusal, TargetType};
-use fs_interfaces::object::{PROVABLE, Proof, ProofAsk, Redeem, Sight, not_shown};
+use fs_kernel_interfaces::module::{Ask, Context, ModuleCore, PageQuery, Refusal, TargetType};
+use fs_kernel_interfaces::object::{PROVABLE, Proof, ProofAsk, Redeem, Sight, not_shown};
 
 use super::super::conn::Conn;
 use super::super::ruled::passes;

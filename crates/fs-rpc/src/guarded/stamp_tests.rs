@@ -5,10 +5,10 @@
 //! `write` a second stamp, for another word, is made and the test turns red.
 
 use crate::typed_support::{facts, keys, kind};
-use fs_interfaces::module::kinds;
-use fs_interfaces::object::Keyed as _;
-use fs_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::module::kinds;
+use fs_kernel_interfaces::object::Keyed as _;
+use fs_kernel_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_types::CheckedName as _;
 use fs_types::Utc;
 
@@ -17,7 +17,7 @@ use super::guarded_support::{CREATE, Notes, Rules, SET, declaration};
 use super::seat::MADE;
 use super::{Guarded, Ports, READ_COMMAND, REVERT_COMMAND, START_COMMAND, WATCH_COMMAND};
 use crate::transport::Caller;
-use fs_interfaces::module::{Actor, Declaration, Refusal};
+use fs_kernel_interfaces::module::{Actor, Declaration, Refusal};
 
 struct Lists;
 
@@ -29,7 +29,7 @@ impl Permits for Lists {
             Budget::of([
                 (STEPS, 10),
                 (SECONDS, 3600),
-                (fs_interfaces::object::DEPTH, 4),
+                (fs_kernel_interfaces::object::DEPTH, 4),
             ]),
         );
         Box::pin(std::future::ready(Ok(permit.expect("a permit"))))

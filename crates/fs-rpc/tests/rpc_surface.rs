@@ -11,7 +11,7 @@
 mod typed_support;
 use std::process::{Command, Stdio};
 
-use fs_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{AskPolicy, SingleError, SingleOptions, ensure_single, has_surface};
 
 mod handshake_support;

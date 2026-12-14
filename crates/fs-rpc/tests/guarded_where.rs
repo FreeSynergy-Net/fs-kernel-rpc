@@ -10,8 +10,8 @@ mod guarded_where_ask;
 mod typed_support;
 
 use filter_support::*;
-use fs_interfaces::module::Value;
-use fs_interfaces::object::SPEC_DEPTH_MAX;
+use fs_kernel_interfaces::module::Value;
+use fs_kernel_interfaces::object::SPEC_DEPTH_MAX;
 use fs_rpc::WHERE_MAX_EXAMINED;
 use guarded_support::client::run;
 use guarded_where_ask::{all, first, ids, page};

@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use capnp_rpc::rpc_twoparty_capnp::Side;
 use capnp_rpc::{RpcSystem, new_client, twoparty};
-use fs_interfaces::people_capnp::{people, persons};
+use fs_kernel_interfaces::people_capnp::{people, persons};
 use fs_rpc::catalog::CatalogServer;
 use fs_types::values::ContactValue;
 use fs_types::{

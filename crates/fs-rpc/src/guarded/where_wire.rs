@@ -5,11 +5,11 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::common_capnp::condition_spec;
-use fs_interfaces::module::{Refusal, Value};
-use fs_interfaces::object::ConditionSpec;
+use fs_kernel_interfaces::common_capnp::condition_spec;
+use fs_kernel_interfaces::module::{Refusal, Value};
+use fs_kernel_interfaces::object::ConditionSpec;
 #[cfg(doc)]
-use fs_interfaces::object::{SPEC_ARGS_MAX, SPEC_DEPTH_MAX, SPEC_NODES_MAX, SPEC_TEXT_MAX};
+use fs_kernel_interfaces::object::{SPEC_ARGS_MAX, SPEC_DEPTH_MAX, SPEC_NODES_MAX, SPEC_TEXT_MAX};
 
 use super::wire::{WHERE_ARGS, WHERE_DEPTH, WHERE_NODES, WHERE_TEXT, bad_arguments as beyond};
 

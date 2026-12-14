@@ -15,12 +15,12 @@ mod outgoing_support;
 mod typed_support;
 
 use crate::typed_support::kind;
-use fs_interfaces::object::Keyed as _;
+use fs_kernel_interfaces::object::Keyed as _;
 use std::rc::Rc;
 
 use filter_support::Shelf;
-use fs_interfaces::module::PageQuery;
-use fs_interfaces::object::{Dispatch, Frame};
+use fs_kernel_interfaces::module::PageQuery;
+use fs_kernel_interfaces::object::{Dispatch, Frame};
 use fs_rpc::{Caller, Guarded};
 use fs_types::Utc;
 use guarded_support::client::{connect, ports, run, watch_in};

@@ -10,7 +10,7 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use fs_interfaces::object::Registry;
+use fs_kernel_interfaces::object::Registry;
 use fs_types::Utc;
 
 use super::Maker;

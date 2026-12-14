@@ -1,8 +1,8 @@
 //! The contract side of `Notes`: what the door asks the fake module (split from `mod.rs`, 300-line rule).
 
 use super::*;
-use fs_interfaces::module::kinds;
-use fs_interfaces::module::{AnsweredType, ServedKey, TargetType};
+use fs_kernel_interfaces::module::kinds;
+use fs_kernel_interfaces::module::{AnsweredType, ServedKey, TargetType};
 
 impl ModuleRead for Notes {
     fn declared(&self) -> &Declaration {

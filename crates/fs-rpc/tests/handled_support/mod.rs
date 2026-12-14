@@ -5,15 +5,15 @@
 use crate::guarded_support::held::Held;
 use crate::typed_support::facts;
 use crate::typed_support::{no, yes};
-use fs_interfaces::decision::Decide;
-use fs_interfaces::module::kinds;
-use fs_interfaces::module::{
+use fs_kernel_interfaces::decision::Decide;
+use fs_kernel_interfaces::module::kinds;
+use fs_kernel_interfaces::module::{
     Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
     Context, Declaration, Denied, HiddenReason, ModuleRead, Page, PageQuery, Refusal, RightsRules,
     StepRef, Verdict,
 };
-use fs_interfaces::object::{Handler, Handlers, Keyed, Registry, Reply, Stamped};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::object::{Handler, Handlers, Keyed, Registry, Reply, Stamped};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::handled::{Handled, Parts};
 use fs_rpc::{Caller, Ports};
 use fs_types::Utc;

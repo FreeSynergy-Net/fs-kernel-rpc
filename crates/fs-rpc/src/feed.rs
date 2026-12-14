@@ -24,7 +24,7 @@ use super::envelope::write_envelope;
 use super::ids::write_object_id;
 use super::problem::Problem;
 use super::pump::pump;
-use fs_interfaces::common_capnp::{change, change_listener, subscription};
+use fs_kernel_interfaces::common_capnp::{change, change_listener, subscription};
 
 /// Events a consumer may fall behind before its feed ends. Large enough for a bulk change made
 /// without a pause on the thread that also delivers.

@@ -1,7 +1,7 @@
 //! One generic module core over handler objects (OM-4): no module writes its own `apply`, and none writes `get`, `list` or `search`.
 //!
 //! Pattern: Front Controller ([`Handled`]: `apply` is a lookup by command key) over a Registry of Command handlers
-//! (`fs_interfaces::object::Handlers`); the module supplies its [`Parts`] ONCE (Strategy): the reading half
+//! (`fs_kernel_interfaces::object::Handlers`); the module supplies its [`Parts`] ONCE (Strategy): the reading half
 //! (`ModuleRead`) plus handlers, unit of work and revert.
 //!
 //! The generic core stamps NOTHING: [`Guarded`](crate::Guarded) is the one place that makes a `Stamped`, for every module

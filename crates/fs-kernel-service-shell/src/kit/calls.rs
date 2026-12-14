@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use fs_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_rpc::{Connection, Problem, connect};
 
 /// What a refused call carried: the type of the problem and its status.

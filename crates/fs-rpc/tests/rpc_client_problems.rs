@@ -1,7 +1,7 @@
 //! The readers of a `Problem` that every client needs.
 
 mod typed_support;
-use fs_interfaces::Unsupported;
+use fs_kernel_interfaces::Unsupported;
 use fs_objects::ObjectId;
 use fs_rpc::Problem;
 use fs_rpc::client::problems::{

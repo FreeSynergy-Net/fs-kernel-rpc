@@ -5,10 +5,10 @@
 
 #![allow(clippy::result_large_err, clippy::unnecessary_wraps)] // `Refusal` is the contract's own value
 
-use fs_interfaces::module::ProgramName;
-use fs_interfaces::module::{Actor, Claimed, Declaration, Refusal};
-use fs_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::module::ProgramName;
+use fs_kernel_interfaces::module::{Actor, Claimed, Declaration, Refusal};
+use fs_kernel_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_types::{CheckedName as _, ProviderName, Utc};
 
 use super::guarded_support::client::ALICE;

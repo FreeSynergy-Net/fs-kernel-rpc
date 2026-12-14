@@ -8,7 +8,7 @@ use std::time::Instant;
 
 use std::path::PathBuf;
 
-use fs_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{
     Expected, HangTimes, Heartbeat, RestartTimes, Saved, SingleError, SingleTimes, bind_socket,
     ensure_single, stop_server,

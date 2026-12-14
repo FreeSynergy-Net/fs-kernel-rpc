@@ -5,7 +5,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::module::{Context, ModuleCore, Origin, Refusal};
+use fs_kernel_interfaces::module::{Context, ModuleCore, Origin, Refusal};
 
 use super::conn::Conn;
 use super::hub::hears_of;

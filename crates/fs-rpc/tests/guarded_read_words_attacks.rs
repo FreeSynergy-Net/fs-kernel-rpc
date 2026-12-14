@@ -7,9 +7,9 @@ mod guarded_support;
 mod typed_support;
 mod words_support;
 
-use fs_interfaces::module::RevisionToken;
-use fs_interfaces::module::{Actor, Applied, Invocation, Page, PageQuery, Refusal, StepRef};
-use fs_interfaces::object::{ConditionSpec, Dispatch, Keyed};
+use fs_kernel_interfaces::module::RevisionToken;
+use fs_kernel_interfaces::module::{Actor, Applied, Invocation, Page, PageQuery, Refusal, StepRef};
+use fs_kernel_interfaces::object::{ConditionSpec, Dispatch, Keyed};
 use fs_kernel_rights::{KindSet, RecordKinds};
 use fs_rpc::handled::ReadWord;
 use fs_rpc::{Caller, NeighbourRead, NoPermits, Ports, ProviderName};

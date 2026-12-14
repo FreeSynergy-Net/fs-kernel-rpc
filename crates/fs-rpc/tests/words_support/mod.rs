@@ -9,20 +9,20 @@
 )]
 
 use crate::typed_support::{facts, key, no, yes};
-use fs_interfaces::module::kinds;
+use fs_kernel_interfaces::module::kinds;
 use std::rc::Rc;
 
-use fs_interfaces::decision::Decide;
-use fs_interfaces::module::{
+use fs_kernel_interfaces::decision::Decide;
+use fs_kernel_interfaces::module::{
     Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
     Context, Declaration, Denied, HiddenReason, Invocation, ModuleCore, ModuleRead, Page,
     PageQuery, RecordView, Refusal, RightsRules, StepRef, Value, Verdict,
 };
-use fs_interfaces::object::{
+use fs_kernel_interfaces::object::{
     Answer, Answering, Bound, Command, Condition, ConditionMaker, Dispatch, Keyed, Link, Makers,
     Registry, Stamped,
 };
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::handled::ReadForms;
 use fs_rpc::{Caller, Guarded, Ports, READ_COMMAND};
 use fs_types::{CheckedName, KindName, PersonRef, Utc};

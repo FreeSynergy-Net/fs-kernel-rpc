@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use fs_interfaces::owner::fake::person;
-use fs_interfaces::owner::{LocalOwner, OwnerProblem};
+use fs_kernel_interfaces::owner::fake::person;
+use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_types::PersonRef;
 
 /// The id of the "me" a script hands out.

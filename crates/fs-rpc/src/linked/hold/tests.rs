@@ -7,8 +7,8 @@
 
 use super::links::neighbours_of;
 use crate::typed_support::{key, kind, sight};
-use fs_interfaces::module::kinds;
-use fs_interfaces::object::ObjectRef;
+use fs_kernel_interfaces::module::kinds;
+use fs_kernel_interfaces::object::ObjectRef;
 use fs_kernel_rights::KindSet;
 use fs_types::{CheckedName, KindName};
 use std::cell::RefCell;
@@ -18,11 +18,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use capnp::capability::Client;
-use fs_interfaces::module::{Actor, PageQuery, Refusal};
-use fs_interfaces::object::{
+use fs_kernel_interfaces::module::{Actor, PageQuery, Refusal};
+use fs_kernel_interfaces::object::{
     Command, Disclosure, Dispatch, Keyed, ProofAsk, Registry, Router, TreeAsk,
 };
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::owner::fake::person;
 use fs_types::PersonRef;
 use futures::future::LocalBoxFuture;
 

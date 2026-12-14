@@ -9,12 +9,12 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::module::kinds;
+use fs_kernel_interfaces::module::kinds;
 use std::collections::{HashMap, HashSet};
 
-use fs_interfaces::forms::{self, Relation};
-use fs_interfaces::module::{ModuleCore, PageQuery, RecordView, Refusal};
-use fs_interfaces::object::{Node, TreeAsk};
+use fs_kernel_interfaces::forms::{self, Relation};
+use fs_kernel_interfaces::module::{ModuleCore, PageQuery, RecordView, Refusal};
+use fs_kernel_interfaces::object::{Node, TreeAsk};
 use fs_types::CheckedName as _;
 
 use super::conn::Conn;

@@ -4,12 +4,12 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
-use fs_interfaces::module::kinds;
-use fs_interfaces::module::{
+use fs_kernel_interfaces::module::kinds;
+use fs_kernel_interfaces::module::{
     Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
     FeedBreak, Follow, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
 };
-use fs_interfaces::object::{ConditionMaker, Registry, Stamped};
+use fs_kernel_interfaces::object::{ConditionMaker, Registry, Stamped};
 use fs_types::Utc;
 
 use super::Parts;

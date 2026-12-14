@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use fs_interfaces::module::Page;
+use fs_kernel_interfaces::module::Page;
 use fs_kernel_rights::{KindSet, RecordKinds};
 use fs_types::KindName;
 

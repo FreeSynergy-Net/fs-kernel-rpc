@@ -10,13 +10,13 @@
 use crate::own_kinds;
 use std::rc::Rc;
 
-use fs_interfaces::formsource_capnp::form_source::{
+use fs_kernel_interfaces::formsource_capnp::form_source::{
     BlobParams, BlobResults, ChangesParams, ChangesResults, HelloParams, HelloResults,
     IntroduceParams, IntroduceResults, InvokeIfParams, InvokeIfResults, InvokeParams,
     InvokeResults, PageParams, PageResults, RevertParams, RevertResults, Server, TreeParams,
     TreeResults, WatchParams, WatchResults,
 };
-use fs_interfaces::module::{ChangesQuery, Claimed, ModuleCore, PageQuery, Refusal, RevisionToken};
+use fs_kernel_interfaces::module::{ChangesQuery, Claimed, ModuleCore, PageQuery, Refusal, RevisionToken};
 
 use super::blob::Bytes;
 use super::exits::leaving;

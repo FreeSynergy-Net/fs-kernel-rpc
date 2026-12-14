@@ -5,7 +5,7 @@
 use capnp::{Error, ErrorKind};
 
 use super::{Problem, capped};
-use fs_interfaces::provider::Unsupported;
+use fs_kernel_interfaces::provider::Unsupported;
 
 /// Problem type of [`invalid_request`].
 pub const INVALID_REQUEST: &str = "https://freesynergy.net/problems/invalid-request";

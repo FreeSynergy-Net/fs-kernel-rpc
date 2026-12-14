@@ -6,11 +6,11 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::module::{
+use fs_kernel_interfaces::module::{
     Applied, Blob, ChangePage, ChangesQuery, Context, Follow, Invocation, ModuleCore, Page,
     PageQuery, Refusal, StepRef,
 };
-use fs_interfaces::object::{Keyed as _, Node, Proof, ProofAsk, TreeAsk};
+use fs_kernel_interfaces::object::{Keyed as _, Node, Proof, ProofAsk, TreeAsk};
 
 use super::conn::Conn;
 use super::proofs::{Beside, Proofs};

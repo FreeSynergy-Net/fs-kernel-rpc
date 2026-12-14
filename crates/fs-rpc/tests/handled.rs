@@ -13,14 +13,14 @@ mod handled_support;
 mod typed_support;
 
 use crate::typed_support::{facts, key, keys, kind};
-use fs_interfaces::module::RevisionToken;
-use fs_interfaces::object::Keyed as _;
+use fs_kernel_interfaces::module::RevisionToken;
+use fs_kernel_interfaces::object::Keyed as _;
 use fs_types::CheckedName as _;
 use std::rc::Rc;
 
-use fs_interfaces::module::{Actor, Declaration, ModuleCore};
-use fs_interfaces::object::Reply;
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::module::{Actor, Declaration, ModuleCore};
+use fs_kernel_interfaces::object::Reply;
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::handled::Handled;
 use fs_rpc::{Caller, Guarded, Ports, REVERT_COMMAND};
 use fs_types::Utc;
@@ -145,7 +145,7 @@ fn a_stamp_without_a_handler_makes_no_unit_and_echoes_nothing() {
             .seat(&Caller::new("alice", None), None)
             .expect("seat");
         let by_hand =
-            fs_interfaces::object::Command::new(kind("Note"), "Create", &key("note.secret"))
+            fs_kernel_interfaces::object::Command::new(kind("Note"), "Create", &key("note.secret"))
                 .stamped_by_connection(seat.context(), Utc::from_millis(1));
         let no = g.core().apply(&by_hand).await.expect_err("no handler");
         assert_eq!((no.status().code(), no.detail()), (404, "no handler"));
@@ -153,7 +153,7 @@ fn a_stamp_without_a_handler_makes_no_unit_and_echoes_nothing() {
     });
 }
 
-async fn revert(c: &fs_interfaces::formsource_capnp::form_source::Client) -> (bool, u16) {
+async fn revert(c: &fs_kernel_interfaces::formsource_capnp::form_source::Client) -> (bool, u16) {
     let mut req = c.revert_request();
     let id = uuid::Uuid::parse_str(CHANGE).unwrap().as_u128();
     let mut u = req.get().init_change();
@@ -168,10 +168,10 @@ async fn revert(c: &fs_interfaces::formsource_capnp::form_source::Client) -> (bo
 /// the declaration of the module), a bot neither; `at` reaches the module as the rules were asked.
 #[test]
 fn a_people_only_command_is_not_taken_back_by_a_bot_or_a_run() {
-    use fs_interfaces::object::{Budget, Frame, Permit, ProfileRef, SECONDS, STEPS};
+    use fs_kernel_interfaces::object::{Budget, Frame, Permit, ProfileRef, SECONDS, STEPS};
 
     struct Lists;
-    impl fs_interfaces::object::Permits for Lists {
+    impl fs_kernel_interfaces::object::Permits for Lists {
         fn permit<'a>(&'a self, _: &'a ProfileRef) -> Reply<'a, Permit> {
             let permit = Permit::of(
                 keys([REVERT_COMMAND]),
@@ -230,7 +230,7 @@ fn an_owner_service_makes_a_person_of_its_own_os_user_only() {
         let core = Handled::new(Tiny::new(&spy, &[CREATE, SEAL])).expect("the two sets are equal");
         let mut service = OwnerService::new(core, person(OWNER));
         let me = own_user_id().expect("the system says who runs the test");
-        let mut ask = |id: &str| -> fs_interfaces::formsource_capnp::form_source::Client {
+        let mut ask = |id: &str| -> fs_kernel_interfaces::formsource_capnp::form_source::Client {
             FromClientHook::new(service.bootstrap(&Caller::new(id, None)).hook)
         };
         for stranger in [format!("{me}0"), "in-process".to_owned(), String::new()] {

@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::test_support::{ID, activity};
-use fs_interfaces::object::Keyed as _;
+use fs_kernel_interfaces::object::Keyed as _;
 
 fn seen() -> Seen {
     Seen {

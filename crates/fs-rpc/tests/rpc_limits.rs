@@ -5,7 +5,7 @@ use std::path::Path;
 use std::rc::Rc;
 
 use capnp_rpc::new_client;
-use fs_interfaces::places_capnp::places;
+use fs_kernel_interfaces::places_capnp::places;
 use fs_rpc::{
     MAX_DETAIL_BYTES, MAX_ITEM_BYTES, MAX_MESSAGE_BYTES, MAX_PAGE_BYTES, Page, Problem, ReadLimits,
     TOO_LARGE, bind_socket, connect, connect_with, failed, invalid_request, serve,

@@ -6,7 +6,7 @@ mod typed_support;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use fs_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{
     Expected, HandshakeError, connect, connect_matching, connect_matching_with, stop_server,
 };

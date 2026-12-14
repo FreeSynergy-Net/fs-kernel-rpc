@@ -1,14 +1,14 @@
 //! The maker of a module and what it makes.
 //!
-//! Pattern: Abstract Factory in a Registry (`fs_interfaces::object::Registry<dyn Maker>`, key = provider id). A new module
+//! Pattern: Abstract Factory in a Registry (`fs_kernel_interfaces::object::Registry<dyn Maker>`, key = provider id). A new module
 //! is one new maker; no existing file changes. Deviation: the trait lives here and not in the contract, because what it
 //! makes is served through the door [`Guarded`], which is this crate's.
 
 use std::io;
 use std::rc::Rc;
 
-use fs_interfaces::module::ModuleCore;
-use fs_interfaces::object::Keyed;
+use fs_kernel_interfaces::module::ModuleCore;
+use fs_kernel_interfaces::object::Keyed;
 use fs_kernel_rights::KindSet;
 use fs_types::PersonRef;
 use futures::future::LocalBoxFuture;

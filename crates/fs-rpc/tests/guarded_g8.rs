@@ -25,15 +25,15 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use capnp::capability::FromClientHook;
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::fake::{CREATE as OWNED_CREATE, OwnerOnlyModule, SET as OWNED_SET};
-use fs_interfaces::module::{
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::module::fake::{CREATE as OWNED_CREATE, OwnerOnlyModule, SET as OWNED_SET};
+use fs_kernel_interfaces::module::{
     Actor, Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context,
     Declaration, FeedBreak, Follow, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules,
     StepRef,
 };
-use fs_interfaces::object::Stamped;
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::object::Stamped;
+use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_module::conformance::{Report, run_conformance};
 use fs_kernel_module::{
     DeclaredCommand, DeclaredForm, FakeCore, FakeFixture, FilterCase, FormSourceFixture, Mode,
@@ -264,7 +264,7 @@ fn g8_the_where_rows_of_the_suite_pass_over_guarded() {
         case.far = is("title", "far");
         case.far_records = ["r0700", "r0701", "r0702"].map(String::from).to_vec();
         let mut deep = leaf("known");
-        for _ in 0..fs_interfaces::object::SPEC_DEPTH_MAX {
+        for _ in 0..fs_kernel_interfaces::object::SPEC_DEPTH_MAX {
             deep = join("not", vec![deep]);
         }
         case.beyond = vec![deep];

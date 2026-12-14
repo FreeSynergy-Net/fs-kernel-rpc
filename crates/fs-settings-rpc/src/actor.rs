@@ -38,7 +38,7 @@ pub struct OsUserIsPerson;
 impl ActorOfConnection for OsUserIsPerson {
     fn actor(&self, caller: &Caller) -> Actor {
         let own = fs_rpc::ActorOfConnection::actor(&fs_rpc::OsUserIsPerson, caller);
-        if own == fs_interfaces::module::Actor::Person {
+        if own == fs_kernel_interfaces::module::Actor::Person {
             Actor::Person
         } else {
             Actor::Bot

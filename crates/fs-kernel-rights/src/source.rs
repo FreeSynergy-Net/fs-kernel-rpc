@@ -9,7 +9,7 @@ use fs_types::PersonRef;
 /// source whose owner changes (the module `person` settling its anchor) refuses from then on whoever acts for the former one.
 /// It is told nothing about the asker, so it cannot answer with the asker.
 ///
-/// Not `fs_interfaces::owner::LocalOwner`: that one may fail and block, and is read once before the store opens.
+/// Not `fs_kernel_interfaces::owner::LocalOwner`: that one may fail and block, and is read once before the store opens.
 pub trait InstallationOwner: Send + Sync {
     /// The owner.
     fn person(&self) -> PersonRef;

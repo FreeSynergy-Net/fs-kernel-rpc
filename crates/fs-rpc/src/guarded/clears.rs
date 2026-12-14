@@ -4,8 +4,8 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::module::{Actor, ModuleSeat, Refusal, Value};
-use fs_interfaces::object::{Permit, ProfileRef, Stamped, Used};
+use fs_kernel_interfaces::module::{Actor, ModuleSeat, Refusal, Value};
+use fs_kernel_interfaces::object::{Permit, ProfileRef, Stamped, Used};
 
 use super::conditions::{ABOUT_RUN, ABOUT_SENDER};
 use super::ports::Ports;
@@ -15,7 +15,7 @@ use fs_types::BasicValue as _;
 impl Ports {
     /// Step (2b) for `stamped`, made on `seat` ([`Seat::stamp`]). A seat without a run: a person is unchanged, anyone else gets the empty
     /// permit. A seat of a run: the permits of its lineage (unknown or unreadable = refused), one step charged and checked,
-    /// the conditions asked, and the go-ahead for THIS command ([`Cleared::is_for`](fs_interfaces::object::Cleared::is_for)).
+    /// the conditions asked, and the go-ahead for THIS command ([`Cleared::is_for`](fs_kernel_interfaces::object::Cleared::is_for)).
     ///
     /// # Errors
     /// `forbidden`: outside the profile.
@@ -53,7 +53,7 @@ impl Ports {
                 ];
                 conditions.ask(asked.conditions(), &facts, at).await
             }
-            None => vec![fs_interfaces::object::Answer::Open; asked.conditions().len()],
+            None => vec![fs_kernel_interfaces::object::Answer::Open; asked.conditions().len()],
         };
         let cleared = asked.answered(&answers)?;
         if !cleared.is_for(stamped) {
@@ -85,7 +85,7 @@ impl Ports {
     ) -> Result<(), Refusal> {
         let permit = self.permits.permit(profile).await?;
         let asked = permit.check(stamped, &Used::default())?;
-        let open = vec![fs_interfaces::object::Answer::Open; asked.conditions().len()];
+        let open = vec![fs_kernel_interfaces::object::Answer::Open; asked.conditions().len()];
         if !asked.answered(&open)?.is_for(stamped) {
             return Err(Refusal::forbidden("outside-profile"));
         }

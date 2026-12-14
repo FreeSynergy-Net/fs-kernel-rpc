@@ -6,9 +6,9 @@
 //! default list that allows every holder; `is_empty` filter dropped; the listed link made read-write.
 
 use crate::typed_support::{key, kind};
-use fs_interfaces::module::kinds;
-use fs_interfaces::module::{PageQuery, Refusal};
-use fs_interfaces::object::{Command, Dispatch, Router};
+use fs_kernel_interfaces::module::kinds;
+use fs_kernel_interfaces::module::{PageQuery, Refusal};
+use fs_kernel_interfaces::object::{Command, Dispatch, Router};
 use fs_kernel_rights::{KindSet, RecordKinds};
 use fs_types::{CheckedName, KindName};
 
@@ -18,7 +18,7 @@ use crate::guarded::guarded_support::{CREATE, Notes, Rules};
 use crate::{
     Caller, FixedPerson, Guarded, NeighbourRead, NoPermits, Ports, ReaderList, Stop, Underway,
 };
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::owner::fake::person;
 
 use crate::guarded::guarded_support::client::ALICE;
 
@@ -37,7 +37,7 @@ fn kinds(names: &[&str]) -> KindSet {
 /// The publisher `notes`, publishing `Note` and `Extra`, listing `readers`.
 fn publisher(readers: ReaderList) -> Vec<Living> {
     let ports = Ports::new(
-        |_: &Caller| fs_interfaces::module::Actor::Person,
+        |_: &Caller| fs_kernel_interfaces::module::Actor::Person,
         FixedPerson(person(ALICE)),
     )
     .with_permits(NeighbourRead(NoPermits));
@@ -105,7 +105,7 @@ async fn an_empty_list_is_nobody() {
 async fn a_publisher_that_names_no_list_is_read_by_nobody() {
     // `Guarded::publishes` alone, as every maker before the list.
     let ports = Ports::new(
-        |_: &Caller| fs_interfaces::module::Actor::Person,
+        |_: &Caller| fs_kernel_interfaces::module::Actor::Person,
         FixedPerson(person(ALICE)),
     )
     .with_permits(NeighbourRead(NoPermits));
@@ -175,7 +175,7 @@ fn a_list_matches_the_whole_name_only() {
 /// The door alone, without the composition root: `Readable::reader_for` asks the door's own list.
 fn bare_door(readers: ReaderList, readers_first: bool) -> Guarded<Notes> {
     let ports = Ports::new(
-        |_: &Caller| fs_interfaces::module::Actor::Person,
+        |_: &Caller| fs_kernel_interfaces::module::Actor::Person,
         FixedPerson(person(ALICE)),
     )
     .with_permits(NeighbourRead(NoPermits));

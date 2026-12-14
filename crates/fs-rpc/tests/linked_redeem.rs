@@ -13,9 +13,9 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use capnp::capability::Client;
-use fs_interfaces::module::{Actor, Declaration};
-use fs_interfaces::object::{Command, Dispatch, Keyed, Proof, ProofAsk, Registry};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::module::{Actor, Declaration};
+use fs_kernel_interfaces::object::{Command, Dispatch, Keyed, Proof, ProofAsk, Registry};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::handled::ReadForms;
 use fs_rpc::{
     Caller, CatalogFile, Composition, FixedActor, FixedPerson, Guarded, Linked, Made, Maker,

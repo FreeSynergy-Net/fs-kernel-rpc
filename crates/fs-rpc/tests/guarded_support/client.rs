@@ -15,9 +15,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use capnp::capability::FromClientHook;
-use fs_interfaces::formsource_capnp::{change_sink, form_source};
-use fs_interfaces::module::{Actor, ModuleCore};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::formsource_capnp::{change_sink, form_source};
+use fs_kernel_interfaces::module::{Actor, ModuleCore};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Guarded, PerConnection, Ports};
 
 use super::held::Held;

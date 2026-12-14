@@ -18,7 +18,7 @@ use capnp::traits::HasTypeId;
 
 use super::serve::connect;
 use super::stop::Stop;
-use fs_interfaces::common_capnp::control;
+use fs_kernel_interfaces::common_capnp::control;
 
 /// The time the answer gets to leave before the server goes.
 const ANSWER_GRACE: Duration = Duration::from_millis(100);

@@ -8,7 +8,7 @@ use std::io::{self, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use fs_interfaces::owner::LocalOwner;
+use fs_kernel_interfaces::owner::LocalOwner;
 use fs_rpc::{OsUserIsPerson, Serving, Start, run_until_signal_serving};
 
 use crate::owner::OwnerNeed;

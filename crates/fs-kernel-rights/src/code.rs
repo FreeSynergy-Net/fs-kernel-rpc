@@ -2,8 +2,8 @@
 //!
 //! Pattern: Value Object - parsed once, then only handed on; it turns itself into the verdict of the contract.
 
-use fs_interfaces::decision::Ruling;
-use fs_interfaces::module::{Denied, Verdict};
+use fs_kernel_interfaces::decision::Ruling;
+use fs_kernel_interfaces::module::{Denied, Verdict};
 
 /// The code of a no whose own code was not a word the contract takes (never reached by a code made with `parse`).
 const FALLBACK: &str = "refused";

@@ -3,7 +3,7 @@
 use std::io;
 
 use capnp_rpc::new_client;
-use fs_interfaces::tasks_capnp::tasks;
+use fs_kernel_interfaces::tasks_capnp::tasks;
 
 use super::{Caller, CallerError, CallerSource, PerConnection, bootstrap_for};
 

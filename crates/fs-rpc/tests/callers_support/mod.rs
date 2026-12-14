@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 
 use capnp::capability::Client;
 use capnp_rpc::new_client;
-use fs_interfaces::tasks_capnp::{items, tasks};
+use fs_kernel_interfaces::tasks_capnp::{items, tasks};
 use fs_rpc::{Caller, PerConnection, bind_socket, connect, serve_callers};
 use tempfile::TempDir;
 

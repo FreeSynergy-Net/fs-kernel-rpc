@@ -5,9 +5,9 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
-use fs_interfaces::module::kinds;
-use fs_interfaces::module::{Applied, Invocation, Page, PageQuery, Refusal, Value};
-use fs_interfaces::object::{ConditionSpec, Keyed};
+use fs_kernel_interfaces::module::kinds;
+use fs_kernel_interfaces::module::{Applied, Invocation, Page, PageQuery, Refusal, Value};
+use fs_kernel_interfaces::object::{ConditionSpec, Keyed};
 
 use super::{ReadForms, ReadWord};
 

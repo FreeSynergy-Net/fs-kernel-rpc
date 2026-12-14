@@ -10,11 +10,11 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::module::kinds;
+use fs_kernel_interfaces::module::kinds;
 use std::rc::Rc;
 
-use fs_interfaces::module::{Applied, ModuleRead, Page, PageQuery, RecordView, Refusal, Value};
-use fs_interfaces::object::{
+use fs_kernel_interfaces::module::{Applied, ModuleRead, Page, PageQuery, RecordView, Refusal, Value};
+use fs_kernel_interfaces::object::{
     ABOUT_RECORD, Answer, Command, Condition, ConditionMaker, ConditionSpec, Dispatch, Makers,
     Node, Registry, Reply, TreeAsk, register_combinators,
 };

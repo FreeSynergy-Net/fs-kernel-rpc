@@ -1,8 +1,8 @@
-//! What changed, as the values of the module contract (`fs_interfaces::module`).
+//! What changed, as the values of the module contract (`fs_kernel_interfaces::module`).
 //!
 //! Pattern: Adapter (log entry -> `ChangeRef`, outcome -> `Applied`, clash -> conflict); no behaviour of its own.
 
-use fs_interfaces::module::{
+use fs_kernel_interfaces::module::{
     Applied, ChangeKind, ChangeRef, Conflict, FieldClash, Origin, Refusal,
 };
 use fs_objects::Activity;
