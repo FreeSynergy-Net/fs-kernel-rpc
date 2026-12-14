@@ -227,8 +227,10 @@ fn security_a_server_side_refusal_leaves_without_detail() {
         ] {
             let g = Held::new(Odd::default(), ports());
             g.core().bad.set(Some((kind, status)));
+            // The contract's refusal makes every 500 `internal` (it says nothing of what broke), whatever the word.
+            let shown = if status == 500 { "internal" } else { kind };
             for (exit, left) in exits(&g).await.into_iter().chain(linked_exits(&g).await) {
-                if !left.is_bare(kind, status) {
+                if !left.is_bare(shown, status) {
                     wrong.push(format!("{kind}/{status} {exit}: {left:?}"));
                 }
             }

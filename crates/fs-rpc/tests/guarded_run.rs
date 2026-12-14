@@ -9,9 +9,6 @@ mod guarded_support;
 mod typed_support;
 
 use crate::typed_support::keys;
-use std::rc::Rc;
-use std::time::Duration;
-
 use fs_interfaces::module::{Actor, Refusal};
 use fs_interfaces::object::{Budget, DEPTH, Frame, Permit, ProfileRef, SECONDS, STEPS};
 use fs_rpc::{Caller, PerConnection, Ports, Run, START_COMMAND, Seat};
@@ -19,6 +16,8 @@ use fs_types::Utc;
 use guarded_profile_support::{guarded, permit, plain, ports, profile, seat, start};
 use guarded_support::client::{invoke, run};
 use guarded_support::{CREATE, SET, declaration};
+use std::rc::Rc;
+use std::time::Duration;
 
 fn at() -> Utc {
     Utc::from_millis(0)

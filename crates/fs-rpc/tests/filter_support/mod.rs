@@ -10,13 +10,14 @@
 )]
 
 use crate::typed_support::kind;
+use crate::typed_support::{no, yes};
 use fs_interfaces::module::kinds;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use capnp::capability::FromClientHook;
-use fs_interfaces::decision::{Decide, Ruling};
+use fs_interfaces::decision::Decide;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::{
     Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
@@ -30,16 +31,6 @@ use fs_interfaces::object::{
 use fs_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Guarded, PerConnection, Ports, READ_COMMAND};
 use fs_types::Utc;
-
-/// The yes of the rules.
-fn yes() -> Verdict {
-    Ruling::Yes(Allowed::new())
-}
-
-/// The no with `code`.
-fn no(code: &str) -> Verdict {
-    Ruling::No(Denied::parse(code).expect("a reason code"))
-}
 
 pub const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
 pub const SECOND: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e02";

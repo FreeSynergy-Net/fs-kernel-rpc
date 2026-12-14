@@ -23,6 +23,9 @@ fn unprintable(c: char) -> bool {
     c.is_control() || matches!(c, '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
+/// The first status of the server side: from here on a refusal speaks about the inside of a service, not about the call.
+const SERVER_SIDE: u16 = 500;
+
 /// A text of a module or a port without unprintable characters (each becomes a space), cut to [`DETAIL_MAX`] at a
 /// character.
 fn readable(text: &str) -> String {
@@ -35,12 +38,20 @@ fn readable(text: &str) -> String {
 
 /// The ONE exit of a refusal. The contract's [`Refusal`] is checked where it is made (a broken word, a status that is no
 /// refusal and every 500 become `internal` 500 with nothing of what they carried), so only the detail of any other is
-/// made [`readable`] here.
+/// made [`readable`] here, and a server-side one (500 and up) keeps its word and status only.
+#[allow(clippy::needless_pass_by_value)] // used as `map_err(leaving)`
 pub(super) fn leaving(refusal: Refusal) -> Refusal {
+    let status = refusal.status().code();
+    // A server-side refusal speaks about the inside of a service, not about the call: its word and status only.
+    let detail = if status >= SERVER_SIDE {
+        String::new()
+    } else {
+        readable(refusal.detail())
+    };
     Refusal::from_wire(
         refusal.kind().key(),
-        refusal.status().code(),
-        &readable(refusal.detail()),
+        status,
+        &detail,
         refusal.clash().cloned(),
     )
 }

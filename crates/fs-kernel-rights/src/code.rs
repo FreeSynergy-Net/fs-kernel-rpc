@@ -58,7 +58,6 @@ impl RefusalCode {
     }
 
     /// The ruling of the contract with this code: a no.
-    #[must_use]
     pub fn verdict(self) -> Verdict {
         Ruling::No(self.denied())
     }

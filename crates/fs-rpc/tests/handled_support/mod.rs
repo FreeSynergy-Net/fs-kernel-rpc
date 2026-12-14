@@ -4,7 +4,8 @@
 
 use crate::guarded_support::held::Held;
 use crate::typed_support::facts;
-use fs_interfaces::decision::{Decide, Ruling};
+use crate::typed_support::{no, yes};
+use fs_interfaces::decision::Decide;
 use fs_interfaces::module::kinds;
 use fs_interfaces::module::{
     Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
@@ -19,16 +20,6 @@ use fs_types::Utc;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
-
-/// The yes of the rules.
-fn yes() -> Verdict {
-    Ruling::Yes(Allowed::new())
-}
-
-/// The no with `code`.
-fn no(code: &str) -> Verdict {
-    Ruling::No(Denied::parse(code).expect("a reason code"))
-}
 
 pub const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
 pub const CREATE: &str = "note.create";

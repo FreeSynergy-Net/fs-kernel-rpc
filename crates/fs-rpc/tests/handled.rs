@@ -125,7 +125,7 @@ fn a_handled_whose_two_sets_differ_is_not_built() {
 fn an_incomplete_declaration_is_refused() {
     let whole = facts(CREATE, "Note", "Create");
     for broken in [
-        facts(SEAL, "", "Update"),
+        // An empty kind or an empty command key cannot be built any more (they are checked names); the rest can.
         facts(SEAL, "Note", ""),
         facts(CREATE, "Note", "Create"),
         facts(SEAL, "Note", "Read").reading("lst"),
@@ -134,7 +134,7 @@ fn an_incomplete_declaration_is_refused() {
     }
 }
 
-/// The core does not repeat a key it has no handler for: only a hand-made stamp can bring one (the gate on
+/// The core does not repeat a key it has no handler for: only a hand-made stamp can bring one (a key is a checked name now, so no hostile text can; the gate on
 /// `stamped_by_connection`), and no unit is made for it.
 #[test]
 fn a_stamp_without_a_handler_makes_no_unit_and_echoes_nothing() {
@@ -145,7 +145,7 @@ fn a_stamp_without_a_handler_makes_no_unit_and_echoes_nothing() {
             .seat(&Caller::new("alice", None), None)
             .expect("seat");
         let by_hand =
-            fs_interfaces::object::Command::new(kind("Note"), "Create", &key("x\nsecret"))
+            fs_interfaces::object::Command::new(kind("Note"), "Create", &key("note.secret"))
                 .stamped_by_connection(seat.context(), Utc::from_millis(1));
         let no = g.core().apply(&by_hand).await.expect_err("no handler");
         assert_eq!((no.status().code(), no.detail()), (404, "no handler"));

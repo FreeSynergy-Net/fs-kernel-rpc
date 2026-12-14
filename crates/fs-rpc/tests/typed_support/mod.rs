@@ -3,7 +3,10 @@
 //! Pattern: Test double (Object Mother) - a test writes a word, the name object is made once and here; a bad word is a broken test.
 #![allow(dead_code)]
 
-use fs_interfaces::module::CommandFacts;
+use fs_interfaces::decision::{Decide, Ruling};
+use fs_interfaces::module::{
+    Allowed, Ask, CommandFacts, Context, Denied, HiddenReason, RightsRules, Verdict,
+};
 use fs_interfaces::object::{ObjectRef, Sight};
 use fs_types::{CheckedName as _, CommandKey, KindName};
 
@@ -30,4 +33,32 @@ pub fn facts(word: &str, of: &str, activity: &str) -> CommandFacts {
 /// The sight of the record `id` of the kind `of`, for `proof_word`.
 pub fn sight(of: &str, id: &str, proof_word: &str) -> Sight {
     Sight::new(&ObjectRef::new(kind(of), id), proof_word).expect("a sight")
+}
+
+/// The yes of the rights rules.
+pub fn yes() -> Verdict {
+    Ruling::Yes(Allowed::new())
+}
+
+/// The no of the rights rules with `code`.
+pub fn no(code: &str) -> Verdict {
+    Ruling::No(Denied::parse(code).expect("a reason code"))
+}
+
+/// Pattern: Test double - rules that refuse nobody anything and hide nothing.
+pub struct AllowAll;
+
+impl<'a> Decide<Ask<'a>> for AllowAll {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, _: &Ask<'a>) -> Verdict {
+        yes()
+    }
+}
+
+impl RightsRules for AllowAll {
+    fn hidden(&self, _: &Context, _: &str, _: &str) -> Option<HiddenReason> {
+        None
+    }
 }

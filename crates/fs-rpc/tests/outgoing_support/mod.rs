@@ -3,21 +3,19 @@
 //! Pattern: Test double (Fake module, Fake of the port `Permits`) + one table of exits.
 #![allow(clippy::field_reassign_with_default)] // the values are `#[non_exhaustive]`
 
-use crate::typed_support::{facts, key, keys, kind};
+use crate::typed_support::{AllowAll, facts, key, keys, kind};
 use fs_interfaces::object::Keyed as _;
 use std::cell::Cell;
 use std::rc::Rc;
 
 use capnp::capability::FromClientHook;
 use fs_interfaces::common_capnp::problem;
-use fs_interfaces::decision::{Decide, Ruling};
 use fs_interfaces::formsource_capnp::{conflict, form_source};
 use fs_interfaces::module::kinds;
 use fs_interfaces::module::{
-    Allowed, Applied, Ask, Blob, ChangeFeed, ChangeKind, ChangePage, ChangeRef, ChangesQuery,
-    ClearedRevert, Conflict, Context, Declaration, Denied, FieldClash, Follow, HiddenReason,
-    ModuleCore, ModuleRead, Origin, Page, PageQuery, RecordView, Refusal, RightsRules, StepRef,
-    Verdict,
+    Applied, Blob, ChangeFeed, ChangeKind, ChangePage, ChangeRef, ChangesQuery, ClearedRevert,
+    Conflict, Context, Declaration, FieldClash, Follow, ModuleCore, ModuleRead, Origin, Page,
+    PageQuery, RecordView, Refusal, RightsRules, StepRef,
 };
 use fs_interfaces::object::{
     Budget, Command, DEPTH, Dispatch, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS, Stamped,
@@ -27,11 +25,6 @@ use fs_types::Utc;
 
 use crate::guarded_support::client::watch_in;
 use crate::guarded_support::held::Held;
-
-/// The yes of the rules.
-fn yes() -> Verdict {
-    Ruling::Yes(Allowed::new())
-}
 
 pub const DO: &str = "odd.do";
 const SECRET: &str = "inner-secret";
@@ -47,23 +40,6 @@ pub const HALF: [(&str, u16); 6] = [
 
 pub fn declared() -> Declaration {
     Declaration::of(vec![facts(DO, "Odd", "Update")]).expect("declared")
-}
-
-struct Everything;
-
-impl<'a> Decide<Ask<'a>> for Everything {
-    type Yes = Allowed;
-    type No = Denied;
-
-    fn decide(&self, _: &Ask<'a>) -> Verdict {
-        yes()
-    }
-}
-
-impl RightsRules for Everything {
-    fn hidden(&self, _: &Context, _: &str, _: &str) -> Option<HiddenReason> {
-        None
-    }
 }
 
 /// Lists a key it never declared; with `bad` set every call refuses with that kind and status.
@@ -117,7 +93,7 @@ impl ModuleRead for Odd {
         "test.odd"
     }
     fn rules(&self) -> &dyn RightsRules {
-        &Everything
+        &AllowAll
     }
     fn declared(&self) -> &Declaration {
         &self.declared
@@ -210,7 +186,7 @@ fn answered(p: problem::Reader<'_>, c: Option<conflict::Reader<'_>>) -> Left {
     Left {
         kind: text(p.get_type()),
         status: Some(p.get_status()),
-        // Everything a caller reads besides the type and the status.
+        // AllowAll a caller reads besides the type and the status.
         detail: format!("{} {}", text(p.get_title()), text(p.get_detail())),
         conflict: c.is_some(),
     }

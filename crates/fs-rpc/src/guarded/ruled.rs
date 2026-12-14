@@ -4,6 +4,8 @@
 //! Deviation: none; fail-closed, only [`Ruling::granted`] lets a call pass: a no, a nothing and a not-yet all stop it, and a
 //! not-yet never waits.
 
+#![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
+
 use fs_interfaces::decision::Ruling;
 use fs_interfaces::module::{Allowed, Ask, Refusal, RightsRules, Verdict};
 

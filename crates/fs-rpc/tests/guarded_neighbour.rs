@@ -7,8 +7,8 @@ mod guarded_support;
 mod tree_support;
 mod typed_support;
 
-use crate::typed_support::{key, kind, sight};
-use fs_interfaces::decision::{Decide, Ruling};
+use crate::typed_support::{AllowAll, key, kind, no, sight, yes};
+use fs_interfaces::decision::Decide;
 use fs_interfaces::module::{
     Allowed, Ask, Context, Denied, HiddenReason, PageQuery, RightsRules, Verdict,
 };
@@ -21,16 +21,6 @@ use fs_types::CheckedName;
 use fs_types::KindName;
 use guarded_support::client::run;
 use tree_support::*;
-
-/// The yes of the rules.
-fn yes() -> Verdict {
-    Ruling::Yes(Allowed::new())
-}
-
-/// The no with `code`.
-fn no(code: &str) -> Verdict {
-    Ruling::No(Denied::parse(code).expect("a reason code"))
-}
 
 fn publisher(ports: Ports) -> Guarded<Store> {
     let offers = KindSet::of([kind(OFFER)]);
@@ -91,24 +81,6 @@ fn a_read_link_without_the_shipped_profile_reads_nothing() {
             Some("forbidden")
         );
     });
-}
-
-/// Pattern: Test double - rules that refuse nobody anything.
-struct AllowAll;
-
-impl<'a> Decide<Ask<'a>> for AllowAll {
-    type Yes = Allowed;
-    type No = Denied;
-
-    fn decide(&self, _: &Ask<'a>) -> Verdict {
-        yes()
-    }
-}
-
-impl RightsRules for AllowAll {
-    fn hidden(&self, _: &Context, _: &str, _: &str) -> Option<HiddenReason> {
-        None
-    }
 }
 
 /// Pattern: Test double - rules that go by the person alone: the owner sees everything, anybody else nothing.

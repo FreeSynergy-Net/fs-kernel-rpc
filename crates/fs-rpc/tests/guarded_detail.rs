@@ -57,7 +57,7 @@ async fn details(g: &Door, c: &form_source::Client) -> [String; 4] {
 }
 
 #[test]
-fn s8_a_detail_and_a_reason_leave_bounded() {
+fn s8_a_detail_of_a_module_leaves_bounded() {
     run(async {
         let (mut g, rules) = notes();
         let alice = connect(&mut g, "alice");
@@ -71,9 +71,13 @@ fn s8_a_detail_and_a_reason_leave_bounded() {
                 "a [2Jb c d e f g",
             ),
         ] {
-            rules.refuse_all.lock().unwrap().replace(sent.into());
+            // A reason of the rules is a checked code since 0.7.0: it cannot be long or carry control characters. Only what a
+            // module says (`page_refusal`) is free text, and it leaves bounded.
+            rules.refuse_all.lock().unwrap().replace("no-way".into());
             g.core().spy.page_refusal.replace(Some(sent.into()));
-            assert_eq!(details(&g, &alice).await, [left; 4].map(str::to_owned));
+            let seen = details(&g, &alice).await;
+            assert_eq!(seen[..2], ["no-way", "no-way"].map(str::to_owned));
+            assert_eq!(seen[2..], [left; 2].map(str::to_owned));
         }
     });
 }

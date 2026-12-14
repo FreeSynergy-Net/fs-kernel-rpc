@@ -10,17 +10,15 @@ mod gate;
 mod module;
 
 use crate::typed_support::{facts, key, keys, kind, sight};
-use fs_interfaces::object::Keyed as _;
-use fs_interfaces::object::ObjectRef;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
 use fs_interfaces::module::{Actor, Declaration, Refusal};
 use fs_interfaces::object::{
-    Budget, Command, DEPTH, Dispatch, Frame, Link, NO_SOCKET, PROOF_ROWS, Pending, Permit, Permits,
-    ProfileRef, ProofFixture, ProofScene, ProofSeat, ProofSkip, ProofWorld, Reply, Router, SECONDS,
-    STEPS, Sight, SocketSide, WrittenDown, run_proofs,
+    Budget, Command, DEPTH, Dispatch, Frame, Keyed as _, Link, NO_SOCKET, ObjectRef, PROOF_ROWS,
+    Pending, Permit, Permits, ProfileRef, ProofFixture, ProofScene, ProofSeat, ProofSkip,
+    ProofWorld, Reply, Router, SECONDS, STEPS, Sight, SocketSide, WrittenDown, run_proofs,
 };
 use fs_interfaces::owner::fake::person;
 use fs_types::{PersonRef, Utc};

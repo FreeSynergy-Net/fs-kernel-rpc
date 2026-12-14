@@ -8,11 +8,11 @@
     clippy::result_large_err // `Refusal` is the contract's own value
 )]
 
-use crate::typed_support::{facts, key};
+use crate::typed_support::{facts, key, no, yes};
 use fs_interfaces::module::kinds;
 use std::rc::Rc;
 
-use fs_interfaces::decision::{Decide, Ruling};
+use fs_interfaces::decision::Decide;
 use fs_interfaces::module::{
     Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
     Context, Declaration, Denied, HiddenReason, Invocation, ModuleCore, ModuleRead, Page,
@@ -26,16 +26,6 @@ use fs_interfaces::owner::fake::person;
 use fs_rpc::handled::ReadForms;
 use fs_rpc::{Caller, Guarded, Ports, READ_COMMAND};
 use fs_types::{CheckedName, KindName, PersonRef, Utc};
-
-/// The yes of the rules.
-fn yes() -> Verdict {
-    Ruling::Yes(Allowed::new())
-}
-
-/// The no with `code`.
-fn no(code: &str) -> Verdict {
-    Ruling::No(Denied::parse(code).expect("a reason code"))
-}
 
 const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
 const SECOND: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e02";

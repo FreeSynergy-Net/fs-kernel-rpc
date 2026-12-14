@@ -5,12 +5,13 @@
 #![allow(clippy::result_large_err, clippy::unused_async_trait_impl)]
 #![allow(clippy::unnecessary_literal_bound)]
 
+use crate::typed_support::{no, yes};
 use fs_interfaces::module::kinds;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
-use fs_interfaces::decision::{Decide, Ruling};
+use fs_interfaces::decision::Decide;
 use fs_interfaces::module::{
     Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context,
     Declaration, Denied, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, RecordView,
@@ -18,16 +19,6 @@ use fs_interfaces::module::{
 };
 use fs_interfaces::object::{Command, Stamped};
 use fs_types::Utc;
-
-/// The yes of the rules.
-fn yes() -> Verdict {
-    Ruling::Yes(Allowed::new())
-}
-
-/// The no with `code`.
-fn no(code: &str) -> Verdict {
-    Ruling::No(Denied::parse(code).expect("a reason code"))
-}
 
 pub(super) type Log = Arc<Mutex<Vec<String>>>;
 

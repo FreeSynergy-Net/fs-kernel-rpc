@@ -3,27 +3,18 @@
 //! Pattern: Test double (Spy + Fake) - split from `mod.rs` (300-line rule).
 #![allow(dead_code, clippy::collapsible_if)]
 
+use crate::typed_support::{no, yes};
 use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
-use fs_interfaces::decision::{Decide, Ruling};
+use fs_interfaces::decision::Decide;
 use fs_interfaces::module::{Allowed, Ask, Context, Denied, HiddenReason, RightsRules, Verdict};
 use fs_rpc::READ_COMMAND;
 use fs_types::{PersonRef, Utc};
 
 use super::{CREATE, SET};
-
-/// The yes of the rules.
-pub fn yes() -> Verdict {
-    Ruling::Yes(Allowed::new())
-}
-
-/// The no with `code`.
-pub fn no(code: &str) -> Verdict {
-    Ruling::No(Denied::parse(code).expect("a reason code"))
-}
 
 /// One question the rules were asked.
 #[derive(Clone, Debug)]
