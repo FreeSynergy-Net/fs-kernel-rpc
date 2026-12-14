@@ -13,7 +13,9 @@
 use fs_kernel_interfaces::module::kinds;
 use std::rc::Rc;
 
-use fs_kernel_interfaces::module::{Applied, ModuleRead, Page, PageQuery, RecordView, Refusal, Value};
+use fs_kernel_interfaces::module::{
+    Applied, ModuleRead, Page, PageQuery, RecordView, Refusal, Value,
+};
 use fs_kernel_interfaces::object::{
     ABOUT_RECORD, Answer, Command, Condition, ConditionMaker, ConditionSpec, Dispatch, Makers,
     Node, Registry, Reply, TreeAsk, register_combinators,

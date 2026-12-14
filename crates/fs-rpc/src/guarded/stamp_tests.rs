@@ -7,7 +7,9 @@
 use crate::typed_support::{facts, keys, kind};
 use fs_kernel_interfaces::module::kinds;
 use fs_kernel_interfaces::object::Keyed as _;
-use fs_kernel_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS};
+use fs_kernel_interfaces::object::{
+    Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS,
+};
 use fs_kernel_interfaces::owner::fake::person;
 use fs_types::CheckedName as _;
 use fs_types::Utc;

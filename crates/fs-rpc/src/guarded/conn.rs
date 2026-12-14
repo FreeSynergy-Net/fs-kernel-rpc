@@ -16,7 +16,9 @@ use fs_kernel_interfaces::formsource_capnp::form_source::{
     InvokeResults, PageParams, PageResults, RevertParams, RevertResults, Server, TreeParams,
     TreeResults, WatchParams, WatchResults,
 };
-use fs_kernel_interfaces::module::{ChangesQuery, Claimed, ModuleCore, PageQuery, Refusal, RevisionToken};
+use fs_kernel_interfaces::module::{
+    ChangesQuery, Claimed, ModuleCore, PageQuery, Refusal, RevisionToken,
+};
 
 use super::blob::Bytes;
 use super::exits::leaving;
