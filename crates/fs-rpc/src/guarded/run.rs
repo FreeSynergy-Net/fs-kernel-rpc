@@ -18,6 +18,7 @@ use fs_interfaces::object::{
 use fs_types::{PersonRef, Utc};
 
 use super::exits::leaving;
+use super::neighbour::NeighbourMark;
 use super::ports::Ports;
 use super::seat::Seat;
 
@@ -152,6 +153,7 @@ impl Ports {
         frame: Frame,
         at: Utc,
     ) -> Result<Rc<Run>, Refusal> {
+        NeighbourMark::refuse_run(&asked)?;
         let cx = by.context();
         let Some(parent) = by.run() else {
             if cx.actor() != Actor::Person {
