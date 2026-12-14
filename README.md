@@ -2,9 +2,9 @@
 
 **This is a building block. It is why every program's server only translates its own methods and every client behaves the same.**
 
-FreeSynergy RPC is the shared server and client side of every interface contract in [fs-interfaces](https://github.com/FreeSynergy-Net/fs-kernel-interfaces). Each program serves its contract the same way: one socket per program (a Unix socket, a named pipe on Windows), one two-party Cap'n Proto RPC system per connection, the common envelope on the wire, errors in the RFC 9457 form, cursor pages and a change feed. All of that lives here, once.
+FreeSynergy RPC is the shared server and client side of every interface contract in [fs-kernel-interfaces](https://github.com/FreeSynergy-Net/fs-kernel-interfaces). Each program serves its contract the same way: one socket per program (a Unix socket, a named pipe on Windows), one two-party Cap'n Proto RPC system per connection, the common envelope on the wire, errors in the RFC 9457 form, cursor pages and a change feed. All of that lives here, once.
 
-What is different here: it holds only the runtime. The contracts (schemas and generated code) stay in fs-interfaces; the object store stays in fs-objects. This library sits above both, so the repositories form a graph without a cycle (ADR 0092, accepted).
+What is different here: it holds only the runtime. The contracts (schemas and generated code) stay in fs-kernel-interfaces; the object store stays in fs-objects. This library sits above both, so the repositories form a graph without a cycle (ADR 0092, accepted).
 
 ## What it can do today
 
@@ -36,8 +36,8 @@ Current version: 0.6.6.
 
 ## What is not there yet
 
-- It takes fs-types 0.1, fs-interfaces 0.6 and fs-objects 0.2 from the registry `freesynergy` by a version range (`fs-conformance` 0.1 in the tests of `fs-settings-rpc`; `fs-interfaces` and `fs-module` at least 0.6.0; `fs-rpc` takes `fs-types` from 0.1.6 and, in its tests, `fs-interfaces` from 0.6.1); no `git`, no `rev`. `fs-settings-rpc` takes `fs-settings` 0.4 or 0.5 (`>=0.4.0, <0.6.0`; the sources of the two are the same).
-- The limits listed in the DESIGN file of fs-interfaces (history of this code) are still to be closed before 1.0.
+- It takes fs-types 0.1, fs-kernel-interfaces 0.6 and fs-objects 0.2 from the registry `freesynergy` by a version range (`fs-conformance` 0.1 in the tests of `fs-settings-rpc`; `fs-kernel-interfaces` and `fs-kernel-module` at least 0.6.0; `fs-rpc` takes `fs-types` from 0.1.6 and, in its tests, `fs-kernel-interfaces` from 0.6.1); no `git`, no `rev`. `fs-settings-rpc` takes `fs-settings` 0.4 or 0.5 (`>=0.4.0, <0.6.0`; the sources of the two are the same).
+- The limits listed in the DESIGN file of fs-kernel-interfaces (history of this code) are still to be closed before 1.0.
 
 ## Part of FreeSynergy
 
@@ -45,10 +45,10 @@ FreeSynergy is a family of programs that are free for everyone, forever, and tha
 
 ## For developers
 
-- Library crates: `fs-trusted-path` (`crates/fs-trusted-path`; the system-place check and the Windows identity/rights basics that `fs-rpc` uses), `fs-rpc` (`crates/fs-rpc`; it was the module `rpc` of fs-interfaces up to v0.0.25: `fs_interfaces::rpc::X` is now `fs_rpc::X`), `fs-settings-rpc`, `fs-kernel-service-kit` (`crates/fs-kernel-service-kit`; the parts every module service shares: command arguments, refusals, change values, change feed, form table), `fs-kernel-providers` (`crates/fs-kernel-providers`), `fs-kernel-rights` (`crates/fs-kernel-rights`; the shared answer "only the owner") and `fs-kernel-service-shell` (`crates/fs-kernel-service-shell`; the one start of a module service). `fs-starter` (the program shell) moved to the repo `fs-starter` in 0.0.4.
-- Dependencies from the registry `freesynergy`: `fs-types` 0.1, `fs-interfaces` 0.6, `fs-objects` 0.2 (`ObjectId` and `Envelope` in `fs-rpc`, `Activity` in `fs-kernel-service-kit`; neither asks for the feature `v5`).
-- No code generation here: the generated Cap'n Proto modules (`common_capnp` and so on) come from fs-interfaces; there is no `build.rs` and no schema compiler.
-- Use it from the registry: `fs-rpc = { version = "0.6", registry = "freesynergy" }` once that version is published; Cargo unites the compatible versions of fs-types and fs-interfaces, so your lock holds one copy of the generated types.
+- Library crates: `fs-trusted-path` (`crates/fs-trusted-path`; the system-place check and the Windows identity/rights basics that `fs-rpc` uses), `fs-rpc` (`crates/fs-rpc`; it was the module `rpc` of fs-kernel-interfaces up to v0.0.25: `fs_kernel_interfaces::rpc::X` is now `fs_rpc::X`), `fs-settings-rpc`, `fs-kernel-service-kit` (`crates/fs-kernel-service-kit`; the parts every module service shares: command arguments, refusals, change values, change feed, form table), `fs-kernel-providers` (`crates/fs-kernel-providers`), `fs-kernel-rights` (`crates/fs-kernel-rights`; the shared answer "only the owner") and `fs-kernel-service-shell` (`crates/fs-kernel-service-shell`; the one start of a module service). `fs-starter` (the program shell) moved to the repo `fs-starter` in 0.0.4.
+- Dependencies from the registry `freesynergy`: `fs-types` 0.1, `fs-kernel-interfaces` 0.6, `fs-objects` 0.2 (`ObjectId` and `Envelope` in `fs-rpc`, `Activity` in `fs-kernel-service-kit`; neither asks for the feature `v5`).
+- No code generation here: the generated Cap'n Proto modules (`common_capnp` and so on) come from fs-kernel-interfaces; there is no `build.rs` and no schema compiler.
+- Use it from the registry: `fs-rpc = { version = "0.6", registry = "freesynergy" }` once that version is published; Cargo unites the compatible versions of fs-types and fs-kernel-interfaces, so your lock holds one copy of the generated types.
 - Gates: `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings -W clippy::pedantic`, `cargo test --workspace --all-features`.
 - Licence: MIT OR Apache-2.0.
 
@@ -58,4 +58,4 @@ Neu (unveroeffentlicht): ein Stopp waehrend `open` beendet `run_until_signal` in
 
 Neu in v0.0.3: Fehler-Codes (18), `prepare_data_dir` mit Typfehler, `keep_connected` (Wiederverbinden mit Voll-Reload-Hinweis), `Heartbeat` und `ensure_single` (haengende Instanz erkennen, retten, beenden; Busy nie; fremdes Programm nur melden).
 
-FreeSynergy RPC ist die gemeinsame Server- und Client-Seite aller Schnittstellenvertraege aus fs-interfaces: ein Socket je Programm (Unix-Socket, unter Windows eine benannte Pipe), ein Cap'n-Proto-RPC-System je Verbindung, Huelle auf dem Draht, Fehler nach RFC 9457, Seiten und Aenderungsstrom. Es war bis v0.0.25 das Modul `rpc` von fs-interfaces (`fs_interfaces::rpc::X` heisst jetzt `fs_rpc::X`). Es enthaelt nur die Laufzeit; Vertraege (fs-interfaces) und Speicher (fs-objects) bleiben getrennt, damit die Repositories keinen Kreis bilden (ADR 0092, akzeptiert). 
+FreeSynergy RPC ist die gemeinsame Server- und Client-Seite aller Schnittstellenvertraege aus fs-kernel-interfaces: ein Socket je Programm (Unix-Socket, unter Windows eine benannte Pipe), ein Cap'n-Proto-RPC-System je Verbindung, Huelle auf dem Draht, Fehler nach RFC 9457, Seiten und Aenderungsstrom. Es war bis v0.0.25 das Modul `rpc` von fs-kernel-interfaces (`fs_kernel_interfaces::rpc::X` heisst jetzt `fs_rpc::X`). Es enthaelt nur die Laufzeit; Vertraege (fs-kernel-interfaces) und Speicher (fs-objects) bleiben getrennt, damit die Repositories keinen Kreis bilden (ADR 0092, akzeptiert). 

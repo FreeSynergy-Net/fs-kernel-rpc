@@ -2,7 +2,7 @@
 //!
 //! Pattern: Adapter, the generated `type_catalog::Server` trait over a [`TypeRegistry`]. A program adds it to its
 //! own RPC bootstrap (or serves it on its own capability); it holds no logic of its own. It was `fs_types::describe::CatalogServer`
-//! up to `fs-interfaces` v0.0.26 (feature `rpc`); the registry and the schema stay in `fs-types`, the transport is here (ADR 0093).
+//! up to `fs-kernel-interfaces` v0.0.26 (feature `rpc`); the registry and the schema stay in `fs-types`, the transport is here (ADR 0093).
 
 use std::rc::Rc;
 

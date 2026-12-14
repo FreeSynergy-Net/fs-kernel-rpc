@@ -4,7 +4,7 @@ Version = tag.
 
 ## Unreleased
 
-0.7.0 (L5-P2, module-seat identity for `person.facts`; needs fs-interfaces next/0.7.0 at 3db79d4, dev pin, never release with it). Additive.
+0.7.0 (L5-P2, module-seat identity for `person.facts`; needs fs-kernel-interfaces next/0.7.0 at 3db79d4, dev pin, never release with it). Additive.
 - `Attested { Program(ProgramName) | Module(ProviderName) }` (new, `#[non_exhaustive]`): what the HOST proved about the peer. `Ports::seat_attested(caller, run, Option<Attested>)` is the one entry that applies it (`seat` = `None`): `Program` makes the context `of_program`; `Module` makes a BOT standing for nobody with `ModuleSeat::verified_by_door` (no seat when the name maps to no profile or the connection is a run's), WITHOUT `in_run`. `Guarded::with_attested` hands it to every connection of a door that serves one known peer. The door never reads the program or the module from the wire (`Claimed::program` stays a claim).
 - `Ports::with_seat_profiles(SeatProfiles)` (empty by default: no module may call any seat-only command). Step (2b): a module seat must be listed in THAT data (`clears_module`; nothing charged); the store of permits (`with_permits`, which a person may write into) is never asked for a seat, so no store can grant one (K1 of the review). `Reserved::refuse_run`: nobody starts a run under `seat.*` (as `neighbour-read`).
 - `Shipped<P, S: ShippedProfiles>` (new Decorator over `Permits`, generalised from `NeighbourRead`, which is now one source of it) and `SeatProfiles::from_toml` (the data a called module ships: who may call which seat-only command; one table per calling module; every `seat.*` name lists nothing unless the data says so). New dependency `toml` (parse only).

@@ -1,4 +1,4 @@
-//! G8 for real (Stufe 4, A2): the whole suite `module_v1` level 2 of `fs-module` runs against `Guarded<FakeCore>` over the two
+//! G8 for real (Stufe 4, A2): the whole suite `module_v1` level 2 of `fs-kernel-module` runs against `Guarded<FakeCore>` over the two
 //! connections of one wrapper, and three counter-proofs show that the suite really tests the wrapper.
 //!
 //! Pattern: Template Method (`run_conformance` is the order of the rules; this file only plugs the subject into `FakeFixture`).

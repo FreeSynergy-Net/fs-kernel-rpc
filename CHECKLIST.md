@@ -3,7 +3,7 @@
 These are the open items for this repo, moved here from the program checklist.
 
 - [ ] FormSource watch for the board module and host subscription over hold_with: one approach, agreed with the forms side.
-- [ ] fs-settings moves to fs-interfaces 0.7.0; then `fs-settings-rpc` returns to the workspace on next/0.7.0 (members, the semver step, README line) - gate before the 0.7.0 tag. It is out of the workspace on this branch because fs-settings 0.5.0 is built on fs-interfaces 0.6.12 (two `Context` types); its sources are already moved and unverified.
+- [ ] fs-settings moves to fs-kernel-interfaces 0.7.0; then `fs-settings-rpc` returns to the workspace on next/0.7.0 (members, the semver step, README line) - gate before the 0.7.0 tag. It is out of the workspace on this branch because fs-settings 0.5.0 is built on fs-kernel-interfaces 0.6.12 (two `Context` types); its sources are already moved and unverified.
 - [ ] N1: `ModuleService::provider()` falls back to `module-<name>` for a digit-leading name; the doc line says why it cannot panic. Decide whether `ModuleName` should rather refuse digit-leading names (then the fallback goes).
 - [ ] N2: the declaration (`owner: optional`) should pick `serve` or `serve_late`; `serve_late` ignores it today (it always waits for the owner).
 - [ ] L5-P3 (fs-kernel-starter; K1 is done in this repo, so a host may hand `Attested::Module`; give a module attestation ONLY to a door that serves that one module, never to one that also serves a person's window): hand `Attested` - link mode: `Attested::Module(<key the ROOT knows>)` per link/maker, window: `Attested::Program` from `Identity::Installed` only (`Guarded::with_attested`); until then no module seat exists and a seat-only command answers nobody.
@@ -16,5 +16,5 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] L5-Q1b: `doors` gate (fs-tool-release) lists `Attested::context_for` as the only caller of `ModuleSeat::verified_by_door` / `Context::as_module_seat` (review MUST-2); check it still passes now that `neighbour_seat` has no own call.
 - [ ] Card in fs-module-person (`src/neighbours.rs:33 from_neighbour`): a copy of `NeighbourMark::of`; use `fs_rpc::NeighbourMark::of(cx)` (one rule, one place; §7a.8).
 - [ ] Card (fs-settings-rpc `identity.rs:22`, here and in fs-module-setting): the log label `os_user_of_module` reads `system_name`; a read-link seat now carries the connection's own name (not the holder key) there. Log only, no right; to read `Context::module_seat()` for the label when it exists.
-- [ ] Row for the MCP `BotSeat` (fs-mcp) against a seat-only command (R3 part), and a door-level row over the wire in socket mode.
+- [ ] Row for the MCP `BotSeat` (fs-kernel-mcp) against a seat-only command (R3 part), and a door-level row over the wire in socket mode.
 

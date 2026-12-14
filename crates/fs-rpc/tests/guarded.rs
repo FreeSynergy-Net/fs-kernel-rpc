@@ -1,7 +1,7 @@
 //! `Guarded<M>`, part 1: the wrapper that asks the rules of a module BEFORE every change (Stufe 4, part 2; G1-G4 of the draft).
 //!
 //! Pattern: Test (in-process: the capability of a connection is called directly, no socket; one `LocalSet` per test).
-//! G1 only the owner changes (fake of fs-interfaces) · G2 origin from `introduce`, person from the connection · G3 two
+//! G1 only the owner changes (fake of fs-kernel-interfaces) · G2 origin from `introduce`, person from the connection · G3 two
 //! connections, two claims · G4 `introduce` changes no right. G5-G8, conflict and `watch` are in `guarded_more.rs`.
 #![allow(
     clippy::many_single_char_names,

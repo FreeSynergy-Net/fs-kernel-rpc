@@ -1,4 +1,4 @@
-//! The revision of a record crosses the wire (fs-interfaces 0.6.12: `RecordView.revision`, capnp `revision @4 :Text`).
+//! The revision of a record crosses the wire (fs-kernel-interfaces 0.6.12: `RecordView.revision`, capnp `revision @4 :Text`).
 //!
 //! Pattern: Test (in-process, over the real `Guarded` door). Subject: `write_record` of the door, the one writer of a record.
 //! Rule: `Some(token)` is the token text, `None` is the empty text, and the empty text reads back as `None` (fail closed: an
