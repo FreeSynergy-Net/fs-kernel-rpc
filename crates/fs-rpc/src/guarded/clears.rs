@@ -60,12 +60,16 @@ impl Ports {
         Ok(())
     }
 
-    /// Step (2b) for a module seat: the permit `seat.<provider>` (shipped data) is read at every call and must list the command.
-    /// Nothing is charged and no condition is asked (a shipped permit has none). Not [`Permit::check`]: that reads the profile
-    /// from the run of the stamp, and a module seat sits in no run (card: the contract's `Stamped::profile` should give the seat's).
+    /// Step (2b) for a module seat: the door's own seat profiles ([`Ports::with_seat_profiles`]) must list the command; the store
+    /// of permits is NEVER asked (a person may write a profile named `seat.x` there). Nothing is charged and no condition is
+    /// asked. Not [`Permit::check`]: that reads the profile from the run of the stamp, and a module seat sits in no run (card:
+    /// the contract's `Stamped::profile` should give the seat's).
+    #[allow(clippy::unused_async)] // the step stays async like its siblings
     async fn clears_module(&self, seat: &ModuleSeat, stamped: &Stamped) -> Result<(), Refusal> {
-        let permit = self.permits.permit(seat.profile()).await?;
-        if !permit.lists(&stamped.command().what.command) {
+        if !self
+            .seat_profiles
+            .lists(seat.profile(), &stamped.command().what.command)
+        {
             return Err(Refusal::forbidden("outside-profile"));
         }
         Ok(())

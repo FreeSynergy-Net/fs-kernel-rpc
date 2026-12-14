@@ -88,7 +88,8 @@ impl<M: ModuleCore> Guarded<M> {
         }
     }
 
-    /// The same door whose connections the HOST attests (`Guarded::bootstrap` sets `Context::of_program` or the module seat from
+    /// The same door whose connections the HOST attests (EVERY connection of this door: never give a module attestation to a door
+    /// that also serves a person's window) (`Guarded::bootstrap` sets `Context::of_program` or the module seat from
     /// it, never from `Claimed::program` or any argument of a call).
     #[must_use]
     pub fn with_attested(mut self, attested: Attested) -> Self {

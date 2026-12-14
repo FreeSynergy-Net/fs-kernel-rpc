@@ -72,6 +72,15 @@ impl SeatProfiles {
     }
 }
 
+impl SeatProfiles {
+    /// Whether the profile `seat.<provider>` lists `command`. Exact match; a profile that is not listed lists nothing.
+    #[must_use]
+    pub fn lists(&self, profile: &ProfileRef, command: &str) -> bool {
+        self.commands(profile)
+            .is_some_and(|keys| keys.iter().any(|key| key.as_str() == command))
+    }
+}
+
 impl ShippedProfiles for SeatProfiles {
     fn commands(&self, profile: &ProfileRef) -> Option<Vec<CommandKey>> {
         let name = profile.name();

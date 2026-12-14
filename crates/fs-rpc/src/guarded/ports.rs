@@ -12,6 +12,7 @@ use fs_types::{PersonRef, Utc};
 
 use super::conditions::Conditions;
 use super::run_ids::{RandomRunIds, RunIds};
+use super::seat_profiles::SeatProfiles;
 use crate::clock::{Clock, system_clock};
 use crate::transport::{Caller, own_user_id};
 
@@ -80,6 +81,9 @@ pub struct Ports {
     /// The owners the door redeems proofs at, found by the KIND of the object ([`with_owners`](Self::with_owners)). Not
     /// readable from outside: a module that holds its ports cannot redeem through them. The default knows no owner.
     pub(crate) owners: Rc<Router>,
+    /// Who may call which seat-only command (`seat.<provider>`): the door's OWN data, never read from `permits`, so no store
+    /// (which a person may write) can grant a module seat anything. Empty by default: no module may call any seat-only command.
+    pub(crate) seat_profiles: SeatProfiles,
 }
 
 impl Ports {
@@ -97,6 +101,7 @@ impl Ports {
             run_ids: Box::new(RandomRunIds),
             clock: system_clock(),
             owners: Rc::default(),
+            seat_profiles: SeatProfiles::default(),
         }
     }
 
@@ -127,6 +132,14 @@ impl Ports {
     #[must_use]
     pub fn with_run_ids(mut self, run_ids: impl RunIds + 'static) -> Self {
         self.run_ids = Box::new(run_ids);
+        self
+    }
+
+    /// The same ports, with the shipped data of the module seats: who may call which seat-only command. The only source of
+    /// the permit of a module seat; empty (the default) = no module seat may call anything.
+    #[must_use]
+    pub fn with_seat_profiles(mut self, seat_profiles: SeatProfiles) -> Self {
+        self.seat_profiles = seat_profiles;
         self
     }
 

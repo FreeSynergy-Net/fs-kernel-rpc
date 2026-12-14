@@ -7,14 +7,14 @@
 
 use fs_interfaces::module::ProgramName;
 use fs_interfaces::module::{Actor, Claimed, Declaration, Refusal};
-use fs_interfaces::object::{Frame, ProfileRef};
+use fs_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply};
 use fs_interfaces::owner::fake::person;
 use fs_types::{CheckedName as _, ProviderName, Utc};
 
 use super::guarded_support::client::ALICE;
-use super::{Attested, NoPermits, Ports, SeatProfiles, Shipped};
+use super::{Attested, Ports, SeatProfiles};
 use crate::transport::Caller;
-use crate::typed_support::facts;
+use crate::typed_support::{facts, key};
 
 const FACTS: &str = "person.facts";
 const SEAL: &str = "person.seal";
@@ -40,7 +40,7 @@ fn ports() -> Ports {
         |_: &Caller| Actor::Person,
         super::FixedPerson(person(ALICE)),
     )
-    .with_permits(Shipped(NoPermits, seats))
+    .with_seat_profiles(seats)
 }
 
 fn module(name: &str) -> Option<Attested> {
@@ -189,4 +189,43 @@ async fn m2_the_module_and_the_program_never_come_from_the_wire() {
     host.introduce(Claimed::new("other", "x", "y"));
     assert_eq!(host.context().program(), Some(&name));
     assert!(host.context().module_seat().is_none());
+}
+
+/// A store that grants everything, as a person may have written `seat.groups` into it.
+struct Grants;
+
+impl Permits for Grants {
+    fn permit<'a>(&'a self, _: &'a ProfileRef) -> Reply<'a, Permit> {
+        let keys = [FACTS, SEAL, PLAIN].map(|k| key(k));
+        Box::pin(std::future::ready(Permit::of(
+            keys,
+            Vec::new(),
+            Budget::default(),
+        )))
+    }
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn k1_a_store_that_grants_a_seat_profile_gets_nothing() {
+    let none = SeatProfiles::from_toml("").expect("empty data");
+    let ports = Ports::new(
+        |_: &Caller| Actor::Person,
+        super::FixedPerson(person(ALICE)),
+    )
+    .with_permits(Grants)
+    .with_seat_profiles(none);
+    let seat = ports
+        .seat_attested(&caller(), None, module("groups"))
+        .expect("a seat");
+    assert_eq!(detail(asked(&ports, &seat, FACTS).await), "outside-profile");
+    // The default ports have no seat data at all: nobody may call anything.
+    let bare = Ports::new(
+        |_: &Caller| Actor::Person,
+        super::FixedPerson(person(ALICE)),
+    )
+    .with_permits(Grants);
+    let seat = bare
+        .seat_attested(&caller(), None, module("groups"))
+        .expect("a seat");
+    assert_eq!(detail(asked(&bare, &seat, FACTS).await), "outside-profile");
 }
