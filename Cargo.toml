@@ -11,10 +11,10 @@ repository = "https://github.com/FreeSynergy-Net/fs-rpc"
 
 
 # DEV-ONLY (CLAUDE.md 4b): dev patch (remove before tag). fs-kernel-interfaces next/0.7.0 (d359f375) is not in the registry yet;
-# the paths point at a local clone. Drop this block and take the registry version once 0.7.0 is published. Never release with it.
+# the patch points at the landed head by git rev. Drop this block and take the registry version once 0.7.0 is published. Never release with it.
 [patch.freesynergy]
-fs-kernel-interfaces = { path = "/srv/FreeSynergy/.scratch/c4/r3/fs-kernel-interfaces/crates/fs-interfaces" }
-fs-kernel-decision = { path = "/srv/FreeSynergy/.scratch/c4/r3/fs-kernel-interfaces/crates/fs-kernel-decision" }
-fs-kernel-registry = { path = "/srv/FreeSynergy/.scratch/c4/r3/fs-kernel-interfaces/crates/fs-kernel-registry" }
-fs-kernel-formats = { path = "/srv/FreeSynergy/.scratch/c4/r3/fs-kernel-interfaces/crates/fs-kernel-formats" }
-fs-kernel-module = { path = "/srv/FreeSynergy/.scratch/c4/r3/fs-kernel-interfaces/crates/fs-module" }
+fs-kernel-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "d359f37504c56894bf0e54241e384e6fde135d94" }
+fs-kernel-decision = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "d359f37504c56894bf0e54241e384e6fde135d94" }
+fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "d359f37504c56894bf0e54241e384e6fde135d94" }
+fs-kernel-formats = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "d359f37504c56894bf0e54241e384e6fde135d94" }
+fs-kernel-module = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "d359f37504c56894bf0e54241e384e6fde135d94" }
