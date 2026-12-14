@@ -11,10 +11,11 @@
 use fs_interfaces::module::kinds;
 use std::rc::Rc;
 
+use fs_interfaces::decision::{Decide, Ruling};
 use fs_interfaces::module::{
-    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, CommandFacts,
-    Context, Declaration, HiddenReason, Invocation, ModuleCore, ModuleRead, Page, PageQuery,
-    RecordView, Refusal, RightsRules, StepRef, Value, Verdict,
+    Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
+    CommandFacts, Context, Declaration, Denied, HiddenReason, Invocation, ModuleCore, ModuleRead,
+    Page, PageQuery, RecordView, Refusal, RightsRules, StepRef, Value, Verdict,
 };
 use fs_interfaces::object::{
     Answer, Answering, Bound, Command, Condition, ConditionMaker, Dispatch, Keyed, Link, Makers,
@@ -24,6 +25,16 @@ use fs_interfaces::owner::fake::person;
 use fs_rpc::handled::ReadForms;
 use fs_rpc::{Caller, Guarded, Ports, READ_COMMAND};
 use fs_types::{CheckedName, KindName, PersonRef, Utc};
+
+/// The yes of the rules.
+fn yes() -> Verdict {
+    Ruling::Yes(Allowed::new())
+}
+
+/// The no with `code`.
+fn no(code: &str) -> Verdict {
+    Ruling::No(Denied::parse(code).expect("a reason code"))
+}
 
 const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
 const SECOND: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e02";
@@ -38,8 +49,11 @@ pub fn kind() -> KindName {
 /// The second person is not given `struck`, may not `people.get` `locked`, and does not see the name of `grace`.
 struct Rules;
 
-impl RightsRules for Rules {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
+impl<'a> Decide<Ask<'a>> for Rules {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, ask: &Ask<'a>) -> Verdict {
         if ask.command == "people.get" {
             RULED.with_borrow_mut(|asked| asked.push(ask.record.unwrap_or_default().to_owned()));
         }
@@ -47,10 +61,13 @@ impl RightsRules for Rules {
         let struck = ask.command == READ_COMMAND && ask.record == Some("struck");
         let locked = ask.command == "people.get" && ask.record == Some("locked");
         if second && (struck || locked) {
-            return Verdict::deny("no-read");
+            return no("no-read");
         }
-        Verdict::Allow
+        yes()
     }
+}
+
+impl RightsRules for Rules {
     fn hidden(&self, who: &Context, record: &str, field: &str) -> Option<HiddenReason> {
         let second = *who.person() == person(SECOND);
         (second && record == "grace" && field == "name").then_some(HiddenReason::NoRight)

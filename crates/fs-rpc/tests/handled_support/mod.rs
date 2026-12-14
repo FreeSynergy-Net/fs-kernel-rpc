@@ -3,11 +3,12 @@
 //! Pattern: Test double (Fake + Spy) - `Tiny` counts its units and keeps every stamp its handlers saw.
 
 use crate::guarded_support::held::Held;
+use fs_interfaces::decision::{Decide, Ruling};
 use fs_interfaces::module::kinds;
 use fs_interfaces::module::{
-    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, CommandFacts,
-    Context, Declaration, HiddenReason, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
-    Verdict,
+    Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
+    CommandFacts, Context, Declaration, Denied, HiddenReason, ModuleRead, Page, PageQuery, Refusal,
+    RightsRules, StepRef, Verdict,
 };
 use fs_interfaces::object::{Handler, Handlers, Keyed, Registry, Reply, Stamped};
 use fs_interfaces::owner::fake::person;
@@ -17,6 +18,16 @@ use fs_types::Utc;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
+
+/// The yes of the rules.
+fn yes() -> Verdict {
+    Ruling::Yes(Allowed::new())
+}
+
+/// The no with `code`.
+fn no(code: &str) -> Verdict {
+    Ruling::No(Denied::parse(code).expect("a reason code"))
+}
 
 pub const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
 pub const CREATE: &str = "note.create";
@@ -43,17 +54,23 @@ impl Spy {
 /// Allows everything but a command on the record `no`.
 pub struct Rules(Asked);
 
-impl RightsRules for Rules {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
+impl<'a> Decide<Ask<'a>> for Rules {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, ask: &Ask<'a>) -> Verdict {
         self.0
             .lock()
             .unwrap()
             .push((ask.command.to_owned(), ask.at));
         if ask.record == Some("no") {
-            return Verdict::deny("no-right");
+            return no("no-right");
         }
-        Verdict::Allow
+        yes()
     }
+}
+
+impl RightsRules for Rules {
     fn hidden(&self, _: &Context, _: &str, _: &str) -> Option<HiddenReason> {
         None
     }

@@ -11,16 +11,27 @@
 use fs_interfaces::module::kinds;
 use std::rc::Rc;
 
+use fs_interfaces::decision::{Decide, Ruling};
 use fs_interfaces::module::{
-    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context,
-    Declaration, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, RecordView, Refusal,
-    RightsRules, StepRef, Value, Verdict,
+    Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
+    Context, Declaration, Denied, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery,
+    RecordView, Refusal, RightsRules, StepRef, Value, Verdict,
 };
 use fs_interfaces::object::{Disclosure, Dispatch, Link, Node, Stamped, TreeAsk};
 use fs_interfaces::owner::fake::person;
 use fs_kernel_rights::RecordKinds;
 use fs_rpc::{Caller, Guarded, Ports, READ_COMMAND};
 use fs_types::{CheckedName, KindName, PersonRef, Utc};
+
+/// The yes of the rules.
+fn yes() -> Verdict {
+    Ruling::Yes(Allowed::new())
+}
+
+/// The no with `code`.
+fn no(code: &str) -> Verdict {
+    Ruling::No(Denied::parse(code).expect("a reason code"))
+}
 
 pub const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
 pub const SECOND: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e02";
@@ -37,14 +48,20 @@ pub fn kind(name: &str) -> KindName {
 /// The second person does not see `struck`, nor the parent field of `loose`.
 pub struct Rules;
 
-impl RightsRules for Rules {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
+impl<'a> Decide<Ask<'a>> for Rules {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, ask: &Ask<'a>) -> Verdict {
         let second = *ask.who.person() == person(SECOND);
         if second && ask.command == READ_COMMAND && ask.record == Some("struck") {
-            return Verdict::deny("no-read");
+            return no("no-read");
         }
-        Verdict::Allow
+        yes()
     }
+}
+
+impl RightsRules for Rules {
     fn hidden(&self, who: &Context, record: &str, field: &str) -> Option<HiddenReason> {
         let second = *who.person() == person(SECOND);
         (second && record == "loose" && field == "parent").then_some(HiddenReason::NoRight)

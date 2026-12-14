@@ -8,11 +8,22 @@ use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
-use fs_interfaces::module::{Ask, Context, HiddenReason, RightsRules, Verdict};
+use fs_interfaces::decision::{Decide, Ruling};
+use fs_interfaces::module::{Allowed, Ask, Context, Denied, HiddenReason, RightsRules, Verdict};
 use fs_rpc::READ_COMMAND;
 use fs_types::{PersonRef, Utc};
 
 use super::{CREATE, SET};
+
+/// The yes of the rules.
+pub fn yes() -> Verdict {
+    Ruling::Yes(Allowed::new())
+}
+
+/// The no with `code`.
+pub fn no(code: &str) -> Verdict {
+    Ruling::No(Denied::parse(code).expect("a reason code"))
+}
 
 /// One question the rules were asked.
 #[derive(Clone, Debug)]
@@ -39,8 +50,11 @@ pub struct Rules {
     pub refuse_all: Arc<Mutex<Option<String>>>,
 }
 
-impl RightsRules for Rules {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
+impl<'a> Decide<Ask<'a>> for Rules {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, ask: &Ask<'a>) -> Verdict {
         self.asked.lock().unwrap().push(Asked {
             command: ask.command.into(),
             record: ask.record.map(Into::into),
@@ -49,35 +63,35 @@ impl RightsRules for Rules {
             claimed_program: ask.who.claimed().program.clone(),
         });
         if let Some(reason) = self.refuse_all.lock().unwrap().as_deref() {
-            return Verdict::deny(reason);
+            return no(reason);
         }
         if let Some(cutoff) = *self.cutoff.lock().unwrap() {
             if ask.at >= cutoff {
-                return Verdict::deny("right-ended");
+                return no("right-ended");
             }
         }
         match ask.command {
             READ_COMMAND => match ask.record {
-                Some(r) if self.unreadable.lock().unwrap().iter().any(|u| u == r) => {
-                    Verdict::deny("no-read")
-                }
-                _ => Verdict::Allow,
+                Some(r) if self.unreadable.lock().unwrap().iter().any(|u| u == r) => no("no-read"),
+                _ => yes(),
             },
-            CREATE => Verdict::Allow,
-            SET if self.setters.lock().unwrap().contains(ask.who.person()) => Verdict::Allow,
-            "change.revert" if self.revert_ok.load(Ordering::SeqCst) => Verdict::Allow,
-            "change.revert" => Verdict::deny("no-revert"),
+            CREATE => yes(),
+            SET if self.setters.lock().unwrap().contains(ask.who.person()) => yes(),
+            "change.revert" if self.revert_ok.load(Ordering::SeqCst) => yes(),
+            "change.revert" => no("no-revert"),
             _ => match ask
                 .record
                 .and_then(|r| self.owners.lock().unwrap().get(r).cloned())
             {
-                Some(owner) if &owner == ask.who.person() => Verdict::Allow,
-                Some(_) => Verdict::deny("not-owner"),
-                None => Verdict::deny("unknown-record"),
+                Some(owner) if &owner == ask.who.person() => yes(),
+                Some(_) => no("not-owner"),
+                None => no("unknown-record"),
             },
         }
     }
+}
 
+impl RightsRules for Rules {
     fn hidden(&self, who: &Context, record: &str, field: &str) -> Option<HiddenReason> {
         // No record named: nothing is known to be hidden (the wrapper must not rely on this: it blanks the field itself).
         if record.is_empty() {

@@ -10,13 +10,24 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
+use fs_interfaces::decision::{Decide, Ruling};
 use fs_interfaces::module::{
-    Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
-    HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, RecordView, Refusal, RightsRules,
-    StepRef, Verdict,
+    Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context,
+    Declaration, Denied, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, RecordView,
+    Refusal, RightsRules, StepRef, Verdict,
 };
 use fs_interfaces::object::{Command, Stamped};
 use fs_types::Utc;
+
+/// The yes of the rules.
+fn yes() -> Verdict {
+    Ruling::Yes(Allowed::new())
+}
+
+/// The no with `code`.
+fn no(code: &str) -> Verdict {
+    Ruling::No(Denied::parse(code).expect("a reason code"))
+}
 
 pub(super) type Log = Arc<Mutex<Vec<String>>>;
 
@@ -27,15 +38,20 @@ fn log(into: &Log, line: &str) {
 /// Everyone may do everything, except see the record `secret`.
 pub(super) struct Rules(pub(super) Log);
 
-impl RightsRules for Rules {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
+impl<'a> Decide<Ask<'a>> for Rules {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, ask: &Ask<'a>) -> Verdict {
         log(&self.0, &format!("rules:{}", ask.command));
         if ask.record == Some("secret") {
-            return Verdict::deny("hidden-record");
+            return no("hidden-record");
         }
-        Verdict::Allow
+        yes()
     }
+}
 
+impl RightsRules for Rules {
     fn hidden(&self, _: &Context, _: &str, _: &str) -> Option<HiddenReason> {
         None
     }

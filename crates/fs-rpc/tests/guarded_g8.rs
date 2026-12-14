@@ -22,12 +22,13 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use capnp::capability::FromClientHook;
+use fs_interfaces::decision::{Decide, Ruling};
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::fake::{CREATE as OWNED_CREATE, OwnerOnlyModule, SET as OWNED_SET};
 use fs_interfaces::module::{
-    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context,
-    Declaration, FeedBreak, Follow, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, Refusal,
-    RightsRules, StepRef, Verdict,
+    Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
+    Context, Declaration, Denied, FeedBreak, Follow, HiddenReason, ModuleCore, ModuleRead, Page,
+    PageQuery, Refusal, RightsRules, StepRef, Verdict,
 };
 use fs_interfaces::object::Stamped;
 use fs_interfaces::owner::fake::person;
@@ -39,6 +40,16 @@ use fs_module::{
 use fs_rpc::{Caller, Guarded, PerConnection, Ports};
 use fs_types::{PersonRef, Utc};
 use guarded_support::client::{invoke, run};
+
+/// The yes of the rules.
+fn yes() -> Verdict {
+    Ruling::Yes(Allowed::new())
+}
+
+/// The no with `code`.
+fn no(code: &str) -> Verdict {
+    Ruling::No(Denied::parse(code).expect("a reason code"))
+}
 
 const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
 const STRANGER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e99";
@@ -69,10 +80,16 @@ async fn suite<M: ModuleCore>(core: M, blob: bool) -> Report {
 /// The rules say yes to everything (the wrong rules of counter-proof ii).
 struct AllowAll;
 
-impl RightsRules for AllowAll {
-    fn may(&self, _: &Ask<'_>) -> Verdict {
-        Verdict::Allow
+impl<'a> Decide<Ask<'a>> for AllowAll {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, _: &Ask<'a>) -> Verdict {
+        yes()
     }
+}
+
+impl RightsRules for AllowAll {
     fn hidden(&self, _: &Context, _: &str, _: &str) -> Option<HiddenReason> {
         None
     }

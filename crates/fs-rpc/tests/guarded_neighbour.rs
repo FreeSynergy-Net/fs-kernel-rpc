@@ -6,7 +6,10 @@
 mod guarded_support;
 mod tree_support;
 
-use fs_interfaces::module::{Ask, Context, HiddenReason, PageQuery, RightsRules, Verdict};
+use fs_interfaces::decision::{Decide, Ruling};
+use fs_interfaces::module::{
+    Allowed, Ask, Context, Denied, HiddenReason, PageQuery, RightsRules, Verdict,
+};
 use fs_interfaces::object::{Command, Dispatch, Link, PROVABLE, ProofAsk, Sight};
 use fs_interfaces::owner::fake::person;
 use fs_kernel_rights::{KindSet, OwnerOnly, PublishedRead};
@@ -14,6 +17,16 @@ use fs_rpc::{Caller, Guarded, NeighbourRead, NoPermits, Ports, ProviderName, Rea
 use fs_types::CheckedName;
 use guarded_support::client::run;
 use tree_support::*;
+
+/// The yes of the rules.
+fn yes() -> Verdict {
+    Ruling::Yes(Allowed::new())
+}
+
+/// The no with `code`.
+fn no(code: &str) -> Verdict {
+    Ruling::No(Denied::parse(code).expect("a reason code"))
+}
 
 fn publisher(ports: Ports) -> Guarded<Store> {
     let offers = KindSet::of([kind(OFFER)]);
@@ -71,10 +84,16 @@ fn a_read_link_without_the_shipped_profile_reads_nothing() {
 /// Pattern: Test double - rules that refuse nobody anything.
 struct AllowAll;
 
-impl RightsRules for AllowAll {
-    fn may(&self, _: &Ask<'_>) -> Verdict {
-        Verdict::Allow
+impl<'a> Decide<Ask<'a>> for AllowAll {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, _: &Ask<'a>) -> Verdict {
+        yes()
     }
+}
+
+impl RightsRules for AllowAll {
     fn hidden(&self, _: &Context, _: &str, _: &str) -> Option<HiddenReason> {
         None
     }
@@ -83,14 +102,20 @@ impl RightsRules for AllowAll {
 /// Pattern: Test double - rules that go by the person alone: the owner sees everything, anybody else nothing.
 struct OwnerByPerson;
 
-impl RightsRules for OwnerByPerson {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
+impl<'a> Decide<Ask<'a>> for OwnerByPerson {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, ask: &Ask<'a>) -> Verdict {
         if *ask.who.person() == person(OWNER) {
-            Verdict::Allow
+            yes()
         } else {
-            Verdict::deny("not-the-owner")
+            no("not-the-owner")
         }
     }
+}
+
+impl RightsRules for OwnerByPerson {
     fn hidden(&self, who: &Context, _: &str, _: &str) -> Option<HiddenReason> {
         (*who.person() != person(OWNER)).then_some(HiddenReason::NoRight)
     }

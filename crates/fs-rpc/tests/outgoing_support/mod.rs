@@ -8,11 +8,13 @@ use std::rc::Rc;
 
 use capnp::capability::FromClientHook;
 use fs_interfaces::common_capnp::problem;
+use fs_interfaces::decision::{Decide, Ruling};
 use fs_interfaces::formsource_capnp::{conflict, form_source};
 use fs_interfaces::module::{
-    Applied, Ask, Blob, ChangeFeed, ChangeKind, ChangePage, ChangeRef, ChangesQuery, ClearedRevert,
-    CommandFacts, Conflict, Context, Declaration, FieldClash, Follow, HiddenReason, ModuleCore,
-    ModuleRead, Origin, Page, PageQuery, RecordView, Refusal, RightsRules, StepRef, Verdict,
+    Allowed, Applied, Ask, Blob, ChangeFeed, ChangeKind, ChangePage, ChangeRef, ChangesQuery,
+    ClearedRevert, CommandFacts, Conflict, Context, Declaration, Denied, FieldClash, Follow,
+    HiddenReason, ModuleCore, ModuleRead, Origin, Page, PageQuery, RecordView, Refusal,
+    RightsRules, StepRef, Verdict,
 };
 use fs_interfaces::object::{
     Budget, Command, DEPTH, Dispatch, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS, Stamped,
@@ -22,6 +24,16 @@ use fs_types::Utc;
 
 use crate::guarded_support::client::watch_in;
 use crate::guarded_support::held::Held;
+
+/// The yes of the rules.
+fn yes() -> Verdict {
+    Ruling::Yes(Allowed::new())
+}
+
+/// The no with `code`.
+fn no(code: &str) -> Verdict {
+    Ruling::No(Denied::parse(code).expect("a reason code"))
+}
 
 pub const DO: &str = "odd.do";
 const SECRET: &str = "inner-secret";
@@ -41,10 +53,16 @@ pub fn declared() -> Declaration {
 
 struct Everything;
 
-impl RightsRules for Everything {
-    fn may(&self, _: &Ask<'_>) -> Verdict {
-        Verdict::Allow
+impl<'a> Decide<Ask<'a>> for Everything {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, _: &Ask<'a>) -> Verdict {
+        yes()
     }
+}
+
+impl RightsRules for Everything {
     fn hidden(&self, _: &Context, _: &str, _: &str) -> Option<HiddenReason> {
         None
     }
