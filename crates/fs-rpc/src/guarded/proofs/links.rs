@@ -86,6 +86,13 @@ impl Redeemer {
     pub(crate) fn actor(&self) -> Option<fs_kernel_interfaces::module::Actor> {
         self.seat.as_deref().map(|seat| seat.context().actor())
     }
+
+    /// The program the seat of this link is attested as (none for a link between modules).
+    pub(crate) fn program(&self) -> Option<fs_kernel_interfaces::module::ProgramName> {
+        self.seat
+            .as_deref()
+            .and_then(|seat| seat.context().program().cloned())
+    }
 }
 
 impl<M: ModuleCore> Keyed for Linked<M> {

@@ -15,7 +15,7 @@ use fs_types::Utc;
 
 use super::Maker;
 use crate::transport::Caller;
-use crate::{ActorOfConnection, AllBots};
+use crate::{ActorOfConnection, AllBots, Attested};
 
 /// The word the system id of a linked connection says. No rule grants anything by it.
 pub(super) const IN_PROCESS: &str = "in-process";
@@ -34,6 +34,7 @@ pub struct Composition {
     /// The user the root named ([`Composition::as_os_user`]).
     pub(super) own: Option<Caller>,
     pub(super) now: Option<Now>,
+    window: Option<Attested>,
 }
 
 impl Composition {
@@ -49,6 +50,7 @@ impl Composition {
             actors: BTreeMap::new(),
             own: None,
             now: None,
+            window: None,
         }
     }
 
@@ -88,6 +90,31 @@ impl Composition {
     pub(super) fn actor_of(&self, provider: &str) -> Actors {
         let named = self.actors.get(provider).cloned();
         named.unwrap_or_else(|| Arc::new(AllBots))
+    }
+
+    /// What the HOST (the starter) attests about the connection of the program's WINDOW: the one connection of each
+    /// [`Hold`](crate::Hold) ([`Hold::call`](crate::Hold::call) jobs), never a link between modules (redeem, read link). Only
+    /// [`Attested::Program`] is accepted ([`hold_linked`](super::hold_linked) refuses another kind with `InvalidInput`):
+    /// [`Attested::Module`] stays what the door stamps from a link it made. Without this call the window has no attestation.
+    ///
+    /// SECURITY: only the host hands one; the door never takes it from the wire.
+    pub fn with_window_attested(mut self, attested: Attested) -> Self {
+        self.window = Some(attested);
+        self
+    }
+
+    /// The attestation of the window, checked: ONE place that refuses a kind the window may not carry.
+    ///
+    /// # Errors
+    /// `InvalidInput`: the window was handed an attestation that is not a program.
+    pub(super) fn window_stamp(&self) -> io::Result<Option<Attested>> {
+        match &self.window {
+            None => Ok(None),
+            Some(program @ Attested::Program(_)) => Ok(Some(program.clone())),
+            Some(_) => Err(refused(
+                "the window may be attested as a program only".to_owned(),
+            )),
+        }
     }
 
     /// Another "now" than the clock of the system.

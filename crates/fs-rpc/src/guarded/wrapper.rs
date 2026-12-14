@@ -184,6 +184,17 @@ impl<M: ModuleCore> Guarded<M> {
         let seat = self.ports.seat_attested(caller, run, self.attested.clone());
         self.connect_seat(seat.map(Rc::new))
     }
+
+    /// The connection of the WINDOW of the program ([`Composition::with_window_attested`](crate::linked::Composition)): `attested`
+    /// stands in place of the attestation of the door for this ONE connection; the door itself keeps its own.
+    pub(crate) fn connect_window(
+        &self,
+        caller: &Caller,
+        attested: Attested,
+    ) -> form_source::Client {
+        let seat = self.ports.seat_attested(caller, None, Some(attested));
+        self.connect_seat(seat.map(Rc::new))
+    }
 }
 
 /// Pattern: Factory per connection - every connection of this door is a seat of one run.

@@ -7,6 +7,7 @@
 use std::io;
 use std::rc::Rc;
 
+use capnp::capability::Client;
 use fs_kernel_interfaces::module::ModuleCore;
 use fs_kernel_interfaces::object::Keyed;
 use fs_kernel_rights::KindSet;
@@ -15,7 +16,7 @@ use futures::future::LocalBoxFuture;
 
 use super::Start;
 use crate::transport::{Caller, PerConnection};
-use crate::{Guarded, ProviderName, Reader, ReaderList, Redeemer};
+use crate::{Attested, Guarded, ProviderName, Reader, ReaderList, Redeemer};
 
 /// One file of a module's catalog, compiled in: what an installed module has in its folder (`commands.json`, `forms.json`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,6 +62,13 @@ pub trait Made: PerConnection {
     /// names for it and ignores it everywhere else.
     fn me(&self) -> Option<PersonRef> {
         None
+    }
+
+    /// The connection of the WINDOW of the program, whose host attests `attested` ([`Composition::with_window_attested`]). Only
+    /// the root calls it, for the one connection of each [`Hold`](crate::Hold), never for a link between modules. The default is
+    /// [`bootstrap`](PerConnection::bootstrap) WITHOUT the attestation (fails closed: no program); a door overrides it.
+    fn window(&mut self, caller: &Caller, _attested: Attested) -> Client {
+        self.bootstrap(caller)
     }
 
     /// The door other modules redeem proofs at, if the module issues proofs.
@@ -110,6 +118,10 @@ impl<M: ModuleCore> Redeemable for Guarded<M> {
 
 /// A module that is its door and nothing more.
 impl<M: ModuleCore> Made for Guarded<M> {
+    fn window(&mut self, caller: &Caller, attested: Attested) -> Client {
+        self.connect_window(caller, attested).client
+    }
+
     fn redeemable(&self) -> Option<&dyn Redeemable> {
         Some(self)
     }

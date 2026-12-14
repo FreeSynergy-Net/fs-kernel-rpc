@@ -24,7 +24,7 @@ use tokio_util::task::TaskTracker;
 use super::composition::{Composition, order};
 use super::{Made, Maker, Start};
 use crate::hold_call::Call;
-use crate::{Caller, FINISH_TIMEOUT, Hold, Stop, Underway};
+use crate::{Attested, Caller, FINISH_TIMEOUT, Hold, Stop, Underway};
 use links::{neighbours_of, owners_of};
 
 mod links;
@@ -32,6 +32,8 @@ mod links;
 mod reader_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod window_tests;
 
 const CLOSE_GRACE: Duration = Duration::from_millis(100);
 
@@ -88,6 +90,7 @@ pub fn hold_linked(
     let mut handles = Vec::new();
     let mut wires = BTreeMap::new();
     // Refused here, before a thread or a module exists.
+    composition.window_stamp()?;
     for maker in order(&makers, &composition.owner_from)? {
         let (calls, received) = unbounded_channel::<Call>();
         let (stop, dropped) = oneshot::channel();
@@ -154,7 +157,9 @@ fn run(
         let served = TaskTracker::new();
         for module in living {
             if let Some(wire) = wires.remove(&module.key) {
-                served.spawn_local(serve(module, wire, composition.caller()));
+                // Checked in `hold_linked` already; the window alone gets the stamp.
+                let window = composition.window_stamp().ok().flatten();
+                served.spawn_local(serve(module, wire, composition.caller(), window));
             }
         }
         let _ = ready.send(Ok(()));
@@ -234,7 +239,7 @@ async fn finish(key: &str, underway: &Underway) {
 }
 
 /// One module: its ONE connection, its jobs, its end.
-async fn serve(living: Living, wire: Wire, caller: Caller) {
+async fn serve(living: Living, wire: Wire, caller: Caller, window: Option<Attested>) {
     let Living {
         key,
         mut module,
@@ -246,7 +251,10 @@ async fn serve(living: Living, wire: Wire, caller: Caller) {
         mut dropped,
         ended,
     } = wire;
-    let client: Client = module.bootstrap(&caller);
+    let client: Client = match window {
+        Some(attested) => module.window(&caller, attested),
+        None => module.bootstrap(&caller),
+    };
     let jobs = TaskTracker::new();
     loop {
         tokio::select! {
