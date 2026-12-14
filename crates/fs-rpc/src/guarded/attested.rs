@@ -3,8 +3,9 @@
 //! Pattern: Value Object (a closed value of two kinds) applied at ONE place ([`Attested::context_for`]). Deviation: none.
 //!
 //! The door never takes the program or the module from the wire ([`Claimed::program`](fs_kernel_interfaces::module::Claimed) is a
-//! call argument and is no proof). Only the layer that owns the connection - the starter, the composition root - hands one in,
-//! from what IT proved (an installed identity, a key it holds, a link it made). No host hands one: no program, no module seat.
+//! call argument and is no proof). `Module` is made only by the door's own link stamping (`Ports::neighbour_seat`, the read link
+//! the door holds); `Program` is what the starter hands for the program's window, through `Composition::with_window_attested`.
+//! No attestation: no program, no module seat.
 
 use fs_kernel_interfaces::module::{
     Actor, Caller as WhoCaller, Connection, Context, ModuleSeat, ProgramName,
