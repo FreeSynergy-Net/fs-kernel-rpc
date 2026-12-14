@@ -4,9 +4,10 @@
 
 use std::sync::{Arc, Mutex};
 
+use fs_interfaces::decision::{Decide, Ruling};
 use fs_interfaces::module::{
-    Actor, Ask, Caller, Connection, Context, HiddenReason, READ_COMMAND, REVERT_COMMAND,
-    RightsRules, START_COMMAND, Verdict, WATCH_COMMAND,
+    Actor, Allowed, Ask, Caller, Connection, Context, Denied, HiddenReason, READ_COMMAND,
+    REVERT_COMMAND, RightsRules, START_COMMAND, Verdict, WATCH_COMMAND,
 };
 use fs_interfaces::owner::fake::{person, sample};
 use fs_kernel_rights::{
@@ -38,6 +39,16 @@ fn caller() -> Caller {
     }
 }
 
+/// The yes of the rules.
+fn yes() -> Verdict {
+    Ruling::Yes(Allowed::new())
+}
+
+/// The no with `code`.
+fn no(code: &str) -> Verdict {
+    Ruling::No(Denied::parse(code).expect("a reason code"))
+}
+
 /// A context on a living connection (the returned `Connection` keeps it alive).
 fn context(actor: Actor, who: PersonRef) -> (Context, Connection) {
     let connection = Connection::new();
@@ -46,7 +57,7 @@ fn context(actor: Actor, who: PersonRef) -> (Context, Connection) {
 }
 
 fn may(rules: &dyn RightsRules, who: &Context, command: &str) -> Verdict {
-    rules.may(&Ask::new(who, command, Some("r1"), Utc::from_millis(0)))
+    rules.decide(&Ask::new(who, command, Some("r1"), Utc::from_millis(0)))
 }
 
 fn hidden(rules: &dyn RightsRules, who: &Context) -> Option<HiddenReason> {
@@ -55,7 +66,7 @@ fn hidden(rules: &dyn RightsRules, who: &Context) -> Option<HiddenReason> {
 
 /// Every key and the field answer `code` (`None` = allowed, nothing hidden).
 fn answers(rules: &dyn RightsRules, who: &Context, code: Option<&str>) {
-    let verdict = code.map_or(Verdict::Allow, Verdict::deny);
+    let verdict = code.map_or_else(yes, no);
     for key in KEYS {
         assert_eq!(may(rules, who, key), verdict, "{key}");
     }
@@ -76,7 +87,7 @@ fn t1_owner_only_answers_like_the_person_rules() {
     answers(&rules, &other_bot, Some("not-a-person"));
     // Without a record the answer is the same.
     let ask = Ask::new(&me, "me.create", None, Utc::from_millis(0));
-    assert_eq!(rules.may(&ask), Verdict::Allow);
+    assert_eq!(rules.decide(&ask), yes());
 }
 
 #[test]
@@ -165,8 +176,8 @@ impl OwnerExtra for Locked {
 fn t5_an_extra_adds_its_refusal_for_the_owner() {
     let rules = OwnerOnly::extended(sample(), Locked);
     let (me, _a) = context(Actor::Person, sample());
-    assert_eq!(may(&rules, &me, "profile.delete"), Verdict::deny("locked"));
-    assert_eq!(may(&rules, &me, "me.create"), Verdict::Allow);
+    assert_eq!(may(&rules, &me, "profile.delete"), no("locked"));
+    assert_eq!(may(&rules, &me, "me.create"), yes());
     assert_eq!(hidden(&rules, &me), Some(HiddenReason::Sensitive));
     assert_eq!(rules.hidden(&me, "r2", "name"), None);
     assert_eq!(rules.hidden(&me, "r1", "note"), None);
@@ -183,7 +194,7 @@ fn t6_only_the_listed_commands_pass() {
     let rules = OwnerOnly::extended(sample(), OnlyCommands::new(reads));
     let (me, _a) = context(Actor::Person, sample());
     for key in [READ_COMMAND, WATCH_COMMAND, "capture.list"] {
-        assert_eq!(may(&rules, &me, key), Verdict::Allow, "{key}");
+        assert_eq!(may(&rules, &me, key), yes(), "{key}");
     }
     for key in [
         "capture.take",
@@ -193,7 +204,7 @@ fn t6_only_the_listed_commands_pass() {
         "capture",
         "",
     ] {
-        assert_eq!(may(&rules, &me, key), Verdict::deny("read-only"), "{key}");
+        assert_eq!(may(&rules, &me, key), no("read-only"), "{key}");
     }
     assert_eq!(hidden(&rules, &me), None);
     let (other, _c) = context(Actor::Person, stranger());

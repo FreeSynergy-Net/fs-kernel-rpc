@@ -2,13 +2,14 @@
 //!
 //! Pattern: Specification + Strategy by kind - [`PublishedRead`] answers ONE question itself (a read of a record whose kind
 //! is published) and hands every other one to the rules it wraps. Deviation: the contract's `Ask` carries no kind, so the
-//! module says it per record ([`RecordKinds`]). Behind `RightsRules`, so the decision standard needs one adapter later.
+//! module says it per record ([`RecordKinds`]). It is a `Decide` of the decision standard.
 //! Extends: `fs_interfaces::module::RightsRules`
 
 use std::collections::BTreeSet;
 
+use fs_interfaces::decision::{Decide, Ruling};
 use fs_interfaces::module::{
-    Ask, Caller, Context, HiddenReason, READ_COMMAND, RightsRules, Verdict,
+    Allowed, Ask, Caller, Context, Denied, HiddenReason, READ_COMMAND, RightsRules, Verdict,
 };
 use fs_types::KindName;
 
@@ -146,17 +147,22 @@ impl<K: RecordKinds, R: RightsRules> PublishedRead<K, R> {
     }
 }
 
-impl<K: RecordKinds, R: RightsRules> RightsRules for PublishedRead<K, R> {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
+impl<'a, K: RecordKinds, R: RightsRules> Decide<Ask<'a>> for PublishedRead<K, R> {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, ask: &Ask<'a>) -> Verdict {
         let read = ask.command == READ_COMMAND
             && ask.record.is_some_and(|record| self.open(ask.who, record));
         if read {
-            Verdict::Allow
+            Ruling::Yes(Allowed::new())
         } else {
-            self.rest.may(ask)
+            self.rest.decide(ask)
         }
     }
+}
 
+impl<K: RecordKinds, R: RightsRules> RightsRules for PublishedRead<K, R> {
     fn hidden(&self, who: &Context, record: &str, field: &str) -> Option<HiddenReason> {
         if self.open(who, record) {
             None

@@ -2,7 +2,11 @@
 //!
 //! Pattern: Value Object - parsed once, then only handed on; it turns itself into the verdict of the contract.
 
-use fs_interfaces::module::Verdict;
+use fs_interfaces::decision::Ruling;
+use fs_interfaces::module::{Denied, Verdict};
+
+/// The code of a no whose own code was not a word the contract takes (never reached by a code made with `parse`).
+const FALLBACK: &str = "refused";
 
 /// The longest code taken.
 const MAX: usize = 64;
@@ -17,6 +21,10 @@ impl RefusalCode {
     pub const fn parse(text: &'static str) -> Option<Self> {
         let bytes = text.as_bytes();
         if bytes.is_empty() || bytes.len() > MAX {
+            return None;
+        }
+        // A code starts with a letter, like every dotted word of the decision standard.
+        if !bytes[0].is_ascii_lowercase() {
             return None;
         }
         let mut i = 0;
@@ -42,10 +50,17 @@ impl RefusalCode {
         self.0
     }
 
-    /// The refusal of the contract with this code.
+    /// The no of the contract with this code.
+    #[must_use]
+    pub fn denied(self) -> Denied {
+        // `parse` only lets a dotted word through, so `parse` here cannot fail; the fallback keeps a no a no.
+        Denied::parse(self.0).unwrap_or(Denied::fixed(FALLBACK))
+    }
+
+    /// The ruling of the contract with this code: a no.
     #[must_use]
     pub fn verdict(self) -> Verdict {
-        Verdict::deny(self.0)
+        Ruling::No(self.denied())
     }
 
     /// For the codes of this crate: a bad one does not compile.

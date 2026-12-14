@@ -6,7 +6,10 @@
 //! when the port says so.
 //! Extends: `fs_interfaces::module::RightsRules`
 
-use fs_interfaces::module::{Actor, Ask, Caller, Context, HiddenReason, RightsRules, Verdict};
+use fs_interfaces::decision::{Decide, Ruling};
+use fs_interfaces::module::{
+    Actor, Allowed, Ask, Caller, Context, Denied, HiddenReason, RightsRules, Verdict,
+};
 use fs_types::PersonRef;
 
 use crate::code::{NO_CONNECTION, NOT_A_PERSON, NOT_THE_OWNER, RefusalCode};
@@ -51,13 +54,18 @@ impl<E: OwnerExtra, O: InstallationOwner> OwnerOnly<E, O> {
     }
 }
 
-impl<E: OwnerExtra, O: InstallationOwner> RightsRules for OwnerOnly<E, O> {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
+impl<'a, E: OwnerExtra, O: InstallationOwner> Decide<Ask<'a>> for OwnerOnly<E, O> {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, ask: &Ask<'a>) -> Verdict {
         self.stranger(ask.who)
             .or_else(|| self.extra.refuse(ask))
-            .map_or(Verdict::Allow, RefusalCode::verdict)
+            .map_or(Ruling::Yes(Allowed::new()), RefusalCode::verdict)
     }
+}
 
+impl<E: OwnerExtra, O: InstallationOwner> RightsRules for OwnerOnly<E, O> {
     fn hidden(&self, who: &Context, record: &str, field: &str) -> Option<HiddenReason> {
         if self.stranger(who).is_some() {
             return Some(HiddenReason::NoRight);
