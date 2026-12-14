@@ -8,6 +8,8 @@ use std::path::PathBuf;
 use fs_rpc::ServerIdentity;
 use fs_rpc::handled::Parts;
 use fs_types::PersonRef;
+use fs_types::ProviderName;
+use fs_types::contract_name::CheckedName;
 
 use crate::{DataDir, ModuleName};
 
@@ -31,6 +33,15 @@ pub trait ModuleService {
     /// The data folder when no `--data` names one: `modules/<name>`. `None`: there is none here, so `--data` is needed.
     fn default_data(&self) -> Option<PathBuf> {
         fs_rpc::default_data_dir(&self.module().data())
+    }
+
+    /// Who provides, as the empty door says it in `hello` before the module exists (`serve_late`). The default is the module's
+    /// name; a name that is not a provider name (it starts with a digit) gets `module-` in front, so the answer is always one.
+    fn provider(&self) -> ProviderName {
+        let name = self.module().as_str();
+        ProviderName::parse(name)
+            .or_else(|_| ProviderName::parse(&format!("module-{name}")))
+            .expect("a module name (at most 40 bytes of a-z, 0-9, hyphens) is a provider name with `module-` in front")
     }
 }
 

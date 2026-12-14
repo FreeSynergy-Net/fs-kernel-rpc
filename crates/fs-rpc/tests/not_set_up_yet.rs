@@ -62,49 +62,52 @@ const NOT_SET_UP: &str = "form-source-not-set-up-yet";
 const UNAVAILABLE: &str = "form-source-unavailable";
 
 async fn read_page(
-    c: &form_source::Client,
+    door: &form_source::Client,
 ) -> capnp::Result<(usize, String, bool, String, String)> {
-    let mut req = c.page_request();
+    let mut req = door.page_request();
     req.get().set_form("notes@1.0.0");
-    let r = req.send().promise.await?;
-    let a = r.get()?;
-    let p = a.get_page()?;
-    let (kind, text) = if p.has_notice() {
-        let n = p.get_notice()?;
+    let response = req.send().promise.await?;
+    let answer = response.get()?;
+    let page = answer.get_page()?;
+    let (kind, text) = if page.has_notice() {
+        let n = page.get_notice()?;
         (n.get_kind()?.to_string()?, n.get_text()?.to_string()?)
     } else {
         (String::new(), String::new())
     };
     Ok((
-        p.get_records()?.len() as usize,
-        String::from_utf8(a.get_next()?.get_opaque()?.to_vec()).unwrap(),
-        p.get_has_total(),
+        page.get_records()?.len() as usize,
+        String::from_utf8(answer.get_next()?.get_opaque()?.to_vec()).unwrap(),
+        page.get_has_total(),
         kind,
         text,
     ))
 }
 
 /// Every call that has no module behind it: what it answers (type, status). Writes answer `failed` + problem.
-async fn all_calls(c: &form_source::Client) -> Vec<(String, u16)> {
+async fn all_calls(door: &form_source::Client) -> Vec<(String, u16)> {
     let mut got = Vec::new();
-    let w = invoke(c, CREATE, "", &[("text", "x")]).await;
-    got.push((w.kind, w.status));
-    let w = invoke_if(c, CREATE, "", &[("text", "x")], "").await;
-    got.push((w.kind, w.status));
-    let req = c.revert_request();
-    let r = req.send().promise.await.unwrap();
-    assert!(r.get().unwrap().get_failed());
-    let p = r.get().unwrap().get_problem().unwrap();
-    got.push((p.get_type().unwrap().to_string().unwrap(), p.get_status()));
-    let e = c.blob_request().send().promise.await.err().unwrap();
+    let wrote = invoke(door, CREATE, "", &[("text", "x")]).await;
+    got.push((wrote.kind, wrote.status));
+    let wrote = invoke_if(door, CREATE, "", &[("text", "x")], "").await;
+    got.push((wrote.kind, wrote.status));
+    let req = door.revert_request();
+    let reply = req.send().promise.await.unwrap();
+    assert!(reply.get().unwrap().get_failed());
+    let problem = reply.get().unwrap().get_problem().unwrap();
+    got.push((
+        problem.get_type().unwrap().to_string().unwrap(),
+        problem.get_status(),
+    ));
+    let e = door.blob_request().send().promise.await.err().unwrap();
     got.push(refused(&e));
-    let e = c.changes_request().send().promise.await.err().unwrap();
+    let e = door.changes_request().send().promise.await.err().unwrap();
     got.push(refused(&e));
-    let e = c.tree_request().send().promise.await.err().unwrap();
+    let e = door.tree_request().send().promise.await.err().unwrap();
     got.push(refused(&e));
-    let e = c.introduce_request().send().promise.await.err().unwrap();
+    let e = door.introduce_request().send().promise.await.err().unwrap();
     got.push(refused(&e));
-    let e = c.watch_request().send().promise.await.err().unwrap();
+    let e = door.watch_request().send().promise.await.err().unwrap();
     got.push(refused(&e));
     got
 }

@@ -32,12 +32,6 @@ enum Said {
     Moved,
 }
 
-/// What a call gets: the refusal to give, or the word to connect again. Matched only in [`EmptyDoor::answer`].
-enum Answer {
-    Refuse(Refusal),
-    Again,
-}
-
 /// Pattern: Null Object - one `FormSource` capability per connection, all sharing ONE [`Said`]. A clone is the same door.
 #[derive(Clone)]
 pub(super) struct EmptyDoor {
@@ -67,30 +61,27 @@ impl EmptyDoor {
         *self.said.borrow_mut() = Said::Moved;
     }
 
-    fn answer(&self) -> Answer {
+    /// The refusal this call gets, or "connect again" (`Err`) after the hand-over.
+    #[allow(clippy::result_large_err)] // not the contract's `Refusal` in an error position: the error is the RPC one
+    fn refusal(&self) -> Result<Refusal, capnp::Error> {
         match &*self.said.borrow() {
-            Said::Waiting(problem) => Answer::Refuse(problem.refusal()),
-            Said::Moved => Answer::Again,
+            Said::Waiting(problem) => Ok(problem.refusal()),
+            Said::Moved => Err(again()),
         }
     }
 
     /// The refusal of a call that has no partial answer, or "connect again".
     fn refuse(&self) -> capnp::Error {
-        match self.answer() {
-            Answer::Refuse(refusal) => refusal_error(&refusal),
-            Answer::Again => again(),
+        match self.refusal() {
+            Ok(refusal) => refusal_error(&refusal),
+            Err(again) => again,
         }
     }
 
     /// The answer of a write: `failed` + `problem`, as `Conn` writes it; or "connect again".
     fn failed(&self, write: impl FnOnce(&Refusal)) -> Result<(), capnp::Error> {
-        match self.answer() {
-            Answer::Refuse(refusal) => {
-                write(&refusal);
-                Ok(())
-            }
-            Answer::Again => Err(again()),
-        }
+        write(&self.refusal()?);
+        Ok(())
     }
 }
 

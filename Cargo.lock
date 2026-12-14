@@ -741,7 +741,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-providers"
-version = "0.6.6"
+version = "0.6.7"
 dependencies = [
  "capnp",
  "fs-trusted-path",
@@ -757,7 +757,7 @@ checksum = "8490b1ff68187398538b758b36ebc1a0f09d8ce38ed9bf520df11cd372a20a73"
 
 [[package]]
 name = "fs-kernel-rights"
-version = "0.6.6"
+version = "0.6.7"
 dependencies = [
  "fs-interfaces",
  "fs-types",
@@ -765,7 +765,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-kit"
-version = "0.6.6"
+version = "0.6.7"
 dependencies = [
  "capnp",
  "fs-interfaces",
@@ -779,8 +779,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-shell"
-version = "0.6.6"
+version = "0.6.7"
 dependencies = [
+ "capnp",
  "fs-interfaces",
  "fs-kernel-rights",
  "fs-rpc",
@@ -788,6 +789,8 @@ dependencies = [
  "rustix 1.1.6",
  "serde_json",
  "tempfile",
+ "tokio",
+ "toml",
 ]
 
 [[package]]
@@ -841,7 +844,7 @@ dependencies = [
 
 [[package]]
 name = "fs-rpc"
-version = "0.6.6"
+version = "0.6.7"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -881,7 +884,7 @@ dependencies = [
 
 [[package]]
 name = "fs-settings-rpc"
-version = "0.6.6"
+version = "0.6.7"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -899,7 +902,7 @@ dependencies = [
 
 [[package]]
 name = "fs-trusted-path"
-version = "0.6.6"
+version = "0.6.7"
 dependencies = [
  "fs-trusted-path",
  "rustix 1.1.6",

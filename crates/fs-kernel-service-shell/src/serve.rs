@@ -5,6 +5,7 @@
 //! Extends: `fs_rpc::run_until_signal_serving`
 
 use std::io::{self, Write};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use fs_interfaces::owner::LocalOwner;
@@ -28,23 +29,13 @@ pub fn serve<S: DoorStart>(
 ) -> ExitCode {
     let identity = start.identity();
     let name = identity.program.clone();
-    let (sample, socket, data) = match args.asked(start.module(), start.default_data()) {
-        Ok(Asked::Serve {
-            sample,
-            socket,
-            data,
-        }) => (sample, socket, data),
-        Ok(Asked::Help) => {
-            println!(
-                "{name} [serve] [--socket PATH] [--data DIR] [--sample]\n{}\n--sample serves fixed sample data on its own socket and opens no data folder.",
-                start.about().0
-            );
-            return ExitCode::SUCCESS;
-        }
-        Err(problem) => {
-            let _ = writeln!(err, "{name}: {problem}");
-            return ExitCode::from(2);
-        }
+    let Wanted {
+        sample,
+        socket,
+        data,
+    } = match Wanted::of(start, args, err) {
+        Ok(wanted) => wanted,
+        Err(code) => return code,
     };
     let me = if sample {
         None
@@ -81,6 +72,52 @@ pub fn serve<S: DoorStart>(
         }
         start.doors(&value).await
     });
+    exit_of(served, &name, err)
+}
+
+/// Pattern: Value Object - what the words of a start asked for: a sample or the real thing, the socket and the data folder.
+pub(crate) struct Wanted {
+    pub(crate) sample: bool,
+    pub(crate) socket: PathBuf,
+    pub(crate) data: PathBuf,
+}
+
+impl Wanted {
+    /// Read the words. `Err(code)`: nothing is served, this is the exit code (`--help` is 0, a mistake in the words is 2; the
+    /// line was written). Written once for [`serve`] and `serve_late`.
+    pub(crate) fn of<S: DoorStart>(
+        start: &S,
+        args: Words,
+        err: &mut dyn Write,
+    ) -> Result<Self, ExitCode> {
+        let name = start.identity().program;
+        match args.asked(start.module(), start.default_data()) {
+            Ok(Asked::Serve {
+                sample,
+                socket,
+                data,
+            }) => Ok(Self {
+                sample,
+                socket,
+                data,
+            }),
+            Ok(Asked::Help) => {
+                println!(
+                    "{name} [serve] [--socket PATH] [--data DIR] [--sample]\n{}\n--sample serves fixed sample data on its own socket and opens no data folder.",
+                    start.about().0
+                );
+                Err(ExitCode::SUCCESS)
+            }
+            Err(problem) => {
+                let _ = writeln!(err, "{name}: {problem}");
+                Err(ExitCode::from(2))
+            }
+        }
+    }
+}
+
+/// The exit code of a serving: 0 after a signal or a stop, 1 when it failed (one line on `err`).
+pub(crate) fn exit_of(served: io::Result<()>, name: &str, err: &mut dyn Write) -> ExitCode {
     match served {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
