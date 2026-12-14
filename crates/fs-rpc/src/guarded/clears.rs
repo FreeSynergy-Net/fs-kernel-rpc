@@ -27,7 +27,7 @@ impl Ports {
             }
             // A module seat is held to `seat.<provider>`, read at every call: it has no run, so the stamp carries no profile.
             if let Some(module) = cx.module_seat() {
-                return self.clears_module(module, stamped).await;
+                return self.clears_module(module, stamped);
             }
             if let Some(standing) = &seat.standing {
                 return self.clears_standing(&standing.profile, stamped).await;
@@ -64,8 +64,7 @@ impl Ports {
     /// of permits is NEVER asked (a person may write a profile named `seat.x` there). Nothing is charged and no condition is
     /// asked. Not [`Permit::check`]: that reads the profile from the run of the stamp, and a module seat sits in no run (card:
     /// the contract's `Stamped::profile` should give the seat's).
-    #[allow(clippy::unused_async)] // the step stays async like its siblings
-    async fn clears_module(&self, seat: &ModuleSeat, stamped: &Stamped) -> Result<(), Refusal> {
+    fn clears_module(&self, seat: &ModuleSeat, stamped: &Stamped) -> Result<(), Refusal> {
         if !self
             .seat_profiles
             .lists(seat.profile(), &stamped.command().what.command)

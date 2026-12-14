@@ -196,7 +196,7 @@ struct Grants;
 
 impl Permits for Grants {
     fn permit<'a>(&'a self, _: &'a ProfileRef) -> Reply<'a, Permit> {
-        let keys = [FACTS, SEAL, PLAIN].map(|k| key(k));
+        let keys = [FACTS, SEAL, PLAIN].map(key);
         Box::pin(std::future::ready(Permit::of(
             keys,
             Vec::new(),
