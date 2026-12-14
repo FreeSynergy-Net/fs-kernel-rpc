@@ -693,6 +693,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-decision"
 version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=d359f37504c56894bf0e54241e384e6fde135d94#d359f37504c56894bf0e54241e384e6fde135d94"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -701,6 +702,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-fixture-kit"
 version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=d359f37504c56894bf0e54241e384e6fde135d94#d359f37504c56894bf0e54241e384e6fde135d94"
 dependencies = [
  "async-trait",
 ]
@@ -708,6 +710,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-formats"
 version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=d359f37504c56894bf0e54241e384e6fde135d94#d359f37504c56894bf0e54241e384e6fde135d94"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -716,6 +719,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-interfaces"
 version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=d359f37504c56894bf0e54241e384e6fde135d94#d359f37504c56894bf0e54241e384e6fde135d94"
 dependencies = [
  "capnp",
  "fs-kernel-decision",
@@ -729,6 +733,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-module"
 version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=d359f37504c56894bf0e54241e384e6fde135d94#d359f37504c56894bf0e54241e384e6fde135d94"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -754,6 +759,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-registry"
 version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=d359f37504c56894bf0e54241e384e6fde135d94#d359f37504c56894bf0e54241e384e6fde135d94"
 
 [[package]]
 name = "fs-kernel-rights"
