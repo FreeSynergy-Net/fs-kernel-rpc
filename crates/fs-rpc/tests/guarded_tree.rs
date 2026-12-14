@@ -15,6 +15,7 @@ use fs_module::conformance::run_conformance;
 use fs_module::{DeclaredCommand, DeclaredForm, FormSourceFixture, Sample, TreeCase};
 use fs_rpc::{Caller, PerConnection};
 use guarded_support::client::run;
+use guarded_support::starting;
 use tree_support::*;
 
 #[test]
@@ -101,14 +102,15 @@ fn the_kit_rows_tc1_to_tc6_pass_over_the_wire() {
         let (owner, second) = (connect("owner"), connect("second"));
         let case = TreeCase::new(FORM, OFFER, "wide", "root", second);
         let report = run_conformance(&Case(owner, case)).await;
-        let tc = |lines: &[String]| -> Vec<String> {
-            lines
-                .iter()
-                .filter(|l| l.starts_with("TC"))
-                .cloned()
-                .collect()
-        };
-        assert!(tc(&report.failures).is_empty(), "{:?}", report.failures);
-        assert!(tc(&report.skipped).is_empty(), "{:?}", report.skipped);
+        assert!(
+            starting(report.failures(), "TC").is_empty(),
+            "{:?}",
+            report.failures()
+        );
+        assert!(
+            starting(report.skipped(), "TC").is_empty(),
+            "{:?}",
+            report.skipped()
+        );
     });
 }

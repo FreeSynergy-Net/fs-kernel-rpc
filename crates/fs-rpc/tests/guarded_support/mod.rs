@@ -142,3 +142,11 @@ fn value<'a>(inv: &'a Invocation, path: &str) -> Option<&'a str> {
         .find(|v| v.path == path)
         .map(|v| v.text.as_str())
 }
+
+/// The rules of a conformance report (failed or skipped) whose name starts with `prefix`.
+pub fn starting<T: AsRef<str>>(lines: &[T], prefix: &str) -> Vec<String> {
+    let all = lines.iter().map(AsRef::as_ref);
+    all.filter(|l| l.starts_with(prefix))
+        .map(str::to_owned)
+        .collect()
+}

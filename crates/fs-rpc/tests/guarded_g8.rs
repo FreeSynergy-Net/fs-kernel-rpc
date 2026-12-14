@@ -19,6 +19,7 @@ mod typed_support;
 use crate::typed_support::AllowAll;
 use guarded_support::held::Held;
 use guarded_support::people_only;
+use guarded_support::starting;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -133,8 +134,8 @@ impl<M: ModuleCore> ModuleCore for Lax<M> {
     }
 }
 
-fn has(list: &[String], text: &str) -> bool {
-    list.iter().any(|f| f.contains(text))
+fn has<T: AsRef<str>>(list: &[T], text: &str) -> bool {
+    list.iter().any(|f| f.as_ref().contains(text))
 }
 
 /// The skips that are right by design: "9 card.clear" (the fake LOCKS that set command on purpose, rule 11b uses it), "12 blob" (the
@@ -162,17 +163,21 @@ fn g8_the_suite_passes_over_guarded_fake_core() {
             .people_only(people_only::PEOPLE_ONLY)
             .closed_to("stranger");
         let report = people_only::suite(core).await;
-        assert!(report.failures.is_empty(), "failed: {:?}", report.failures);
-        assert!(report.checked > 50, "the suite ran: {}", report.checked);
+        assert!(
+            report.failures().is_empty(),
+            "failed: {:?}",
+            report.failures()
+        );
+        assert!(report.checked() > 50, "the suite ran: {}", report.checked());
         assert!(
             report
-                .skipped
+                .skipped()
                 .iter()
                 .all(|s| ALLOWED_SKIPS.iter().any(|a| s.starts_with(a))),
             "skipped: {:?}",
-            report.skipped
+            report.skipped()
         );
-        eprintln!("skipped: {:?}", report.skipped);
+        eprintln!("skipped: {:?}", report.skipped());
     });
 }
 
@@ -181,7 +186,7 @@ fn g8_the_suite_passes_over_guarded_fake_core() {
 fn counter_i_a_module_that_ignores_the_step_turns_l2_3_red() {
     run(async {
         let report = suite(FakeCore::new(Mode::IgnoreStep), false).await;
-        assert!(has(&report.failures, "L2-3"), "{:?}", report.failures);
+        assert!(has(report.failures(), "L2-3"), "{:?}", report.failures());
     });
 }
 
@@ -195,9 +200,9 @@ fn counter_ii_rules_that_allow_everything_turn_rule_11_red() {
         };
         let report = suite(lax, false).await;
         assert!(
-            report.failures.iter().any(|f| f.starts_with("11 ")),
+            report.failures().iter().any(|f| f.starts_with("11 ")),
             "{:?}",
-            report.failures
+            report.failures()
         );
     });
 }
@@ -266,15 +271,16 @@ fn g8_the_where_rows_of_the_suite_pass_over_guarded() {
         case.borrowed = leaf("member");
         case.unfilterable = Some((PLAIN.into(), String::new()));
         let report = run_conformance(&Shelved(case, owner)).await;
-        let w = |lines: &[String]| -> Vec<String> {
-            lines
-                .iter()
-                .filter(|l| l.starts_with('W'))
-                .cloned()
-                .collect()
-        };
-        assert!(w(&report.failures).is_empty(), "{:?}", w(&report.failures));
-        assert!(w(&report.skipped).is_empty(), "{:?}", w(&report.skipped));
+        assert!(
+            starting(report.failures(), "W").is_empty(),
+            "{:?}",
+            starting(report.failures(), "W")
+        );
+        assert!(
+            starting(report.skipped(), "W").is_empty(),
+            "{:?}",
+            starting(report.skipped(), "W")
+        );
     });
 }
 
@@ -287,6 +293,6 @@ fn counter_iv_a_module_that_declares_nothing_for_people_turns_hr1_red() {
             .with_blob()
             .closed_to("stranger");
         let report = people_only::suite(core).await;
-        assert!(has(&report.failures, "HR1"), "{:?}", report.failures);
+        assert!(has(report.failures(), "HR1"), "{:?}", report.failures());
     });
 }
