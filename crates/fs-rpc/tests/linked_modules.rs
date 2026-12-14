@@ -174,14 +174,14 @@ fn needs_that_cannot_be_met_make_nothing() {
     assert_eq!(refusal(result), io::ErrorKind::InvalidInput);
 }
 
-/// No owner from the source: nobody else is made.
+/// No owner from the source: the start goes on; a module that needs the owner is not made and refuses `owner-no-me` (503).
 #[test]
-fn a_source_without_an_owner_stops_the_start() {
+fn a_source_without_an_owner_lets_the_start_go_on_and_refuses_the_modules_that_need_one() {
     let (a, _) = maker("a", &[]);
     let (b, seen_b) = maker("b", &[]);
-    let result = hold_linked(composition(), registry(vec![a, b]));
-    assert_eq!(refusal(result), io::ErrorKind::NotFound);
+    let holds = hold_linked(composition(), registry(vec![a, b])).expect("the start goes on");
     assert_eq!(seen_b.makes.load(Ordering::SeqCst), 0);
+    assert_eq!(create(&holds["b"]), (true, 503));
 }
 
 /// A later maker fails: the error comes back, and what an earlier one was writing is finished first.
