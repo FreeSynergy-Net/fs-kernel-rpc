@@ -34,6 +34,12 @@ impl ModuleName {
         Self(name)
     }
 
+    /// The name as written.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        self.0
+    }
+
     /// The name of the socket: the module's own, and a sample never takes the file of the real one.
     pub(crate) fn socket(self, sample: bool) -> String {
         if sample {

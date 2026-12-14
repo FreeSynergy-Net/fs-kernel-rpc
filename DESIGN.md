@@ -20,6 +20,10 @@ The runtime half of the interface contracts: what every program's server and cli
 | `src/single/` | Template method (`ensure_single`), Policy + Guard (`rule::decide`), Command over an `Env` (`ending`), Gateway (`procfs`) | one server per program; a hanging one of this program is saved, ended and replaced, any other is only reported; generalised from fs-tasks 0.0.10 |
 | `src/client/` | Command (+ Strategy `Remote`, RAII guard `Reply`), Decorator (`call_limited`) | the client half: thread that owns the `!Send` connection, deadlines, `Fault` |
 
+## Waiting for the owner ("not set up yet")
+
+A module needs its owner ("me") to build its rules and open its store, so before "me" there is nothing to wrap and no person for the door. The decorator therefore sits one level up: `NotSetUpYet<D: PerConnection>` (State: waiting -> ready) over the module's DOORS. Waiting, every connection gets the empty door (`guarded/empty_door.rs`, Null Object: no module, no store, no rule, no person): `page` empty with a notice, everything else refused `not-set-up-yet` 503, or `unavailable` 503 for any other owner problem. `hand_over(doors)` gives every NEW connection the module's own `Guarded`; the old ones are told "connect again". Rights are enforced once, by that door, after the hand-over. `fs-kernel-service-shell::serve_late` drives it: `OwnerWatch` asks the source on a thread of its own, `KeptMe` logs a later change of "me" once. Asking times are data (`data/owner_watch.toml`).
+
 ## Hanging versus busy (heartbeat, `ensure_single`)
 
 In one sentence: the heartbeat comes from a thread of its own (never from the work loop), the 2 s of the handshake only detect "the contract is silent" (`server-unresponsive` if nothing else is possible), and a program is ended only after a watch of 10 s without heartbeat or with a tick that stood still for the whole watch without `busy`, or 90 s without progress, after a save attempt, and (SIGKILL) only after SIGTERM + 10 s, with proof of the program file and without any heartbeat. Long work: say `busy(what, progress)` with a growing number; without it the work thread must tick, or a watch of 10 s ends it (after the save attempt).

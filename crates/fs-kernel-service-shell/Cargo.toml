@@ -9,10 +9,20 @@ repository.workspace = true
 publish = ["freesynergy"]
 
 [dependencies]
-fs-rpc = { path = "../fs-rpc", version = "0.6.6", registry = "freesynergy" }
+fs-rpc = { path = "../fs-rpc", version = "0.6.7", registry = "freesynergy" }
 fs-interfaces = { version = "0.7.0", registry = "freesynergy" }
-fs-types = { version = "0.1", registry = "freesynergy" }
+fs-types = { version = "0.1.6", registry = "freesynergy" }
 serde_json = "1"
+# The shipped asking times (`data/owner_watch.toml`), read once; `time` for the windows, `sync` for the one-shot answer of an ask.
+toml = { version = "0.8", default-features = false, features = ["parse"] }
+tokio = { version = "1", features = ["rt", "time", "sync"] }
+# Only for the kit: the temporary socket and data folder of its rows.
+tempfile = { version = "3", optional = true }
+capnp = { version = "0.27", optional = true }
+
+[features]
+# The conformance rows of a module that waits for its owner (`kit::late_rows`) and the scripted owner source they use.
+kit = ["fs-interfaces/fake", "dep:tempfile", "dep:capnp"]
 
 [dev-dependencies]
 fs-interfaces = { version = "0.7.0", registry = "freesynergy", features = ["fake"] }

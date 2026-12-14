@@ -2,6 +2,15 @@
 
 Version = tag.
 
+## 0.6.7
+
+Additive (new types and functions, one defaulted trait method, one defaulted feature; no public item changed or removed). Needs fs-interfaces 0.6.17 (kind `not-set-up-yet`, `Notice`, `Page::notice`, `OwnerProblem::refusal/notice`). A module service can now stay UP while it waits for its owner ("me") and say so, instead of ending after 30 s (card P5-1). Decision A1 (decorator over the doors and the start, not over the rules), A2 (every other owner problem keeps the service up and answers `unavailable` 503), A4 (the notice is on the wire); A3 (`serve` itself becomes late) is NOT here, it is 0.7.0.
+- `fs-rpc`: the wire writes `Page::notice` into `RecordPage.notice` (one writer, `write_page`). `NotSetUpYet<D: PerConnection>` + `Readiness` (new): every connection gets the empty door until `hand_over(doors)`; after it every NEW connection is the module's own door (its `Guarded`, its rules), an earlier one is told "connect again" (`Disconnected`). The empty door (`EmptyDoor`, crate private) holds no module, store or rule: `hello` level 1 and the provider, `page` empty with the notice (only for `NoMe`), every other call `not-set-up-yet` 503, any other owner problem `unavailable` 503, nothing heard yet `unavailable` (fail closed).
+- `fs-kernel-service-shell`: `serve_late(start, words, owner, err)` beside `serve` (unchanged): the owner source is asked only on a thread of its own, never on the serving thread, one ask in flight; the data folder is checked before "me"; `--sample` never asks; a module that does not open for the "me" found ends with one line and exit 1. `AskEvery` (+ data file `data/owner_watch.toml`: `while_waiting = 2`, `after_found = 60`; 0 = never). After the hand-over the source is asked every `after_found`; a change of "me" is logged ONCE (`owner-changed`), the service keeps its first "me" until restarted. `ModuleService::provider()` (defaulted: the module name; a name starting with a digit gets `module-` in front) and `ModuleName::as_str()`.
+- Feature `kit` of `fs-kernel-service-shell`: `kit::late_rows(start, forms, commands)` runs the rows NS1-NS11 against a module's real `DoorStart`; `ScriptedOwner`, `AskCount`. A module's test is one call; its last parameter `OwnHello { level, provider }` is what the module's own door says in `hello` (NS5 asserts it after the hand-over). The empty door also answers `invokeBy` like `invoke` (NS2/NS4 call it).
+- Who must move: nothing breaks. A module adopts with `serve_late(.., installation_source(..), ..)` (see the person module 0.6.6) and one test `late_rows`.
+- Written with AI help (Claude Sonnet 5.5).
+
 ## 0.6.6
 
 Additive (a defaulted trait method and new types; no public item changed or removed). A behaviour rule of the composition root changes, fail closed: a linked module that declares `Maker::reads()` now gets a read link of a neighbour only if the PUBLISHER lists it.

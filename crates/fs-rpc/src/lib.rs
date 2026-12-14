@@ -94,7 +94,9 @@ pub use guarded::{
     Ports, READ_COMMAND, REVERT_COMMAND, RandomRunIds, Redeemer, Run, RunDoor, RunIds,
     START_COMMAND, Seat, WATCH_COMMAND, WHERE_MAX_EXAMINED, WatchHub, id_usable,
 };
-pub use guarded::{NEIGHBOUR_READ, NeighbourMark, NeighbourRead, Reader, ReaderList};
+pub use guarded::{
+    NEIGHBOUR_READ, NeighbourMark, NeighbourRead, NotSetUpYet, Reader, ReaderList, Readiness,
+};
 pub use handshake::{connect_matching, connect_matching_with};
 pub use heartbeat::{
     Beat, BeatError, Beating, HangTimes, Heartbeat, Hung, Pulse, SaveOnTerm, Verdict, Watch,
