@@ -36,10 +36,28 @@ impl CatalogFile {
     }
 }
 
+/// Pattern: Value Object - whether a module can run before the device has an owner (no bare `bool`).
+///
+/// SECURITY: the default of [`Maker::owner_need`] is [`Needs`](Self::Needs), so a maker that says nothing is refused
+/// `owner-no-me` when there is no owner; nothing is ever derived from an absent owner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum OwnerNeed {
+    /// The module acts for the owner (`Start::ports`): without one it is not made and its door refuses `owner-no-me`.
+    Needs,
+    /// The module works without an owner (it has its own person source, or no person at all): it is made as usual.
+    Optional,
+}
+
 /// Pattern: Abstract Factory - builds ONE module. The key ([`Keyed`]) is its provider id.
 pub trait Maker: Keyed + Send + Sync {
     /// The provider ids this module requires; they are made before it.
     fn needs(&self) -> &[&str];
+
+    /// Whether this module needs the owner of the device. The default fails closed: [`OwnerNeed::Needs`].
+    fn owner_need(&self) -> OwnerNeed {
+        OwnerNeed::Needs
+    }
 
     /// The kinds this module reads at the modules it needs; the default is none, and then it gets no read link.
     fn reads(&self) -> &KindSet {

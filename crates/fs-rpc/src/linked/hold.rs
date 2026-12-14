@@ -26,8 +26,12 @@ use super::{Made, Maker, Start};
 use crate::hold_call::Call;
 use crate::{Attested, Caller, FINISH_TIMEOUT, Hold, Stop, Underway};
 use links::{neighbours_of, owners_of};
+use owner::Owner;
 
 mod links;
+mod owner;
+#[cfg(test)]
+mod owner_tests;
 #[cfg(test)]
 mod reader_tests;
 #[cfg(test)]
@@ -76,12 +80,16 @@ impl Drop for ModuleThread {
 /// hands each its [`Start`], and answers one [`Hold`] per provider id. [`Hold::call`] jobs get the module's capability.
 /// Blocks until all are made.
 ///
+/// The owner source may tell NO owner (an empty store: the form for "me" is not reached yet). The start goes on: a module that
+/// needs the owner ([`OwnerNeed::Needs`], the default) is not made and its door refuses `owner-no-me` (`not-set-up-yet` 503);
+/// a module that does not is made as usual. Nothing is derived from an absent owner (see `owner.rs`).
+///
 /// A handle that is dropped ends its module: the stop of its start value is asked, calls and the work in its
 /// [`Underway`] are waited for (at most [`FINISH_TIMEOUT`] each), then the module is dropped. A program that exits without
 /// dropping the handles waits for nothing.
 ///
 /// # Errors
-/// `InvalidInput`: the needs cannot be met, or two needed modules claim one kind. `NotFound`: the owner source told no owner. Or what a maker said, or the thread
+/// `InvalidInput`: the needs cannot be met, or two needed modules claim one kind. Or what a maker said, or the thread
 /// did not start. Then nothing keeps running.
 pub fn hold_linked(
     composition: Composition,
@@ -193,7 +201,7 @@ async fn make_each(
     makers: &Registry<dyn Maker>,
     living: &mut Vec<Living>,
 ) -> io::Result<()> {
-    let mut owner = None;
+    let mut owner = Owner::default();
     for maker in order(makers, &composition.owner_from)? {
         let key = maker.key().to_owned();
         let (stop, underway) = (Stop::new(), Underway::new());
@@ -203,9 +211,7 @@ async fn make_each(
         if let Some(now) = composition.now.clone() {
             start = start.with_clock(Rc::new(move || now()));
         }
-        if let Some(owner) = &owner {
-            start = start.with_owner(Clone::clone(owner));
-        }
+        start = owner.handed_to(start);
         if let Some(me) = composition.own.clone() {
             start = start.with_self_caller(me);
         }
@@ -214,7 +220,11 @@ async fn make_each(
         let caller = composition.caller();
         let neighbours = neighbours_of(&key, maker.needs(), maker.reads(), living, &caller)?;
         start = start.with_neighbours(neighbours);
-        let module = maker.make(start).await?;
+        // Told to the owner state: it decides alone whether this module may be made (Tell, don't ask).
+        let module = match owner.stand_in_for(maker, &key) {
+            Some(refusing) => refusing,
+            None => maker.make(start).await?,
+        };
         // Read from the ONE module the root named; what any other module says is never asked.
         let told = (key == composition.owner_from).then(|| module.me());
         living.push(Living {
@@ -224,9 +234,7 @@ async fn make_each(
             underway,
         });
         if let Some(told) = told {
-            owner = Some(told.ok_or_else(|| {
-                io::Error::new(io::ErrorKind::NotFound, "the owner source told no owner")
-            })?);
+            owner = Owner::heard(told);
         }
     }
     Ok(())
