@@ -1,6 +1,7 @@
 //! `serve_late` over a module of parts: the rows NS1 to NS11 of the kit, and what is the shell's own to prove.
 //!
 //! Pattern: Test (Fake module + the conformance kit).
+#![allow(clippy::unused_async_trait_impl)] // the generated trait is async; the fake has nothing to await
 
 mod support;
 
