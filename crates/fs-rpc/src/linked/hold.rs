@@ -251,9 +251,10 @@ async fn serve(living: Living, wire: Wire, caller: Caller, window: Option<Attest
         mut dropped,
         ended,
     } = wire;
-    let client: Client = match window {
+    // A window the door does not serve (`Made::window` says `None`) is no connection: every call answers `NotConnected`.
+    let client: Option<Client> = match window {
         Some(attested) => module.window(&caller, attested),
-        None => module.bootstrap(&caller),
+        None => Some(module.bootstrap(&caller)),
     };
     let jobs = TaskTracker::new();
     loop {
@@ -261,7 +262,7 @@ async fn serve(living: Living, wire: Wire, caller: Caller, window: Option<Attest
             _ = &mut dropped => break,
             () = stop.requested() => break,
             call = calls.recv() => match call {
-                Some(call) => { jobs.spawn_local(call(Some(client.clone()))); }
+                Some(call) => { jobs.spawn_local(call(client.clone())); }
                 None => break,
             },
         }

@@ -51,7 +51,7 @@ impl Made for SpyDoor {
         Some(&self.door)
     }
 
-    fn window(&mut self, caller: &Caller, attested: Attested) -> Client {
+    fn window(&mut self, caller: &Caller, attested: Attested) -> Option<Client> {
         let Attested::Program(program) = &attested else {
             panic!("the window is handed a program only")
         };
@@ -155,4 +155,28 @@ fn w4_a_module_stamp_is_refused_for_the_window() {
     let refused = windows(composition().with_window_attested(module));
     let error = refused.expect_err("refused before anything starts");
     assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+}
+
+/// A door that holds a MODULE attestation of its own and does not override `window`.
+struct Forgetful(Guarded<Notes>);
+
+impl PerConnection for Forgetful {
+    fn bootstrap(&mut self, caller: &Caller) -> Client {
+        self.0.bootstrap(caller)
+    }
+}
+
+impl Made for Forgetful {}
+
+/// W6 (card K1): the default `Made::window` hands no connection, so the module seat of the door never reaches the window.
+/// Counter-proof (mutant, by hand): the default is `Some(self.bootstrap(caller))`.
+#[test]
+fn w6_a_door_that_forgets_to_override_gives_the_window_nothing() {
+    let ports = Start::new("unused", crate::OsUserIsPerson).ports_with(FixedPerson(person(ALICE)));
+    let door = Guarded::new(Notes::new(Rules::default()), ports).with_attested(Attested::Module(
+        ProviderName::parse("group").expect("a name"),
+    ));
+    let caller = Caller::new("1000", None);
+    let window = Forgetful(door).window(&caller, Attested::Program(program()));
+    assert!(window.is_none());
 }

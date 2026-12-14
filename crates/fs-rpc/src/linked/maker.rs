@@ -65,11 +65,13 @@ pub trait Made: PerConnection {
     }
 
     /// The connection of the WINDOW of the program, whose host attests `attested` ([`Composition::with_window_attested`]). Only
-    /// the root calls it, for the one connection of each [`Hold`](crate::Hold), never for a link between modules. The default
-    /// gives the window whatever [`bootstrap`](PerConnection::bootstrap) gives and IGNORES `attested`: a door that holds an
-    /// attestation of its own (a module one above all) must override it, as [`Guarded`] does.
-    fn window(&mut self, caller: &Caller, _attested: Attested) -> Client {
-        self.bootstrap(caller)
+    /// the root calls it, for the one connection of each [`Hold`](crate::Hold), never for a link between modules.
+    ///
+    /// SECURITY: the default FAILS CLOSED: `None`, no window connection at all (every [`Hold::call`](crate::Hold::call) answers
+    /// `NotConnected`), so a door that holds an attestation of its own (a module one above all) and forgets to override this never
+    /// hands its seat to the window. A door that serves a window overrides it, as [`Guarded`] does.
+    fn window(&mut self, _caller: &Caller, _attested: Attested) -> Option<Client> {
+        None
     }
 
     /// The door other modules redeem proofs at, if the module issues proofs.
@@ -119,8 +121,8 @@ impl<M: ModuleCore> Redeemable for Guarded<M> {
 
 /// A module that is its door and nothing more.
 impl<M: ModuleCore> Made for Guarded<M> {
-    fn window(&mut self, caller: &Caller, attested: Attested) -> Client {
-        self.connect_window(caller, attested).client
+    fn window(&mut self, caller: &Caller, attested: Attested) -> Option<Client> {
+        Some(self.connect_window(caller, attested).client)
     }
 
     fn redeemable(&self) -> Option<&dyn Redeemable> {
