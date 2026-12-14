@@ -19,6 +19,7 @@ use fs_types::Utc;
 use tokio::sync::mpsc::{self, Receiver, Sender, error::TrySendError};
 use tokio::task::JoinHandle;
 
+use super::ruled::passes;
 use super::wire::write_change_ref;
 use super::{READ_COMMAND, WATCH_COMMAND};
 use crate::feed::{FEED_CAPACITY, FEED_ENDED_PROBLEM_TYPE};
@@ -27,11 +28,9 @@ use crate::problem::Problem;
 /// Whether `who` hears of a change of `record`, for `changes` and for a push alike: the read right that keeps the record
 /// on a page (`form.read`) AND `change.watch`. A record struck from the page has no change.
 pub(super) fn hears_of(rules: &dyn RightsRules, who: &Context, record: &str, at: Utc) -> bool {
-    [READ_COMMAND, WATCH_COMMAND].iter().all(|word| {
-        rules
-            .may(&Ask::new(who, word, Some(record), at))
-            .is_allowed()
-    })
+    [READ_COMMAND, WATCH_COMMAND]
+        .iter()
+        .all(|word| passes(rules, &Ask::new(who, word, Some(record), at)))
 }
 
 struct Sub {

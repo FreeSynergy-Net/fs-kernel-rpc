@@ -14,6 +14,7 @@ use fs_interfaces::module::{Ask, Context, ModuleCore, PageQuery, Refusal, Target
 use fs_interfaces::object::{PROVABLE, Proof, ProofAsk, Redeem, Sight, not_shown};
 
 use super::super::conn::Conn;
+use super::super::ruled::passes;
 use super::super::wire::NAME;
 use super::super::{Guarded, READ_COMMAND, Seat};
 use super::table::{Asker, Table};
@@ -96,12 +97,10 @@ impl<M: ModuleCore> Conn<M> {
         let page = self.core.page(cx, query).await;
         let there = page.is_ok_and(|p| p.records.iter().any(|r| r.id == record));
         // The read right of `Guarded::screen`, asked for the named record whether the module showed it or not.
-        let seen = self
-            .core
-            .rules()
-            .may(&Ask::new(cx, READ_COMMAND, Some(record), at))
-            .is_allowed()
-            & self.seat_shows(record);
+        let seen = passes(
+            self.core.rules(),
+            &Ask::new(cx, READ_COMMAND, Some(record), at),
+        ) & self.seat_shows(record);
         if there & seen {
             Ok(())
         } else {

@@ -19,6 +19,7 @@ mod published;
 mod read_words;
 mod reader;
 mod reader_list;
+mod ruled;
 mod run;
 mod run_ids;
 mod screen;

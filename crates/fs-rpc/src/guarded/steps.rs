@@ -1,20 +1,21 @@
 //! The steps of a call: context, rules, module. Every method of the `FormSource` server goes through these.
 //!
 //! Pattern: Template Method as a wrapper - declaration, stamp, profile, rules, what must be seen, then the module; the order is written here once.
-//! Deviation: none; a verdict is read only through `is_allowed()`.
+//! Deviation: none; a ruling is read only in `ruled::grant`.
 
 #![allow(clippy::field_reassign_with_default)] // the values are `#[non_exhaustive]`: built by Default plus assignment
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value (the trait of the module returns it as it is)
 
 use fs_interfaces::module::{
     Applied, Ask, Blob, ChangePage, ChangesQuery, Context, Follow, Invocation, ModuleCore, Page,
-    PageQuery, Refusal, StepRef, Verdict, admit_revert,
+    PageQuery, Refusal, StepRef, admit_revert,
 };
 use fs_types::Utc;
 
 use super::filter_door::Sieve;
 use super::hub::hears_of;
 use super::proofs::Beside;
+use super::ruled::{grant, passes};
 use super::wire::{PAGE_LIMIT, admit_invocation, admit_query};
 use super::{READ_COMMAND, REVERT_COMMAND, Seat, WATCH_COMMAND};
 use crate::page::check_answer;
@@ -45,8 +46,8 @@ impl<M: ModuleCore> Conn<M> {
         self.ports.clears(seat, command, at).await
     }
 
-    /// Ask the profile of the seat, then the rules, both for the instant `at`. Only `is_allowed()` lets a call pass: a
-    /// verdict this code does not know is a refusal.
+    /// Ask the profile of the seat, then the rules, both for the instant `at`. Only a yes passes (`ruled::grant`): a no,
+    /// a nothing and a not-yet all stop the call.
     pub(super) async fn permit(
         &self,
         cx: &Context,
@@ -67,14 +68,7 @@ impl<M: ModuleCore> Conn<M> {
         record: Option<&str>,
         at: Utc,
     ) -> Result<(), Refusal> {
-        let verdict = self.core.rules().may(&Ask::new(cx, command, record, at));
-        if verdict.is_allowed() {
-            return Ok(());
-        }
-        Err(Refusal::forbidden(match &verdict {
-            Verdict::Deny { reason } => reason,
-            _ => "denied",
-        }))
+        grant(self.core.rules(), &Ask::new(cx, command, record, at)).map(|_| ())
     }
 
     pub(super) async fn write_steps(
@@ -169,10 +163,8 @@ impl<M: ModuleCore> Conn<M> {
         self.seat_clears(READ_COMMAND, at).await?;
         let blob = self.core.blob(&cx, record, field).await;
         let rules = self.core.rules();
-        let seen = rules
-            .may(&Ask::new(&cx, READ_COMMAND, Some(record), at))
-            .is_allowed()
-            & self.seat_shows(record);
+        let seen =
+            passes(rules, &Ask::new(&cx, READ_COMMAND, Some(record), at)) & self.seat_shows(record);
         let open = rules.hidden(&cx, record, field).is_none();
         match blob {
             Ok(blob) if seen & open => Ok(blob),
