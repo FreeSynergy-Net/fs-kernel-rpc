@@ -40,7 +40,8 @@ impl Attested {
     /// - `None`: the context of the connection, nothing more (no program, no module seat).
     /// - `Program`: the same context, of that program.
     /// - `Module`: a BOT standing for NOBODY with the seat of that module (held to `seat.<provider>` at step 2b), WITHOUT a run (a seat in a run is
-    ///   refused as `seat-only`; do not copy the shape of the read link, which puts its profile in a run). A name that maps to
+    ///   refused as `seat-only`; the read link is this same `Module` seat, and `neighbour_seat` puts its profile in a run AFTER
+    ///   `seat_asking`, so it never passes a seat-only command). A name that maps to
     ///   no profile, or a connection that belongs to a run: no seat at all (`None`, fail closed).
     pub(super) fn context_for(
         attested: Option<Self>,

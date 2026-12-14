@@ -1,4 +1,4 @@
-//! Rows K1, K3-K7 of the read link as a module seat: the seat of a read link is the seat of the module that holds it, made at
+//! Rows K1, K3-K7 (K1 also asserts the system name of the seat, K2 does not exist) of the read link as a module seat: the seat of a read link is the seat of the module that holds it, made at
 //! the one stamp site, decided by its own standing first.
 //!
 //! Pattern: Test double (Fake) - ports over a fixed person; the data `seat.group` is the shipped table; the host is the test.
@@ -7,7 +7,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::module::{Actor, Declaration, Refusal};
+use fs_interfaces::module::{Actor, Caller as WhoCaller, Declaration, Refusal};
 use fs_interfaces::owner::fake::person;
 use fs_kernel_rights::{KindSet, RecordKinds};
 use fs_types::{CheckedName as _, KindName, ProviderName, Utc};
@@ -85,6 +85,14 @@ fn k1_the_read_seat_is_the_seat_of_the_holder_and_a_neighbour() {
     assert!(!cx.in_person());
     assert_ne!(cx.person(), &person(ALICE));
     assert!(NeighbourMark::of(&cx));
+    // The system name is the connection's own name, no longer the holder key.
+    assert_eq!(
+        cx.caller(),
+        &WhoCaller::Connection {
+            system_id: "1000".to_owned(),
+            system_name: Some("reader-own-key".to_owned()),
+        }
+    );
     // A module seat alone is no neighbour: only the read link carries the reserved run name.
     let alone = ports
         .seat_attested(&caller(), None, Some(Attested::Module(holder())))

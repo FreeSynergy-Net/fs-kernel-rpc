@@ -45,8 +45,7 @@ pub struct Seat {
     /// The profile and the bound of a link that is no run (a read link between modules).
     pub(super) standing: Option<Standing>,
     /// Kept alive for the life of the seat: the context ties to it (`Context::link`); dropping the seat ends the connection.
-    #[allow(dead_code)] // held, never read: its drop is the end of the connection
-    connection: Connection,
+    _connection: Connection,
 }
 
 /// Pattern: Value Object - what a read link is held to: the shipped profile and the records it may be shown.
@@ -184,7 +183,7 @@ impl Ports {
             cx: RefCell::new(cx),
             run,
             standing: None,
-            connection,
+            _connection: connection,
         })
     }
 
