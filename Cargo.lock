@@ -828,13 +828,12 @@ dependencies = [
 
 [[package]]
 name = "fs-module"
-version = "0.6.0"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "e76a6613d9a4541aedd10d92f51c31bdf1b9d720749b2dd59ae8ed72c0d22afb"
+version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=15d1e8973a48732b48fc80936e23234b893fd686#15d1e8973a48732b48fc80936e23234b893fd686"
 dependencies = [
  "capnp",
  "capnp-rpc",
- "fs-interfaces 0.6.12",
+ "fs-interfaces 0.7.0",
  "fs-jscalendar",
  "fs-types",
  "serde_json",

@@ -22,7 +22,7 @@ fs-types = { version = "0.1", registry = "freesynergy" }
 # `settings_capnp` (contract settings 0.2) and `common_capnp` come from fs-interfaces; no schema copy in this crate.
 fs-interfaces = { version = "0.7.0", registry = "freesynergy" }
 # `read_commands` + `declaration`: the module makes its declaration from its data file (`data/commands.json`).
-fs-module = { version = "0.6.0", registry = "freesynergy" }
+fs-module = { version = "0.7.0", registry = "freesynergy" }
 capnp = "0.27"
 capnp-rpc = "0.27"
 tokio = { version = "1", features = ["rt", "net", "sync", "macros", "time"] }
@@ -38,4 +38,4 @@ tempfile = "3"
 tokio = { version = "1", features = ["rt", "net", "sync", "macros", "time", "rt-multi-thread"] }
 # The sample persons for tests/module_core.rs, and the suite of `module_v1` (a test feature: no product build enables it).
 fs-interfaces = { version = "0.7.0", registry = "freesynergy", features = ["fake"] }
-fs-module = { version = "0.6.0", registry = "freesynergy", features = ["conformance"] }
+fs-module = { version = "0.7.0", registry = "freesynergy", features = ["conformance"] }
