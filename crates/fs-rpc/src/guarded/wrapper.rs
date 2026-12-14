@@ -185,14 +185,19 @@ impl<M: ModuleCore> Guarded<M> {
         self.connect_seat(seat.map(Rc::new))
     }
 
-    /// The connection of the WINDOW of the program ([`Composition::with_window_attested`](crate::linked::Composition)): `attested`
-    /// stands in place of the attestation of the door for this ONE connection; the door itself keeps its own.
+    /// The seat of the WINDOW of the program ([`Composition::with_window_attested`](crate::linked::Composition)): `attested` stands
+    /// in place of the attestation of the door for this ONE connection; the door itself keeps its own.
+    pub(crate) fn window_seat(&self, caller: &Caller, attested: Attested) -> Option<Seat> {
+        self.ports.seat_attested(caller, None, Some(attested))
+    }
+
+    /// The connection of the WINDOW of the program, over [`window_seat`](Self::window_seat).
     pub(crate) fn connect_window(
         &self,
         caller: &Caller,
         attested: Attested,
     ) -> form_source::Client {
-        let seat = self.ports.seat_attested(caller, None, Some(attested));
+        let seat = self.window_seat(caller, attested);
         self.connect_seat(seat.map(Rc::new))
     }
 }

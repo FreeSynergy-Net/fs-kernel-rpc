@@ -12,6 +12,7 @@ use fs_kernel_interfaces::owner::fake::person;
 use fs_types::{CheckedName as _, ProviderName, Utc};
 
 use super::guarded_support::client::ALICE;
+use super::guarded_support::{Notes, Rules};
 use super::{Attested, Ports, SeatProfiles};
 use crate::transport::Caller;
 use crate::typed_support::{facts, key};
@@ -228,4 +229,18 @@ async fn k1_a_store_that_grants_a_seat_profile_gets_nothing() {
         .seat_attested(&caller(), None, module("group"))
         .expect("a seat");
     assert_eq!(detail(asked(&bare, &seat, FACTS).await), "outside-profile");
+}
+
+/// W5 (card 5b): the window of a door that holds a MODULE attestation of its own carries the program the host gave it and no
+/// module seat. Counter-proof (mutant, by hand): `window_seat` in `wrapper.rs` asks `seat_attested` with `self.attested.clone()`.
+#[tokio::test(flavor = "current_thread")]
+async fn w5_the_window_of_a_module_door_is_the_program_and_no_module_seat() {
+    let door = super::Guarded::new(Notes::new(Rules::default()), ports())
+        .with_attested(module("group").expect("a module"));
+    let name = ProgramName::of_installed("calendars").expect("a name");
+    let window = door
+        .window_seat(&caller(), Attested::Program(name.clone()))
+        .expect("a seat");
+    assert_eq!(window.context().program(), Some(&name));
+    assert!(window.context().module_seat().is_none());
 }

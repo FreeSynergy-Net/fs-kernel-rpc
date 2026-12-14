@@ -90,7 +90,7 @@ pub fn hold_linked(
     let mut handles = Vec::new();
     let mut wires = BTreeMap::new();
     // Refused here, before a thread or a module exists.
-    composition.window_stamp()?;
+    let window = composition.window_stamp()?;
     for maker in order(&makers, &composition.owner_from)? {
         let (calls, received) = unbounded_channel::<Call>();
         let (stop, dropped) = oneshot::channel();
@@ -111,7 +111,7 @@ pub fn hold_linked(
     let (ready, answer) = mpsc::channel::<io::Result<()>>();
     let thread = std::thread::Builder::new()
         .name("fs-hold-linked".to_owned())
-        .spawn(move || run(&composition, &makers, wires, &ready))?;
+        .spawn(move || run(&composition, &makers, wires, window.as_ref(), &ready))?;
     let thread = ModuleThread(Some(thread));
     answer
         .recv()
@@ -139,6 +139,7 @@ fn run(
     composition: &Composition,
     makers: &Registry<dyn Maker>,
     mut wires: BTreeMap<String, Wire>,
+    window: Option<&Attested>,
     ready: &mpsc::Sender<io::Result<()>>,
 ) {
     let runtime = match tokio::runtime::Builder::new_current_thread()
@@ -157,9 +158,8 @@ fn run(
         let served = TaskTracker::new();
         for module in living {
             if let Some(wire) = wires.remove(&module.key) {
-                // Checked in `hold_linked` already; the window alone gets the stamp.
-                let window = composition.window_stamp().ok().flatten();
-                served.spawn_local(serve(module, wire, composition.caller(), window));
+                // Checked once in `hold_linked`; the window alone gets the stamp.
+                served.spawn_local(serve(module, wire, composition.caller(), window.cloned()));
             }
         }
         let _ = ready.send(Ok(()));

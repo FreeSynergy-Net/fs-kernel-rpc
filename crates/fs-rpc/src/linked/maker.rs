@@ -65,8 +65,9 @@ pub trait Made: PerConnection {
     }
 
     /// The connection of the WINDOW of the program, whose host attests `attested` ([`Composition::with_window_attested`]). Only
-    /// the root calls it, for the one connection of each [`Hold`](crate::Hold), never for a link between modules. The default is
-    /// [`bootstrap`](PerConnection::bootstrap) WITHOUT the attestation (fails closed: no program); a door overrides it.
+    /// the root calls it, for the one connection of each [`Hold`](crate::Hold), never for a link between modules. The default
+    /// gives the window whatever [`bootstrap`](PerConnection::bootstrap) gives and IGNORES `attested`: a door that holds an
+    /// attestation of its own (a module one above all) must override it, as [`Guarded`] does.
     fn window(&mut self, caller: &Caller, _attested: Attested) -> Client {
         self.bootstrap(caller)
     }
