@@ -4,7 +4,7 @@
 #![allow(dead_code)]
 
 use fs_interfaces::formsource_capnp::form_source;
-use fs_module::{
+use fs_kernel_module::{
     CommandKind, DeclaredCommand, DeclaredForm, FormSourceFixture, Param, Sample, Verify,
 };
 

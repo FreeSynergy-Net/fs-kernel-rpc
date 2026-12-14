@@ -48,4 +48,4 @@ tempfile = "3"
 # 0.6.1 in the tests: `offer@1.0.0`, the one form with `= parent`, for the tree tests.
 fs-interfaces = { version = "0.7.0", registry = "freesynergy", features = ["fake", "conformance"] }
 # The suite of the contract `module_v1` (run_conformance, FakeCore, FakeFixture) for tests/guarded_g8.rs; the same registry range as fs-interfaces.
-fs-module = { version = "0.7.0", registry = "freesynergy", features = ["fake"] }
+fs-kernel-module = { version = "0.7.0", registry = "freesynergy", features = ["fake"] }

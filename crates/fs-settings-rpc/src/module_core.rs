@@ -23,7 +23,7 @@ use fs_interfaces::module::{
     Blob, ChangeFeed, ChangePage, ChangesQuery, Context, Declaration, ModuleRead, Page, PageQuery,
     Refusal, RightsRules,
 };
-use fs_module::{CommandKind, declaration, read_commands};
+use fs_kernel_module::{CommandKind, declaration, read_commands};
 use fs_settings::{Actor, Catalog, NoSystem, ProgramName, Settings, SettingsStore, Surface};
 use fs_types::PersonRef;
 

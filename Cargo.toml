@@ -17,4 +17,4 @@ fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces
 fs-kernel-decision = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9" }
 fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9" }
 fs-kernel-formats = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9" }
-fs-module = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9" }
+fs-kernel-module = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9" }
