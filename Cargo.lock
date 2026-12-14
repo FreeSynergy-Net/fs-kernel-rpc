@@ -674,28 +674,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277"
 
 [[package]]
-name = "fs-fixture-kit"
-version = "0.7.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9#3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9"
-dependencies = [
- "async-trait",
-]
-
-[[package]]
-name = "fs-interfaces"
-version = "0.7.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9#3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9"
-dependencies = [
- "capnp",
- "fs-fixture-kit",
- "fs-kernel-decision",
- "fs-kernel-formats",
- "fs-kernel-registry",
- "fs-types",
- "semver",
-]
-
-[[package]]
 name = "fs-jscalendar"
 version = "0.1.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
@@ -715,19 +693,52 @@ dependencies = [
 [[package]]
 name = "fs-kernel-decision"
 version = "0.7.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9#3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
 ]
 
 [[package]]
+name = "fs-kernel-fixture-kit"
+version = "0.7.0"
+dependencies = [
+ "async-trait",
+]
+
+[[package]]
 name = "fs-kernel-formats"
 version = "0.7.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9#3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
+]
+
+[[package]]
+name = "fs-kernel-interfaces"
+version = "0.7.0"
+dependencies = [
+ "capnp",
+ "fs-kernel-decision",
+ "fs-kernel-fixture-kit",
+ "fs-kernel-formats",
+ "fs-kernel-registry",
+ "fs-types",
+ "semver",
+]
+
+[[package]]
+name = "fs-kernel-module"
+version = "0.7.0"
+dependencies = [
+ "capnp",
+ "capnp-rpc",
+ "fs-jscalendar",
+ "fs-kernel-fixture-kit",
+ "fs-kernel-interfaces",
+ "fs-types",
+ "serde_json",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
@@ -743,13 +754,12 @@ dependencies = [
 [[package]]
 name = "fs-kernel-registry"
 version = "0.7.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9#3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9"
 
 [[package]]
 name = "fs-kernel-rights"
 version = "0.6.7"
 dependencies = [
- "fs-interfaces",
+ "fs-kernel-interfaces",
  "fs-types",
 ]
 
@@ -758,7 +768,7 @@ name = "fs-kernel-service-kit"
 version = "0.6.7"
 dependencies = [
  "capnp",
- "fs-interfaces",
+ "fs-kernel-interfaces",
  "fs-objects",
  "fs-rpc",
  "fs-types",
@@ -772,7 +782,7 @@ name = "fs-kernel-service-shell"
 version = "0.6.7"
 dependencies = [
  "capnp",
- "fs-interfaces",
+ "fs-kernel-interfaces",
  "fs-kernel-rights",
  "fs-rpc",
  "fs-types",
@@ -781,22 +791,6 @@ dependencies = [
  "tempfile",
  "tokio",
  "toml",
-]
-
-[[package]]
-name = "fs-module"
-version = "0.7.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9#3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9"
-dependencies = [
- "capnp",
- "capnp-rpc",
- "fs-fixture-kit",
- "fs-interfaces",
- "fs-jscalendar",
- "fs-types",
- "serde_json",
- "tokio",
- "uuid",
 ]
 
 [[package]]
@@ -839,9 +833,9 @@ dependencies = [
  "capnp",
  "capnp-rpc",
  "chrono",
- "fs-interfaces",
+ "fs-kernel-interfaces",
+ "fs-kernel-module",
  "fs-kernel-rights",
- "fs-module",
  "fs-objects",
  "fs-trusted-path",
  "fs-types",
