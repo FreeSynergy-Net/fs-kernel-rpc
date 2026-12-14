@@ -696,9 +696,22 @@ source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "bea8a8e055d2a25cdc025283b9e87f185e499fe083fe20e65b6a9a2b1f7b56f8"
 dependencies = [
  "capnp",
- "fs-kernel-decision",
- "fs-kernel-formats",
- "fs-kernel-registry",
+ "fs-kernel-decision 0.6.12",
+ "fs-kernel-formats 0.6.12",
+ "fs-kernel-registry 0.6.12",
+ "fs-types",
+ "semver",
+]
+
+[[package]]
+name = "fs-interfaces"
+version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=15d1e8973a48732b48fc80936e23234b893fd686#15d1e8973a48732b48fc80936e23234b893fd686"
+dependencies = [
+ "capnp",
+ "fs-kernel-decision 0.7.0",
+ "fs-kernel-formats 0.7.0",
+ "fs-kernel-registry 0.7.0",
  "fs-types",
  "semver",
 ]
@@ -726,7 +739,16 @@ version = "0.6.12"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "200ccd936d4fe3b1528eb82ed4d09dde062d194f2af337e4bf9c8368aadf02bb"
 dependencies = [
- "fs-kernel-registry",
+ "fs-kernel-registry 0.6.12",
+ "fs-types",
+]
+
+[[package]]
+name = "fs-kernel-decision"
+version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=15d1e8973a48732b48fc80936e23234b893fd686#15d1e8973a48732b48fc80936e23234b893fd686"
+dependencies = [
+ "fs-kernel-registry 0.7.0",
  "fs-types",
 ]
 
@@ -736,7 +758,16 @@ version = "0.6.12"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "efe009b0dbfb51db8687c1d9b252f9fbdd9f7085dd73481969495765f78d7037"
 dependencies = [
- "fs-kernel-registry",
+ "fs-kernel-registry 0.6.12",
+]
+
+[[package]]
+name = "fs-kernel-formats"
+version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=15d1e8973a48732b48fc80936e23234b893fd686#15d1e8973a48732b48fc80936e23234b893fd686"
+dependencies = [
+ "fs-kernel-registry 0.7.0",
+ "fs-types",
 ]
 
 [[package]]
@@ -756,10 +787,15 @@ source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "933f3619eb290a7cb1371328432edda5bf2ad846fad4cbdf7f4c44b79c18e2f9"
 
 [[package]]
+name = "fs-kernel-registry"
+version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=15d1e8973a48732b48fc80936e23234b893fd686#15d1e8973a48732b48fc80936e23234b893fd686"
+
+[[package]]
 name = "fs-kernel-rights"
 version = "0.6.6"
 dependencies = [
- "fs-interfaces",
+ "fs-interfaces 0.7.0",
  "fs-types",
 ]
 
@@ -768,7 +804,7 @@ name = "fs-kernel-service-kit"
 version = "0.6.6"
 dependencies = [
  "capnp",
- "fs-interfaces",
+ "fs-interfaces 0.7.0",
  "fs-objects",
  "fs-rpc",
  "fs-types",
@@ -781,7 +817,7 @@ dependencies = [
 name = "fs-kernel-service-shell"
 version = "0.6.6"
 dependencies = [
- "fs-interfaces",
+ "fs-interfaces 0.7.0",
  "fs-kernel-rights",
  "fs-rpc",
  "fs-types",
@@ -798,7 +834,7 @@ checksum = "e76a6613d9a4541aedd10d92f51c31bdf1b9d720749b2dd59ae8ed72c0d22afb"
 dependencies = [
  "capnp",
  "capnp-rpc",
- "fs-interfaces",
+ "fs-interfaces 0.6.12",
  "fs-jscalendar",
  "fs-types",
  "serde_json",
@@ -846,7 +882,7 @@ dependencies = [
  "capnp",
  "capnp-rpc",
  "chrono",
- "fs-interfaces",
+ "fs-interfaces 0.7.0",
  "fs-kernel-rights",
  "fs-module",
  "fs-objects",
@@ -873,7 +909,7 @@ dependencies = [
  "async-trait",
  "fs-components-words",
  "fs-conformance",
- "fs-interfaces",
+ "fs-interfaces 0.6.12",
  "fs-types",
  "serde",
  "toml",
@@ -886,7 +922,7 @@ dependencies = [
  "capnp",
  "capnp-rpc",
  "fs-conformance",
- "fs-interfaces",
+ "fs-interfaces 0.7.0",
  "fs-module",
  "fs-rpc",
  "fs-settings",
