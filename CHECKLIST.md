@@ -18,3 +18,6 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] Card (fs-settings-rpc `identity.rs:22`, here and in fs-module-setting): the log label `os_user_of_module` reads `system_name`; a read-link seat now carries the connection's own name (not the holder key) there. Log only, no right; to read `Context::module_seat()` for the label when it exists.
 - [ ] Row for the MCP `BotSeat` (fs-kernel-mcp) against a seat-only command (R3 part), and a door-level row over the wire in socket mode.
 
+
+- [ ] Async sample door in the shell (higher card: sample data matters for pictures): `DoorStart::sample_doors` is synchronous but the sample repo of planning and event is async, so `--sample` of both modules is gone with the move onto `serve_late`.
+- [ ] Instance domain and actor: the `--instance` and `--actor` words are refused by the shell; offer them as data or as a shell option.
