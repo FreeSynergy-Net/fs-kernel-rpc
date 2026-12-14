@@ -180,3 +180,40 @@ async fn o4_with_an_owner_every_module_is_made_with_it() {
     let _living = started(Some(person(ALICE))).await;
     assert_eq!((seen("b"), seen("c")), (Some(true), Some(true)));
 }
+
+/// O5: a module that needs the owner, with no owner and a key that is no provider name, is never made: the start is refused
+/// (fail closed; it must not fall through to `make`).
+#[tokio::test(flavor = "current_thread")]
+async fn o5_a_needing_module_with_an_invalid_key_is_never_made() {
+    SEEN.with_borrow_mut(Vec::clear);
+    let mut makers: Registry<dyn Maker> = Registry::new();
+    makers.register(Box::new(Source { me: None })).expect("one");
+    let bad = Module {
+        key: "Bad Key!",
+        need: OwnerNeed::Needs,
+    };
+    makers.register(Box::new(bad)).expect("one");
+    let root = Composition::new("a", |key| std::path::PathBuf::from("unused").join(key));
+    let refused = make_all(&root, &Arc::new(makers)).await.err();
+    assert_eq!(refused.map(|e| e.kind()), Some(io::ErrorKind::InvalidInput));
+    assert_eq!(seen("Bad Key!"), None, "not made");
+}
+
+/// O6 (card C2): the WINDOW of a module that was not made is the same refusal (503 not-set-up-yet), with no seat behind it.
+#[tokio::test(flavor = "current_thread")]
+async fn o6_the_window_of_a_module_that_was_not_made_is_refused_too() {
+    let mut living = started(None).await;
+    let program =
+        fs_kernel_interfaces::module::ProgramName::of_installed("calendars").expect("a name");
+    let caller = Caller::new("in-process", None);
+    let one = living.iter_mut().find(|l| l.key == "b").expect("b");
+    let window = one
+        .module
+        .window(&caller, crate::Attested::Program(program));
+    let window: form_source::Client = FromClientHook::new(window.expect("a window").hook);
+    let refused = invoke(&window, CREATE, "", &[("text", "x")]).await;
+    assert_eq!(
+        (refused.failed, refused.kind.as_str(), refused.status),
+        (true, "form-source-not-set-up-yet", 503)
+    );
+}

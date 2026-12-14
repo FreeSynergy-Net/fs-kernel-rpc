@@ -8,6 +8,8 @@
 //! at all; its door is the empty door that refuses every call `owner-no-me` (`not-set-up-yet` 503; pages empty with the
 //! notice). A module that does not need one is made as usual and still gets no owner in its start value.
 
+use std::io;
+
 use capnp::capability::Client;
 use fs_kernel_interfaces::owner::OwnerProblem;
 use fs_types::{CheckedName as _, PersonRef};
@@ -42,11 +44,26 @@ impl Owner {
         }
     }
 
-    /// The door that stands in for `maker`'s module when it needs the owner and there is none; `None`: make it.
-    pub(super) fn stand_in_for(&self, maker: &dyn Maker, key: &str) -> Option<Box<dyn Made>> {
-        let refused = matches!(self, Self::NoMe) && maker.owner_need() == OwnerNeed::Needs;
-        let provider = ProviderName::parse(key).ok().filter(|_| refused)?;
-        Some(Box::new(NoOwnerDoor::new(provider)))
+    /// The door that stands in for `maker`'s module when it needs the owner and there is none; `Ok(None)`: make it.
+    ///
+    /// # Errors
+    /// `InvalidInput`: the module needs the owner, there is none, and its key is no provider name. The start is refused
+    /// whole (fail closed): a needing module is never made without an owner, and a stand-in without a name would say a
+    /// wrong `hello` provider.
+    pub(super) fn stand_in_for(
+        &self,
+        maker: &dyn Maker,
+        key: &str,
+    ) -> io::Result<Option<Box<dyn Made>>> {
+        if !matches!(self, Self::NoMe) || maker.owner_need() != OwnerNeed::Needs {
+            return Ok(None);
+        }
+        let provider = ProviderName::parse(key).map_err(|_| {
+            let why =
+                format!("{key} needs the owner, there is none, and {key} is no provider name");
+            io::Error::new(io::ErrorKind::InvalidInput, why)
+        })?;
+        Ok(Some(Box::new(NoOwnerDoor::new(provider))))
     }
 }
 

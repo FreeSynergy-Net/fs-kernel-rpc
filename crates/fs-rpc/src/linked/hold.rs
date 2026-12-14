@@ -221,7 +221,7 @@ async fn make_each(
         let neighbours = neighbours_of(&key, maker.needs(), maker.reads(), living, &caller)?;
         start = start.with_neighbours(neighbours);
         // Told to the owner state: it decides alone whether this module may be made (Tell, don't ask).
-        let module = match owner.stand_in_for(maker, &key) {
+        let module = match owner.stand_in_for(maker, &key)? {
             Some(refusing) => refusing,
             None => maker.make(start).await?,
         };
