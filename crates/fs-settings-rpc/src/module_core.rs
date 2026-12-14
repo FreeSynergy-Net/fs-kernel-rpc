@@ -18,6 +18,7 @@ mod apply;
 use std::sync::{Arc, LazyLock};
 
 use fs_interfaces::forms::parse_key;
+use fs_interfaces::module::kinds;
 use fs_interfaces::module::{
     Blob, ChangeFeed, ChangePage, ChangesQuery, Context, Declaration, ModuleRead, Page, PageQuery,
     Refusal, RightsRules,
@@ -28,7 +29,7 @@ use fs_types::PersonRef;
 
 use crate::caller::scoped;
 use crate::identity::os_user_of_module;
-use crate::module_rows::{FORM, refuse, row};
+use crate::module_rows::{FORM, row};
 use crate::module_rules::SettingsRules;
 use crate::service::blocking;
 
@@ -95,7 +96,7 @@ impl<S: SettingsStore + 'static> SettingsCore<S> {
             query
                 .cursor
                 .parse()
-                .map_err(|_| refuse("bad-arguments", 400, "bad cursor"))?
+                .map_err(|_| Refusal::saying(&kinds::BAD_ARGUMENTS, "bad cursor"))?
         };
         let size = match query.limit {
             0 => DEFAULT_PAGE,
@@ -113,7 +114,7 @@ impl<S: SettingsStore + 'static> SettingsCore<S> {
         let (settings, user) = (self.settings.clone(), os_user_of_module(cx.caller()));
         blocking(move || scoped(user, || f(&settings)))
             .await
-            .map_err(|_| refuse("unavailable", 503, "store call failed"))?
+            .map_err(|_| Refusal::saying(&kinds::UNAVAILABLE, "store call failed"))?
     }
 
     /// One page of the view of a person (reads again first: another program may have written since, the view is cached per stamp).
@@ -144,7 +145,7 @@ impl<S: SettingsStore + 'static> SettingsCore<S> {
         if scope.is_empty() || scope == self.settings.program().as_str() {
             Ok(())
         } else {
-            Err(refuse("unknown-scope", 404, "no such program"))
+            Err(Refusal::saying(&kinds::UNKNOWN_SCOPE, "no such program"))
         }
     }
 }
@@ -168,7 +169,7 @@ impl<S: SettingsStore + 'static> ModuleRead for SettingsCore<S> {
 
     async fn page(&self, cx: &Context, query: PageQuery) -> Result<Page, Refusal> {
         if !parse_key(&query.form).is_some_and(|(n, v)| n == FORM && (v.major, v.minor) == (1, 0)) {
-            return Err(refuse("unknown-form", 404, "no such form"));
+            return Err(Refusal::saying(&kinds::UNKNOWN_FORM, "no such form"));
         }
         self.check_scope(&query.scope)?;
         let (skip, size) = Self::window(&query)?;
@@ -179,7 +180,10 @@ impl<S: SettingsStore + 'static> ModuleRead for SettingsCore<S> {
     }
 
     async fn blob(&self, _cx: &Context, _record: &str, _field: &str) -> Result<Blob, Refusal> {
-        Err(refuse("unsupported", 501, "settings have no binary field"))
+        Err(Refusal::saying(
+            &kinds::UNSUPPORTED,
+            "settings have no binary field",
+        ))
     }
 
     async fn changes(&self, _cx: &Context, _query: ChangesQuery) -> Result<ChangePage, Refusal> {

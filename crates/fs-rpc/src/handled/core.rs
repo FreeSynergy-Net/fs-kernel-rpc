@@ -4,6 +4,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
+use fs_interfaces::module::kinds;
 use fs_interfaces::module::{
     Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
     FeedBreak, Follow, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
@@ -98,7 +99,7 @@ impl<P: Parts> ModuleCore for Handled<P> {
     /// if it comes anyway it is `unknown-command` 404, no unit is made, and the key text is not repeated.
     async fn apply(&self, sent: &Stamped) -> Result<Applied, Refusal> {
         let Some(handler) = self.parts.handlers().get(&sent.command().what.command) else {
-            return Err(Refusal::of("unknown-command", 404, "no handler"));
+            return Err(Refusal::saying(&kinds::UNKNOWN_COMMAND, "no handler"));
         };
         let unit = self.parts.unit(sent.who());
         handler.run(&unit, sent).await

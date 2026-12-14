@@ -2,6 +2,7 @@
 //! process. Before the fix the handler was registered after `open`, and the signal killed the process hard.
 #![cfg(unix)] // signals sent with `kill`
 
+mod typed_support;
 use capnp_rpc::new_client;
 use fs_interfaces::common_capnp::blob;
 use fs_rpc::run_until_signal;

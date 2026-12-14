@@ -1,5 +1,6 @@
 //! Limits of the extensions of a `Problem`: counts, lengths, the sum, on every way out.
 
+mod typed_support;
 use fs_interfaces::common_capnp::problem;
 use fs_rpc::{MAX_DETAIL_BYTES, MAX_EXTENSIONS, MAX_KEY_BYTES, Problem, problem_keys as keys};
 

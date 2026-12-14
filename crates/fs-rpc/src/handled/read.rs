@@ -4,6 +4,7 @@
 //! `Guarded` holds them (the objects are in `words.rs`); a module says which forms answer with
 //! [`Guarded::readable`](crate::Guarded::readable) and writes no code of its own for a read.
 
+use fs_interfaces::module::kinds;
 use fs_interfaces::module::{Applied, Invocation, Page, PageQuery, Refusal};
 use fs_interfaces::object::{Keyed, Reply};
 
@@ -97,7 +98,7 @@ pub trait ReadWord: Keyed {
             || asked.expect.is_some()
             || asked.step.is_some()
         {
-            return Err(Refusal::of("unsupported", 501, "read-word"));
+            return Err(Refusal::saying(&kinds::UNSUPPORTED, "read-word"));
         }
         self.answer(asked, page)
     }

@@ -3,6 +3,7 @@
 //! Pattern: Template Method (`run_conformance` is the order of the rows; this plugs the wrapper into `FakeFixture`).
 #![allow(dead_code)]
 
+use crate::typed_support::keys;
 use fs_interfaces::module::{Actor, Claimed};
 use fs_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS};
 use fs_interfaces::owner::fake::person;
@@ -25,7 +26,7 @@ pub struct Undoes(pub Vec<&'static str>);
 impl Permits for Undoes {
     fn permit<'a>(&'a self, _: &'a ProfileRef) -> Reply<'a, Permit> {
         let permit = Permit::of(
-            self.0.iter().copied(),
+            keys(self.0.iter().copied()),
             Vec::new(),
             Budget::of([(STEPS, 50), (SECONDS, 3600)]),
         );

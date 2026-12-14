@@ -4,6 +4,7 @@
 //! with. Deviation: the kept ones are bounded; a dropped one is refused like an unknown one and the caller reads from the
 //! start.
 
+use fs_types::KindName;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 
@@ -45,7 +46,7 @@ pub(super) struct GoOn(pub(super) Option<String>);
 struct Place {
     name: String,
     asker: Asker,
-    kind: String,
+    kind: KindName,
     node: String,
     form: String,
     asked: Disclosure,

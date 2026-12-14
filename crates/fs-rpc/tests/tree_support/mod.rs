@@ -8,14 +8,18 @@
     clippy::result_large_err // `Refusal` is the contract's own value
 )]
 
+use crate::typed_support::{no, yes};
+use fs_interfaces::module::kinds;
+use fs_interfaces::object::Keyed as _;
 use std::rc::Rc;
 
+use fs_interfaces::decision::Decide;
 use fs_interfaces::module::{
-    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context,
-    Declaration, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, RecordView, Refusal,
-    RightsRules, StepRef, Value, Verdict,
+    Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
+    Context, Declaration, Denied, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery,
+    RecordView, Refusal, RightsRules, StepRef, Value, Verdict,
 };
-use fs_interfaces::object::{Disclosure, Dispatch, Link, Node, Stamped, TreeAsk};
+use fs_interfaces::object::{Disclosure, Dispatch, Link, Node, ObjectRef, Stamped, TreeAsk};
 use fs_interfaces::owner::fake::person;
 use fs_kernel_rights::RecordKinds;
 use fs_rpc::{Caller, Guarded, Ports, READ_COMMAND};
@@ -36,14 +40,20 @@ pub fn kind(name: &str) -> KindName {
 /// The second person does not see `struck`, nor the parent field of `loose`.
 pub struct Rules;
 
-impl RightsRules for Rules {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
+impl<'a> Decide<Ask<'a>> for Rules {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, ask: &Ask<'a>) -> Verdict {
         let second = *ask.who.person() == person(SECOND);
         if second && ask.command == READ_COMMAND && ask.record == Some("struck") {
-            return Verdict::deny("no-read");
+            return no("no-read");
         }
-        Verdict::Allow
+        yes()
     }
+}
+
+impl RightsRules for Rules {
     fn hidden(&self, who: &Context, record: &str, field: &str) -> Option<HiddenReason> {
         let second = *who.person() == person(SECOND);
         (second && record == "loose" && field == "parent").then_some(HiddenReason::NoRight)
@@ -112,7 +122,7 @@ impl ModuleRead for Store {
         Ok(page)
     }
     async fn blob(&self, _: &Context, _: &str, _: &str) -> Result<Blob, Refusal> {
-        Err(Refusal::of("unsupported", 501, "no blob"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "no blob"))
     }
     async fn changes(&self, _: &Context, _: ChangesQuery) -> Result<ChangePage, Refusal> {
         Ok(ChangePage::default())
@@ -122,13 +132,13 @@ impl ModuleRead for Store {
 
 impl ModuleCore for Store {
     async fn apply(&self, _: &Stamped) -> Result<Applied, Refusal> {
-        Err(Refusal::of("unsupported", 501, "read only"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "read only"))
     }
     async fn command_of(&self, _: &Context, _: &str) -> Result<Option<String>, Refusal> {
         Ok(None)
     }
     async fn revert(&self, _: ClearedRevert<'_>, _: StepRef, _: Utc) -> Result<Applied, Refusal> {
-        Err(Refusal::of("unsupported", 501, "read only"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "read only"))
     }
 }
 
@@ -154,10 +164,12 @@ pub fn link(g: &Guarded<Store>, who: &str) -> impl Link + use<> {
 }
 
 pub fn ask(root: &str, depth: u32) -> TreeAsk {
-    let mut ask = TreeAsk::new(FORM, depth, Disclosure::everything());
-    OFFER.clone_into(&mut ask.kind);
-    root.clone_into(&mut ask.root);
-    ask
+    TreeAsk::new(
+        &ObjectRef::new(kind(OFFER), root),
+        FORM,
+        depth,
+        Disclosure::everything(),
+    )
 }
 
 pub fn ids(node: &Node) -> Vec<&str> {
@@ -167,5 +179,5 @@ pub fn ids(node: &Node) -> Vec<&str> {
 pub async fn refusal(link: &dyn Dispatch, ask: TreeAsk) -> String {
     link.tree(ask)
         .await
-        .map_or_else(|no| no.kind, |_| "served".to_owned())
+        .map_or_else(|no| no.kind().key().to_owned(), |_| "served".to_owned())
 }

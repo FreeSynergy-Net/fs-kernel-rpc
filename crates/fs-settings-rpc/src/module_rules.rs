@@ -6,12 +6,16 @@
 
 use std::collections::BTreeSet;
 
-use fs_interfaces::module::{Ask, Context, HiddenReason, RightsRules, Verdict};
+use fs_interfaces::decision::{Decide, Ruling};
+use fs_interfaces::module::{Allowed, Ask, Context, Denied, HiddenReason, RightsRules, Verdict};
 use fs_interfaces::object::refuse_profile_write;
 use fs_settings::Catalog;
 
 /// The reason code of a refusal by these rules (a code, never a sentence).
 pub const HUMAN_ONLY: &str = "human-only";
+
+/// The no of these rules.
+const HUMAN_ONLY_DENIED: Denied = Denied::fixed(HUMAN_ONLY);
 
 /// Pattern: Strategy (`RightsRules`) - the rights of the settings of one catalog.
 ///
@@ -42,15 +46,20 @@ impl SettingsRules {
     }
 }
 
-impl RightsRules for SettingsRules {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
+impl<'a> Decide<Ask<'a>> for SettingsRules {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, ask: &Ask<'a>) -> Verdict {
         let record = ask.record.unwrap_or_default();
         if self.human_only.contains(record) && Self::restricted(ask.who, record) {
-            return Verdict::deny(HUMAN_ONLY);
+            return Ruling::No(HUMAN_ONLY_DENIED);
         }
-        Verdict::Allow
+        Ruling::Yes(Allowed::new())
     }
+}
 
+impl RightsRules for SettingsRules {
     fn hidden(&self, who: &Context, record: &str, _field: &str) -> Option<HiddenReason> {
         (self.human_only.contains(record) && Self::restricted(who, record))
             .then_some(HiddenReason::NoRight)

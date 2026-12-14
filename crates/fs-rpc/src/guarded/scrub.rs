@@ -23,7 +23,7 @@ impl<M: ModuleCore> Conn<M> {
         mut refusal: Refusal,
         record: Option<&str>,
     ) -> Refusal {
-        if let Some(conflict) = &mut refusal.conflict {
+        if let Some(conflict) = refusal.clash_mut() {
             let rules = self.core.rules();
             let object = &conflict.by.object;
             if object.is_empty() || !hears_of(rules, cx, object, (self.clock)()) {

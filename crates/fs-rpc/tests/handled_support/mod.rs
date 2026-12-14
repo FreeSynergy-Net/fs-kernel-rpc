@@ -3,10 +3,14 @@
 //! Pattern: Test double (Fake + Spy) - `Tiny` counts its units and keeps every stamp its handlers saw.
 
 use crate::guarded_support::held::Held;
+use crate::typed_support::facts;
+use crate::typed_support::{no, yes};
+use fs_interfaces::decision::Decide;
+use fs_interfaces::module::kinds;
 use fs_interfaces::module::{
-    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, CommandFacts,
-    Context, Declaration, HiddenReason, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
-    Verdict,
+    Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
+    Context, Declaration, Denied, HiddenReason, ModuleRead, Page, PageQuery, Refusal, RightsRules,
+    StepRef, Verdict,
 };
 use fs_interfaces::object::{Handler, Handlers, Keyed, Registry, Reply, Stamped};
 use fs_interfaces::owner::fake::person;
@@ -42,17 +46,23 @@ impl Spy {
 /// Allows everything but a command on the record `no`.
 pub struct Rules(Asked);
 
-impl RightsRules for Rules {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
+impl<'a> Decide<Ask<'a>> for Rules {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, ask: &Ask<'a>) -> Verdict {
         self.0
             .lock()
             .unwrap()
             .push((ask.command.to_owned(), ask.at));
         if ask.record == Some("no") {
-            return Verdict::deny("no-right");
+            return no("no-right");
         }
-        Verdict::Allow
+        yes()
     }
+}
+
+impl RightsRules for Rules {
     fn hidden(&self, _: &Context, _: &str, _: &str) -> Option<HiddenReason> {
         None
     }
@@ -90,8 +100,8 @@ impl Tiny {
             assert!(handlers.register(Box::new(Keep(key))).is_ok());
         }
         let declared = Declaration::of(vec![
-            CommandFacts::new(CREATE, "Note", "Create"),
-            CommandFacts::new(SEAL, "Note", "Update").for_people_only(),
+            facts(CREATE, "Note", "Create"),
+            facts(SEAL, "Note", "Update").for_people_only(),
         ])
         .expect("a declaration");
         Self {
@@ -104,7 +114,7 @@ impl Tiny {
 }
 
 pub fn none<T>() -> Result<T, Refusal> {
-    Err(Refusal::of("unsupported", 501, "not in this test"))
+    Err(Refusal::saying(&kinds::UNSUPPORTED, "not in this test"))
 }
 
 impl ModuleRead for Tiny {

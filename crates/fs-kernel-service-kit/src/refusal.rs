@@ -2,7 +2,8 @@
 //!
 //! Pattern: Adapter (`Problem` <-> `Refusal`; the title is made from the kind). Mapping the errors of a store stays in the module.
 
-use fs_interfaces::module::Refusal;
+use fs_interfaces::module::{Refusal, kinds};
+use fs_interfaces::object::Keyed as _;
 use fs_rpc::Problem;
 
 const PREFIX: &str = "form-source-";
@@ -72,27 +73,16 @@ pub fn step_reused() -> Failure {
 /// a type that is no kind of this contract (a store failure) is `internal`, its status and text stay.
 #[must_use]
 pub fn refusal_of(p: &Problem) -> Refusal {
-    let mut r = Refusal::default();
-    p.problem_type
-        .strip_prefix(PREFIX)
-        .unwrap_or("internal")
-        .clone_into(&mut r.kind);
-    r.status = p.status;
-    r.detail.clone_from(&p.detail);
-    r
+    let word = p.problem_type.strip_prefix(PREFIX).unwrap_or("internal");
+    Refusal::from_wire(word, p.status, &p.detail, None)
 }
 
 /// An RPC error of a read (a problem inside, or a broken store) as the refusal.
 #[must_use]
 pub fn refusal_of_error(e: &capnp::Error) -> Refusal {
     Problem::from_error(e).map_or_else(
-        || {
-            let mut r = Refusal::default();
-            "internal".clone_into(&mut r.kind);
-            r.status = 500;
-            r.detail = e.to_string();
-            r
-        },
+        // The contract's refusal says nothing of what broke inside: an `internal` 500 has no detail.
+        || Refusal::saying(&kinds::INTERNAL, ""),
         |p| refusal_of(&p),
     )
 }
@@ -101,7 +91,11 @@ pub fn refusal_of_error(e: &capnp::Error) -> Refusal {
 #[must_use]
 #[allow(clippy::needless_pass_by_value, clippy::unnecessary_box_returns)] // used as `map_err(problem_of)`
 pub fn problem_of(r: Refusal) -> Failure {
-    boxed(&format!("{PREFIX}{}", r.kind), r.detail, r.status)
+    boxed(
+        &format!("{PREFIX}{}", r.kind().key()),
+        r.detail(),
+        r.status().code(),
+    )
 }
 
 #[cfg(test)]

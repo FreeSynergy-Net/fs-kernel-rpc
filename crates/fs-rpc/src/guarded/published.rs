@@ -46,6 +46,15 @@ impl Published {
         }
     }
 
+    /// The same readers, other kinds: `publishes` after `readable_by` keeps the list (the order of the two calls is no rule).
+    pub(super) fn publishing(self, kinds: KindSet, records: impl RecordKinds + 'static) -> Self {
+        Self {
+            kinds,
+            records: Rc::new(records),
+            readers: self.readers,
+        }
+    }
+
     pub(super) fn with_readers(mut self, readers: ReaderList) -> Self {
         self.readers = readers;
         self

@@ -5,7 +5,9 @@
 
 mod filter_support;
 mod guarded_support;
+mod typed_support;
 
+use crate::typed_support::kind;
 use std::rc::Rc;
 
 use filter_support::{SHELF, Seen, Shelf, join, leaf, open};
@@ -44,17 +46,18 @@ fn two_linked_modules_on_one_thread_build_with_their_own_leaves() {
         let (sa, sb) = (a.seen.clone(), b.seen.clone());
         let (ga, gb) = (Held::new(a, ports()), Held::new(b, ports()));
         let (la, lb) = (linked_to(&ga), linked_to(&gb));
+        let item = kind("Item");
         let (pa, pb) = futures::join!(
-            la.page("Item", query("only-a")),
-            lb.page("Item", query("only-b"))
+            la.page(&item, query("only-a")),
+            lb.page(&item, query("only-b"))
         );
         assert_eq!(pa.expect("a").records.len(), 50);
         assert_eq!(pb.expect("b").records.len(), 50);
         // Two leaves, once without facts and once per record: nothing of one was built at the other.
         assert_eq!((built(&sa), built(&sb)), (102, 102));
         // The kind of the other module is no kind here, and nothing is built for the refused call.
-        assert!(la.page("Item", query("only-b")).await.is_err());
-        assert!(lb.page("Item", query("only-a")).await.is_err());
+        assert!(la.page(&kind("Item"), query("only-b")).await.is_err());
+        assert!(lb.page(&kind("Item"), query("only-a")).await.is_err());
         assert_eq!((built(&sa), built(&sb)), (102, 102));
     });
 }

@@ -7,9 +7,11 @@
 mod guarded_support;
 #[path = "guarded_support/link.rs"]
 mod link;
+mod typed_support;
 
+use crate::typed_support::facts;
 use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::{Actor, CommandFacts, Declaration};
+use fs_interfaces::module::{Actor, Declaration};
 use fs_interfaces::owner::fake::person;
 use fs_rpc::handled::ReadForms;
 use fs_rpc::{Caller, Ports};
@@ -22,8 +24,8 @@ use link::BOTH;
 fn world(who: &'static str) -> Held<Notes> {
     let mut notes = Notes::new(Rules::default());
     notes.declared = Declaration::of(vec![
-        CommandFacts::new(CREATE, "Note", "Create"),
-        CommandFacts::new(SET, "Note", "Update").seeing("target", "kind"),
+        facts(CREATE, "Note", "Create"),
+        facts(SET, "Note", "Update").seeing("target", "kind"),
     ])
     .expect("the declaration");
     let ports = Ports::new(

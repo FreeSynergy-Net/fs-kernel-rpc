@@ -9,16 +9,20 @@
     clippy::result_large_err // `Refusal` is the contract's own value
 )]
 
+use crate::typed_support::kind;
+use crate::typed_support::{no, yes};
+use fs_interfaces::module::kinds;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use capnp::capability::FromClientHook;
+use fs_interfaces::decision::Decide;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::{
-    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context,
-    Declaration, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, RecordView, Refusal,
-    RightsRules, StepRef, Value, Verdict,
+    Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
+    Context, Declaration, Denied, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery,
+    RecordView, Refusal, RightsRules, StepRef, Value, Verdict,
 };
 use fs_interfaces::object::{
     ABOUT_KIND, ABOUT_RECORD, Answer, Answering as Answered, Bound, Condition, ConditionMaker,
@@ -94,7 +98,7 @@ impl ConditionMaker for Maker {
             .iter()
             .all(|p| own.iter().filter(|o| *o == p).count() == 1);
         if !bound.parts().is_empty() || !once || !own.iter().all(|p| takes.contains(p)) {
-            return Err(Refusal::of("bad-arguments", 400, "not mine"));
+            return Err(Refusal::saying(&kinds::BAD_ARGUMENTS, "not mine"));
         }
         self.2
             .lock()
@@ -117,7 +121,7 @@ impl Condition for Built {
                 }
                 What::Known => arg(spec, ABOUT_RECORD).map_or(Answer::Open, |_| Answer::Yes),
                 What::KindIs => arg(spec, ABOUT_KIND).map_or(Answer::Open, |_| Answer::Yes),
-                What::Peeks => yes(bus.page("Item", PageQuery::default()).await.is_ok()),
+                What::Peeks => yes(bus.page(&kind("Item"), PageQuery::default()).await.is_ok()),
             }
         })
     }
@@ -125,14 +129,20 @@ impl Condition for Built {
 
 struct Rules;
 
-impl RightsRules for Rules {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
+impl<'a> Decide<Ask<'a>> for Rules {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, ask: &Ask<'a>) -> Verdict {
         let second = *ask.who.person() == person(SECOND);
         if second && ask.command == READ_COMMAND && ask.record == Some(STRUCK) {
-            return Verdict::deny("no-read");
+            return no("no-read");
         }
-        Verdict::Allow
+        yes()
     }
+}
+
+impl RightsRules for Rules {
     fn hidden(&self, who: &Context, _: &str, field: &str) -> Option<HiddenReason> {
         (field == "secret" && *who.person() == person(SECOND)).then_some(HiddenReason::NoRight)
     }
@@ -229,7 +239,7 @@ impl ModuleRead for Shelf {
         Ok(page)
     }
     async fn blob(&self, _: &Context, _: &str, _: &str) -> Result<Blob, Refusal> {
-        Err(Refusal::of("unsupported", 501, "no blob"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "no blob"))
     }
     async fn changes(&self, _: &Context, _: ChangesQuery) -> Result<ChangePage, Refusal> {
         Ok(ChangePage::default())
@@ -239,13 +249,13 @@ impl ModuleRead for Shelf {
 
 impl ModuleCore for Shelf {
     async fn apply(&self, _: &Stamped) -> Result<Applied, Refusal> {
-        Err(Refusal::of("unsupported", 501, "read only"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "read only"))
     }
     async fn command_of(&self, _: &Context, _: &str) -> Result<Option<String>, Refusal> {
         Ok(None)
     }
     async fn revert(&self, _: ClearedRevert<'_>, _: StepRef, _: Utc) -> Result<Applied, Refusal> {
-        Err(Refusal::of("unsupported", 501, "read only"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "read only"))
     }
 }
 

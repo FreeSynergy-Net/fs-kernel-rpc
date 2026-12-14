@@ -1,5 +1,6 @@
 //! The shared change feed.
 
+mod typed_support;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;

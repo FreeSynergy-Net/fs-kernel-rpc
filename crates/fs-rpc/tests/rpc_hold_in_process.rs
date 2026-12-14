@@ -4,6 +4,7 @@
 #![allow(clippy::field_reassign_with_default, clippy::cast_possible_truncation)]
 
 mod guarded_support;
+mod typed_support;
 
 use std::sync::atomic::Ordering;
 use std::time::Duration;

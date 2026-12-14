@@ -50,6 +50,7 @@ mod hold_spec;
 mod ids;
 mod linked;
 mod options;
+mod own_kinds;
 mod page;
 mod problem;
 mod pump;
@@ -67,6 +68,9 @@ mod single;
 mod starter;
 mod stop;
 mod transport;
+#[cfg(test)]
+#[path = "../tests/typed_support/mod.rs"]
+mod typed_support;
 mod with_form_source;
 
 pub use cause::RestartCause;
@@ -90,7 +94,7 @@ pub use guarded::{
     Ports, READ_COMMAND, REVERT_COMMAND, RandomRunIds, Redeemer, Run, RunDoor, RunIds,
     START_COMMAND, Seat, WATCH_COMMAND, WHERE_MAX_EXAMINED, WatchHub, id_usable,
 };
-pub use guarded::{NEIGHBOUR_READ, NeighbourRead, Reader, ReaderList};
+pub use guarded::{NEIGHBOUR_READ, NeighbourMark, NeighbourRead, Reader, ReaderList};
 pub use handshake::{connect_matching, connect_matching_with};
 pub use heartbeat::{
     Beat, BeatError, Beating, HangTimes, Heartbeat, Hung, Pulse, SaveOnTerm, Verdict, Watch,

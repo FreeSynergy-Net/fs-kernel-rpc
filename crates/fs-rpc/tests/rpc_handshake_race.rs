@@ -1,6 +1,7 @@
 //! Two clients at once after an update (two windows): one new server, both connect.
 #![cfg(unix)]
 
+mod typed_support;
 use std::sync::atomic::Ordering;
 
 use fs_interfaces::common_capnp::blob;

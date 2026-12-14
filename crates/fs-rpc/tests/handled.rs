@@ -10,10 +10,15 @@
 
 mod guarded_support;
 mod handled_support;
+mod typed_support;
 
+use crate::typed_support::{facts, key, keys, kind};
+use fs_interfaces::module::RevisionToken;
+use fs_interfaces::object::Keyed as _;
+use fs_types::CheckedName as _;
 use std::rc::Rc;
 
-use fs_interfaces::module::{Actor, CommandFacts, Declaration, ModuleCore};
+use fs_interfaces::module::{Actor, Declaration, ModuleCore};
 use fs_interfaces::object::Reply;
 use fs_interfaces::owner::fake::person;
 use fs_rpc::handled::Handled;
@@ -62,7 +67,10 @@ fn the_stamp_is_the_connection_the_invocation_and_the_declaration() {
         );
         assert_eq!(command.what.command, CREATE);
         assert_eq!(command.what.record.as_deref(), Some("r1"));
-        assert_eq!(command.what.expect.as_deref(), Some("7"));
+        assert_eq!(
+            command.what.expect.as_ref().map(RevisionToken::wire),
+            Some("7")
+        );
         assert_eq!(command.what.args.len(), 1);
         assert_eq!(command.what.args[0].text, "hi");
         assert!(command.trail.frames().is_empty() && command.proofs.is_empty());
@@ -104,26 +112,29 @@ fn a_handled_whose_two_sets_differ_is_not_built() {
         let no = Handled::new(Tiny::new(&spy, handled))
             .err()
             .expect("not built");
-        assert_eq!((no.kind.as_str(), no.status), ("bad-arguments", 400));
-        assert!(no.detail.contains(named), "{}", no.detail);
+        assert_eq!(
+            (no.kind().key(), no.status().code()),
+            ("bad-arguments", 400)
+        );
+        assert!(no.detail().contains(named), "{}", no.detail());
     }
 }
 
 /// D5 (a row of the contract, read here): an incomplete declaration is refused as a whole.
 #[test]
 fn an_incomplete_declaration_is_refused() {
-    let whole = CommandFacts::new(CREATE, "Note", "Create");
+    let whole = facts(CREATE, "Note", "Create");
     for broken in [
-        CommandFacts::new(SEAL, "", "Update"),
-        CommandFacts::new(SEAL, "Note", ""),
-        CommandFacts::new(CREATE, "Note", "Create"),
-        CommandFacts::new(SEAL, "Note", "Read").reading("lst"),
+        // An empty kind or an empty command key cannot be built any more (they are checked names); the rest can.
+        facts(SEAL, "Note", ""),
+        facts(CREATE, "Note", "Create"),
+        facts(SEAL, "Note", "Read").reading("lst"),
     ] {
         assert!(Declaration::of(vec![whole.clone(), broken]).is_err());
     }
 }
 
-/// The core does not repeat a key it has no handler for: only a hand-made stamp can bring one (the gate on
+/// The core does not repeat a key it has no handler for: only a hand-made stamp can bring one (a key is a checked name now, so no hostile text can; the gate on
 /// `stamped_by_connection`), and no unit is made for it.
 #[test]
 fn a_stamp_without_a_handler_makes_no_unit_and_echoes_nothing() {
@@ -133,10 +144,11 @@ fn a_stamp_without_a_handler_makes_no_unit_and_echoes_nothing() {
             .ports()
             .seat(&Caller::new("alice", None), None)
             .expect("seat");
-        let by_hand = fs_interfaces::object::Command::new("Note", "Create", "x\nsecret")
-            .stamped_by_connection(seat.context(), Utc::from_millis(1));
+        let by_hand =
+            fs_interfaces::object::Command::new(kind("Note"), "Create", &key("note.secret"))
+                .stamped_by_connection(seat.context(), Utc::from_millis(1));
         let no = g.core().apply(&by_hand).await.expect_err("no handler");
-        assert_eq!((no.status, no.detail.as_str()), (404, "no handler"));
+        assert_eq!((no.status().code(), no.detail()), (404, "no handler"));
         assert_eq!(spy.ran(), (0, 0));
     });
 }
@@ -162,7 +174,7 @@ fn a_people_only_command_is_not_taken_back_by_a_bot_or_a_run() {
     impl fs_interfaces::object::Permits for Lists {
         fn permit<'a>(&'a self, _: &'a ProfileRef) -> Reply<'a, Permit> {
             let permit = Permit::of(
-                [REVERT_COMMAND],
+                keys([REVERT_COMMAND]),
                 Vec::new(),
                 Budget::of([(STEPS, 10), (SECONDS, 3600)]),
             );

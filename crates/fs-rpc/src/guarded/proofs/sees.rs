@@ -7,10 +7,12 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
 use fs_interfaces::module::{ModuleCore, Refusal, Sees, Value};
-use fs_interfaces::object::{Command, PROVABLE, Proven, Sight, Stamped, not_shown};
+use fs_interfaces::object::{Command, ObjectRef, PROVABLE, Proven, Sight, Stamped, not_shown};
+use fs_types::{CheckedName as _, KindName};
 
-use super::super::Seat;
 use super::super::conn::Conn;
+use super::super::own_words::own_words;
+use super::super::{READ_COMMAND, Seat};
 use super::receive::shown;
 
 /// Pattern: Value Object - the proofs that came BESIDE an invocation. They are never part of it: nothing that is stamped,
@@ -21,7 +23,7 @@ impl Beside {
     /// The proofs of a command of a linked link.
     pub(in super::super) fn of(proofs: Vec<Proven>) -> Self {
         // A command that is only the carrier: `Command::proof_for` is the ONE rule how a proof is picked.
-        let mut carrier = Command::new("", "", "");
+        let mut carrier = carrier();
         carrier.proofs = proofs;
         Self(carrier)
     }
@@ -30,6 +32,15 @@ impl Beside {
     pub(in super::super) fn nothing() -> Self {
         Self::of(Vec::new())
     }
+}
+
+/// A command that only carries proofs: it names a command of the wrapper itself (it is never sent, stamped or read for
+/// anything but its proofs).
+fn carrier() -> Command {
+    let facts = own_words()
+        .get(READ_COMMAND)
+        .expect("the wrapper declares its own read word");
+    Command::new(facts.kind.clone(), &facts.activity, &facts.key)
 }
 
 /// The (kind, record) the call names for `fact`; `None` = the parameter has no value, so there is nothing to see.
@@ -59,7 +70,7 @@ impl<M: ModuleCore> Conn<M> {
             || declared
                 .keys()
                 .filter_map(|key| declared.get(key))
-                .any(|facts| facts.kind == kind)
+                .any(|facts| facts.kind.as_str() == kind)
     }
 
     /// The LAST step before `apply`, after profile and rules let the command through. A record of an own kind is asked at
@@ -83,17 +94,20 @@ impl<M: ModuleCore> Conn<M> {
             let Some((kind, record)) = named(&stamped.command().what.args, fact)? else {
                 continue;
             };
-            let form = self.forms.borrow().get(kind).cloned();
+            // A kind that is no kind name names nothing the door could show.
+            let kind = KindName::parse(kind).map_err(|_| not_shown())?;
+            let form = self.forms.borrow().get(kind.as_str()).cloned();
             if let Some(form) = form {
-                self.read_door(cx, kind, form, record, at).await?;
+                self.read_door(cx, &kind, form, record, at).await?;
                 continue;
             }
             // An own kind without a record form has no read door; it is never asked of anyone else. A run has no proofs.
-            if self.own_kind(kind) || seat.run().is_some() {
+            if self.own_kind(kind.as_str()) || seat.run().is_some() {
                 return Err(not_shown());
             }
             beside.0.proof_for(&fact.param)?;
-            let sight = Sight::new(kind, record, PROVABLE[0]).map_err(|_| not_shown())?;
+            let sight =
+                Sight::new(&ObjectRef::new(kind, record), PROVABLE[0]).map_err(|_| not_shown())?;
             others.push((fact.param.as_str(), sight));
         }
         for (param, sight) in others {

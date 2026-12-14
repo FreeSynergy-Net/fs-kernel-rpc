@@ -9,11 +9,13 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
+use fs_interfaces::module::kinds;
 use std::collections::{HashMap, HashSet};
 
 use fs_interfaces::forms::{self, Relation};
 use fs_interfaces::module::{ModuleCore, PageQuery, RecordView, Refusal};
 use fs_interfaces::object::{Node, TreeAsk};
+use fs_types::CheckedName as _;
 
 use super::conn::Conn;
 use super::tree_cursors::{Asker, GoOn, TreeCursors};
@@ -54,7 +56,7 @@ fn parent_of<'a>(record: &'a RecordView, channel: &str) -> Option<&'a str> {
 
 /// The borders of an ask, the same for both links.
 fn admit(ask: &TreeAsk) -> Result<(), Refusal> {
-    for name in [&ask.kind, &ask.root, &ask.form] {
+    for name in [ask.kind.as_str(), &ask.root, &ask.form] {
         NAME.admit(name.len())?;
     }
     CURSOR.admit(ask.after.len())?;
@@ -80,7 +82,7 @@ struct Walk<'a> {
 impl<'a> Walk<'a> {
     /// The node of `record`, narrowed to what was asked: the asker never gets more than that.
     fn node(&mut self, record: &RecordView) -> Node {
-        let mut node = Node::of_record(&self.ask.kind, record);
+        let mut node = Node::of_record(self.ask.kind.as_str(), record);
         node.values.retain(|v| self.ask.asked.shows(&v.path));
         node.hidden.retain(|h| self.ask.asked.shows(&h.path));
         self.weight += node.id.len() + node.kind.len();
@@ -130,7 +132,7 @@ impl<'a> Walk<'a> {
                 Some(record) if fresh => self.node(record),
                 _ => {
                     self.weight += child.len();
-                    Node::new(&self.ask.kind, child)
+                    Node::new(self.ask.kind.as_str(), child)
                 }
             };
             ROLE.clone_into(&mut made.role);
@@ -171,7 +173,7 @@ impl<M: ModuleCore> Conn<M> {
             }
             cursor = page.next;
         }
-        Err(Refusal::of("unsupported", 501, "too large for a tree"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "too large for a tree"))
     }
 
     /// The tree of `ask`, for the wire and for the linked link.
@@ -216,7 +218,7 @@ impl<M: ModuleCore> Conn<M> {
             }
         }
         let Some(root) = walk.records.get(ask.root.as_str()).copied() else {
-            return Err(Refusal::of("not-found", 404, "not-found"));
+            return Err(Refusal::saying(&kinds::NOT_FOUND, "not-found"));
         };
         walk.shown.insert(&root.id);
         let mut node = walk.node(root);

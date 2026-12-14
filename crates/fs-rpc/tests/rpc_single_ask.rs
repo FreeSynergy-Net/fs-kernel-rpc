@@ -5,6 +5,7 @@
 //! Pattern: Table of options over one hanging child (no signal is sent for `no-control`, so the child serves every row).
 #![cfg(target_os = "linux")]
 
+mod typed_support;
 use std::time::Duration;
 
 use fs_interfaces::common_capnp::blob;

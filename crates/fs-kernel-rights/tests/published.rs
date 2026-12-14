@@ -2,14 +2,21 @@
 //!
 //! Pattern: Scenario test over a table.
 
+use fs_interfaces::decision::{Decide, Ruling};
 use fs_interfaces::module::{
-    Actor, Ask, Caller, Connection, Context, READ_COMMAND, RightsRules, Verdict, WATCH_COMMAND,
+    Actor, Allowed, Ask, Caller, Connection, Context, READ_COMMAND, RightsRules, Verdict,
+    WATCH_COMMAND,
 };
 use fs_interfaces::owner::fake::sample;
 use fs_kernel_rights::{
     KeptRecord, KindSet, KindsBroken, OwnerOnly, PublishedRead, RecordKinds, check_record_kinds,
 };
 use fs_types::{CheckedName, KindName, PersonRef, Utc};
+
+/// The yes of the rules.
+fn yes() -> Verdict {
+    Ruling::Yes(Allowed::new())
+}
 
 /// A context on a living connection (the returned `Connection` keeps it alive).
 fn context(actor: Actor, who: PersonRef) -> (Context, Connection) {
@@ -34,19 +41,25 @@ fn published_read_opens_the_read_of_a_published_kind_only() {
     let offers = KindSet::of([KindName::parse("Offer").expect("a kind")]);
     let rules = PublishedRead::new(offers, ByName, OwnerOnly::new(sample()));
     let (bot, alive) = context(Actor::Bot, sample());
-    let ask = |command, record| rules.may(&Ask::new(&bot, command, record, Utc::from_millis(0)));
-    assert_eq!(ask(READ_COMMAND, Some("Offer")), Verdict::Allow);
+    let ask = |command, record| rules.decide(&Ask::new(&bot, command, record, Utc::from_millis(0)));
+    assert_eq!(ask(READ_COMMAND, Some("Offer")), yes());
     for (command, record) in [
         (READ_COMMAND, Some("Source")),
         (READ_COMMAND, None),
         (WATCH_COMMAND, Some("Offer")),
         ("offer.add", Some("Offer")),
     ] {
-        assert!(!ask(command, record).is_allowed(), "{command} {record:?}");
+        assert!(
+            ask(command, record).granted().is_none(),
+            "{command} {record:?}"
+        );
     }
     assert!(rules.hidden(&bot, "Source", "name").is_some());
     drop(alive);
-    assert!(!ask(READ_COMMAND, Some("Offer")).is_allowed(), "ended");
+    assert!(
+        ask(READ_COMMAND, Some("Offer")).granted().is_none(),
+        "ended"
+    );
 }
 
 /// Kit rows RK1, RK2: an id names one kind, and the module says that kind or none.

@@ -21,13 +21,13 @@ pub mod undo;
 
 pub use rules::Rules;
 
+use crate::typed_support::facts;
 use std::{cell::RefCell, collections::HashMap};
 
 use fs_interfaces::module::{
     Applied, Blob, ChangeFeed, ChangeKind, ChangePage, ChangeRef, ChangesQuery, ClearedRevert,
-    CommandFacts, Conflict, Context, Declaration, FeedBreak, FieldClash, Follow, Invocation,
-    ModuleCore, ModuleRead, Origin, Page, PageQuery, RecordView, Refusal, RightsRules, StepRef,
-    Value,
+    Conflict, Context, Declaration, FeedBreak, FieldClash, Follow, Invocation, ModuleCore,
+    ModuleRead, Origin, Page, PageQuery, RecordView, Refusal, RightsRules, StepRef, Value,
 };
 use fs_interfaces::object::Stamped;
 use fs_types::{BasicValue, Utc};
@@ -42,7 +42,7 @@ pub const SEAL: &str = "note.seal";
 pub const LIST: &str = "note.list";
 
 pub fn declaration() -> Declaration {
-    let fact = |key, activity| CommandFacts::new(key, "Note", activity);
+    let fact = |key, activity| facts(key, "Note", activity);
     Declaration::of(vec![
         fact(CREATE, "Create"),
         fact(SET, "Update"),

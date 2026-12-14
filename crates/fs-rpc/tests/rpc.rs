@@ -1,5 +1,6 @@
 //! The shared RPC side, over a real Unix socket.
 
+mod typed_support;
 use fs_interfaces::common_capnp::{change, envelope};
 use fs_objects::Envelope;
 use fs_rpc::{

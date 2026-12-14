@@ -14,11 +14,10 @@ use fs_interfaces::object::{
     Command, Dispatch, Keyed, Link, Node, Proof, ProofAsk, Redeem, Reply, Sight, TreeAsk,
 };
 use fs_kernel_rights::{KindSet, RecordKinds};
-use fs_types::{CheckedName, KindName};
+use fs_types::KindName;
 
 use super::Guarded;
 use super::ReaderList;
-use super::published::Published;
 use crate::ProviderName;
 use crate::transport::Caller;
 
@@ -33,8 +32,8 @@ pub struct Reader {
 }
 
 impl Reader {
-    fn reads(&self, kind: &str) -> bool {
-        KindName::parse(kind).is_ok_and(|kind| self.kinds.holds(&kind))
+    fn reads(&self, kind: &KindName) -> bool {
+        self.kinds.holds(kind)
     }
 
     /// Whether the neighbour publishes nothing the holder reads.
@@ -52,7 +51,7 @@ impl<M: ModuleCore> Guarded<M> {
     /// links are handed out. Nothing named = nothing published.
     #[must_use]
     pub fn publishes(mut self, kinds: KindSet, records: impl RecordKinds + 'static) -> Self {
-        self.published = Published::of(kinds, records);
+        self.published = self.published.publishing(kinds, records);
         self
     }
 
@@ -72,9 +71,17 @@ impl<M: ModuleCore> Guarded<M> {
     }
 
     /// The read link of the module `held_by`, for the kinds it `reads` AND this module publishes. ONLY the composition
-    /// root calls this, and it hands the link to that module alone.
+    /// root calls this, and it hands the link to that module alone. A holder the door does not list
+    /// ([`readable_by`](Self::readable_by)) gets an EMPTY link (no kind): no kind, no seat, every ask refused.
     #[must_use]
     pub fn reader(&self, held_by: &ProviderName, reads: &KindSet, caller: &Caller) -> Reader {
+        // The door asks its own list: a holder it does not list gets a link that reads nothing (fail closed).
+        if !self.published.readers().allows(held_by) {
+            return Reader {
+                inner: Box::new(self.linked(None)),
+                kinds: KindSet::NONE,
+            };
+        }
         let bound = self.published.meet(reads);
         let kinds = bound.kinds().clone();
         let seat = self
@@ -99,7 +106,7 @@ impl Dispatch for Reader {
         refused("read-only")
     }
 
-    fn page<'a>(&'a self, kind: &'a str, query: PageQuery) -> Reply<'a, Page> {
+    fn page<'a>(&'a self, kind: &'a KindName, query: PageQuery) -> Reply<'a, Page> {
         if !self.reads(kind) {
             return refused("not-read");
         }
@@ -123,7 +130,7 @@ impl Dispatch for Reader {
 }
 
 impl Link for Reader {
-    fn kinds(&self) -> Vec<String> {
-        self.kinds.iter().map(ToString::to_string).collect()
+    fn kinds(&self) -> Vec<KindName> {
+        self.kinds.iter().cloned().collect()
     }
 }

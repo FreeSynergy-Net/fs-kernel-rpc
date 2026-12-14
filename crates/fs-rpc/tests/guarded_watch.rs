@@ -7,9 +7,11 @@ mod guarded_profile_support;
 mod guarded_support;
 #[path = "guarded_support/link.rs"]
 mod link;
+mod typed_support;
 
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::Actor;
+use fs_interfaces::object::Keyed as _;
 use fs_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Ports, WATCH_COMMAND};
 use fs_types::Utc;
@@ -98,7 +100,7 @@ fn a_run_seat_is_not_cleared_for_change_watch() {
             .clears(&seat, WATCH_COMMAND, Utc::from_millis(0))
             .await
             .expect_err("a run watches nothing");
-        assert_eq!(no.kind, "forbidden");
+        assert_eq!(no.kind().key(), "forbidden");
     });
 }
 

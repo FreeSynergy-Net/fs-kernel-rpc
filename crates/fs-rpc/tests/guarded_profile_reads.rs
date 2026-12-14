@@ -6,6 +6,7 @@
 
 mod guarded_profile_support;
 mod guarded_support;
+mod typed_support;
 
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::object::ProfileRef;

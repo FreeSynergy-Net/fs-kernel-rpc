@@ -5,6 +5,7 @@
 
 mod guarded_support;
 mod linked_support;
+mod typed_support;
 
 use fs_interfaces::module::Actor;
 use fs_interfaces::owner::fake::person;

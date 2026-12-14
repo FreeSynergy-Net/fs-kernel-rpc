@@ -4,7 +4,10 @@
 #![allow(clippy::result_large_err)]
 
 mod guarded_support;
+mod typed_support;
 
+use crate::typed_support::{key, keys, kind};
+use fs_interfaces::module::kinds;
 use std::rc::Rc;
 
 use fs_interfaces::formsource_capnp::form_source;
@@ -24,8 +27,8 @@ async fn linked_detail_page(g: &Door) -> String {
     let seat = g.ports().seat(&Caller::new("alice", None), None);
     let mut query = PageQuery::default();
     "notes@1.0.0".clone_into(&mut query.form);
-    let page = g.linked(seat.map(Rc::new)).page("Note", query).await;
-    page.expect_err("refused").detail
+    let page = g.linked(seat.map(Rc::new)).page(&kind("Note"), query).await;
+    page.expect_err("refused").detail().to_owned()
 }
 
 /// The detail of a refused `invoke` and of a refused linked `send`, and of a refused `page` of both links.
@@ -38,18 +41,23 @@ async fn details(g: &Door, c: &form_source::Client) -> [String; 4] {
     let seat = g.ports().seat(&Caller::new("alice", None), None);
     let send = g
         .linked(seat.map(Rc::new))
-        .send(Command::new("Note", "Create", CREATE))
+        .send(Command::new(kind("Note"), "Create", &key(CREATE)))
         .await;
     let mut req = c.page_request();
     req.get().set_form("notes@1.0.0");
     let e = req.send().promise.await.err().expect("refused");
     let page = Problem::from_error(&e).expect("a problem").detail;
     let here = linked_detail_page(g).await;
-    [invoke, send.expect_err("refused").detail, page, here]
+    [
+        invoke,
+        send.expect_err("refused").detail().to_owned(),
+        page,
+        here,
+    ]
 }
 
 #[test]
-fn s8_a_detail_and_a_reason_leave_bounded() {
+fn s8_a_detail_of_a_module_leaves_bounded() {
     run(async {
         let (mut g, rules) = notes();
         let alice = connect(&mut g, "alice");
@@ -63,9 +71,13 @@ fn s8_a_detail_and_a_reason_leave_bounded() {
                 "a [2Jb c d e f g",
             ),
         ] {
-            rules.refuse_all.lock().unwrap().replace(sent.into());
+            // A reason of the rules is a checked code since 0.7.0: it cannot be long or carry control characters. Only what a
+            // module says (`page_refusal`) is free text, and it leaves bounded.
+            rules.refuse_all.lock().unwrap().replace("no-way".into());
             g.core().spy.page_refusal.replace(Some(sent.into()));
-            assert_eq!(details(&g, &alice).await, [left; 4].map(str::to_owned));
+            let seen = details(&g, &alice).await;
+            assert_eq!(seen[..2], ["no-way", "no-way"].map(str::to_owned));
+            assert_eq!(seen[2..], [left; 2].map(str::to_owned));
         }
     });
 }
@@ -77,9 +89,9 @@ impl Permits for Long {
     fn permit<'a>(&'a self, asked: &'a ProfileRef) -> Reply<'a, Permit> {
         let answer = if asked.name() == "starts" {
             let budget = Budget::of([(STEPS, 9), (SECONDS, 3600), (DEPTH, 9)]);
-            Ok(Permit::of([START_COMMAND], Vec::new(), budget).expect("a permit"))
+            Ok(Permit::of(keys([START_COMMAND]), Vec::new(), budget).expect("a permit"))
         } else {
-            Err(Refusal::of("rejected", 422, &"x".repeat(9000)))
+            Err(Refusal::saying(&kinds::REJECTED, &"x".repeat(9000)))
         };
         Box::pin(std::future::ready(answer))
     }
@@ -101,13 +113,13 @@ fn s8_the_ports_bound_the_detail_too() {
         let seat = ports.seat(&me, Some(broken)).expect("a seat");
         let declared = declaration();
         let no = ports.clears_declared(&seat, &declared, CREATE, at).await;
-        assert_eq!(no.expect_err("no").detail.len(), 512, "clears");
+        assert_eq!(no.expect_err("no").detail().len(), 512, "clears");
         let starts = first("starts").await.expect("a first run");
         let seat = ports.seat(&me, Some(starts)).expect("a seat");
         let child = ProfileRef::named("broken").expect("a name");
         let no = ports
             .start_run(&seat, child, Frame::new("w", "child"), at)
             .await;
-        assert_eq!(no.err().expect("no").detail.len(), 512, "start");
+        assert_eq!(no.err().expect("no").detail().len(), 512, "start");
     });
 }

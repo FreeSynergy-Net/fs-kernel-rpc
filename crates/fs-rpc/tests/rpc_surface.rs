@@ -8,6 +8,7 @@
 //! Pattern: Table of environments over a child (the test binary again), a watchdog around the children ([TEST-TIMEOUT]).
 #![cfg(target_os = "linux")]
 
+mod typed_support;
 use std::process::{Command, Stdio};
 
 use fs_interfaces::common_capnp::blob;

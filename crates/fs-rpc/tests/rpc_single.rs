@@ -14,6 +14,7 @@
 //! hanging; M4 the copy of the program is taken for this program; M5 the heartbeat answer counts as health although the tick stands still.
 #![cfg(target_os = "linux")]
 
+mod typed_support;
 use std::time::{Duration, Instant};
 
 use fs_rpc::{RpcError, RpcErrorCode, Saved, SingleError};

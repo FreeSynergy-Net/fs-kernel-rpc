@@ -8,7 +8,9 @@
 mod guarded_support;
 #[path = "guarded_support/link.rs"]
 mod link;
+mod typed_support;
 
+use crate::typed_support::keys;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -31,7 +33,7 @@ struct Lists;
 impl Permits for Lists {
     fn permit<'a>(&'a self, _: &'a ProfileRef) -> Reply<'a, Permit> {
         let permit = Permit::of(
-            [CREATE, SEAL, "run.start"],
+            keys([CREATE, SEAL, "run.start"]),
             Vec::new(),
             Budget::of([
                 (STEPS, 100),

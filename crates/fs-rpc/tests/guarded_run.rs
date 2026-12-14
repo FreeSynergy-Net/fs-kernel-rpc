@@ -6,10 +6,9 @@
 
 mod guarded_profile_support;
 mod guarded_support;
+mod typed_support;
 
-use std::rc::Rc;
-use std::time::Duration;
-
+use crate::typed_support::keys;
 use fs_interfaces::module::{Actor, Refusal};
 use fs_interfaces::object::{Budget, DEPTH, Frame, Permit, ProfileRef, SECONDS, STEPS};
 use fs_rpc::{Caller, PerConnection, Ports, Run, START_COMMAND, Seat};
@@ -17,6 +16,8 @@ use fs_types::Utc;
 use guarded_profile_support::{guarded, permit, plain, ports, profile, seat, start};
 use guarded_support::client::{invoke, run};
 use guarded_support::{CREATE, SET, declaration};
+use std::rc::Rc;
+use std::time::Duration;
 
 fn at() -> Utc {
     Utc::from_millis(0)
@@ -24,7 +25,7 @@ fn at() -> Utc {
 
 fn lists(commands: &[&str], steps: u64, depth: u64) -> Permit {
     Permit::of(
-        commands.iter().copied(),
+        keys(commands.iter().copied()),
         Vec::new(),
         Budget::of([(STEPS, steps), (DEPTH, depth), (SECONDS, 3600)]),
     )
@@ -34,7 +35,7 @@ fn lists(commands: &[&str], steps: u64, depth: u64) -> Permit {
 fn lives(seconds: Option<u64>) -> Permit {
     let mut limits = vec![(STEPS, 100)];
     limits.extend(seconds.map(|s| (SECONDS, s)));
-    Permit::of([CREATE], Vec::new(), Budget::of(limits)).expect("permit")
+    Permit::of(keys([CREATE]), Vec::new(), Budget::of(limits)).expect("permit")
 }
 
 /// M22: seconds are always counted. An unlisted counter has the limit 0, and so has a listed 0: both end after the first full
@@ -165,15 +166,15 @@ fn the_depth_of_the_budget_limits_runs_starting_runs() {
             ("two", lists(&[START_COMMAND], 10, 2)),
         ]);
         let no = child(&p, &start("alice", "flat"), "two", "a").await;
-        assert_eq!(no.err().expect("too deep").status, 508);
+        assert_eq!(no.err().expect("too deep").status().code(), 508);
         let two = start("alice", "two");
         let same = child(&p, &two, "two", "two").await;
         let same = same.err().expect("same call");
-        assert_eq!((same.status, same.detail.as_str()), (508, ""));
+        assert_eq!((same.status().code(), same.detail()), (508, ""));
         let kid = child(&p, &two, "two", "a").await.expect("one level");
         assert_eq!(kid.trail().frames().len(), 2);
         let no = child(&p, &kid, "two", "b").await;
-        assert_eq!(no.err().expect("too deep").status, 508);
+        assert_eq!(no.err().expect("too deep").status().code(), 508);
     });
 }
 

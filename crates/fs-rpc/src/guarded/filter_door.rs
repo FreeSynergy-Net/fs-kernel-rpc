@@ -10,6 +10,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
+use fs_interfaces::module::kinds;
 use std::rc::Rc;
 
 use fs_interfaces::module::{Applied, ModuleRead, Page, PageQuery, RecordView, Refusal, Value};
@@ -17,7 +18,7 @@ use fs_interfaces::object::{
     ABOUT_RECORD, Answer, Command, Condition, ConditionMaker, ConditionSpec, Dispatch, Makers,
     Node, Registry, Reply, TreeAsk, register_combinators,
 };
-use fs_types::Utc;
+use fs_types::{KindName, Utc};
 
 use super::where_wire::within;
 
@@ -26,11 +27,11 @@ const ABOUT_VALUE: &str = "about.value.";
 
 /// This form cannot be filtered.
 fn unfilterable() -> Refusal {
-    Refusal::of("unsupported", 501, "this form cannot be filtered")
+    Refusal::saying(&kinds::UNSUPPORTED, "this form cannot be filtered")
 }
 
 fn not_a_filter() -> Refusal {
-    Refusal::of("bad-arguments", 400, "not a filter of this form")
+    Refusal::saying(&kinds::BAD_ARGUMENTS, "not a filter of this form")
 }
 
 /// Pattern: Specification - the `where` of one call, with what builds it.
@@ -152,7 +153,7 @@ impl Dispatch for Deaf {
         nothing()
     }
 
-    fn page<'a>(&'a self, _: &'a str, _: PageQuery) -> Reply<'a, Page> {
+    fn page<'a>(&'a self, _: &'a KindName, _: PageQuery) -> Reply<'a, Page> {
         nothing()
     }
 

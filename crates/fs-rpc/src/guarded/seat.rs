@@ -8,6 +8,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
+use fs_interfaces::module::kinds;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -78,7 +79,7 @@ impl Seat {
             .as_deref()
             .map(|run| run.trail().clone())
             .unwrap_or_default();
-        let mut command = Command::new(&facts.kind, &facts.activity, &facts.key);
+        let mut command = Command::new(facts.kind.clone(), &facts.activity, &facts.key);
         command.what = what;
         let stamped = command
             .under(trail)
@@ -214,7 +215,7 @@ impl Ports {
     ) -> Result<(), Refusal> {
         let facts = declared.admit(command, &seat.context())?;
         if !facts.sees.is_empty() {
-            return Err(Refusal::of("unsupported", 501, "sees"));
+            return Err(Refusal::saying(&kinds::UNSUPPORTED, "sees"));
         }
         let mut what = Invocation::default();
         command.clone_into(&mut what.command);

@@ -5,6 +5,7 @@
 #![allow(clippy::field_reassign_with_default)]
 
 mod guarded_support;
+mod typed_support;
 
 use fs_rpc::{Problem, READ_COMMAND};
 use guarded_support::client::*;

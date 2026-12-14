@@ -1,6 +1,7 @@
 //! The program name in `Expected`: a server of another program is never stopped or replaced (a wrong `--socket`).
 #![cfg(unix)]
 
+mod typed_support;
 use fs_interfaces::common_capnp::blob;
 use fs_rpc::{Expected, HandshakeError, connect_matching, stop_server};
 

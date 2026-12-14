@@ -3,6 +3,7 @@
 #![cfg(unix)]
 
 mod callers_support;
+mod typed_support;
 
 use callers_support::{Server, call_as, my_name};
 

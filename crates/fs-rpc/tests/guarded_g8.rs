@@ -14,7 +14,9 @@
 
 mod filter_support;
 mod guarded_support;
+mod typed_support;
 
+use crate::typed_support::AllowAll;
 use guarded_support::held::Held;
 use guarded_support::people_only;
 
@@ -25,9 +27,9 @@ use capnp::capability::FromClientHook;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::fake::{CREATE as OWNED_CREATE, OwnerOnlyModule, SET as OWNED_SET};
 use fs_interfaces::module::{
-    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context,
-    Declaration, FeedBreak, Follow, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, Refusal,
-    RightsRules, StepRef, Verdict,
+    Actor, Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context,
+    Declaration, FeedBreak, Follow, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules,
+    StepRef,
 };
 use fs_interfaces::object::Stamped;
 use fs_interfaces::owner::fake::person;
@@ -67,17 +69,6 @@ async fn suite<M: ModuleCore>(core: M, blob: bool) -> Report {
 }
 
 /// The rules say yes to everything (the wrong rules of counter-proof ii).
-struct AllowAll;
-
-impl RightsRules for AllowAll {
-    fn may(&self, _: &Ask<'_>) -> Verdict {
-        Verdict::Allow
-    }
-    fn hidden(&self, _: &Context, _: &str, _: &str) -> Option<HiddenReason> {
-        None
-    }
-}
-
 /// Pattern: Decorator - the module `M` with the rules of `AllowAll`; everything else is `M`.
 struct Lax<M: ModuleCore> {
     inner: M,
@@ -151,7 +142,9 @@ fn has(list: &[String], text: &str) -> bool {
 /// Level 3: "W1-W10 where" is skipped HERE because `FakeCore` declares no filter makers (W0 "a `where` is never ignored" is
 /// not skipped); the rows themselves run over the wrapper in `g8_the_where_rows_of_the_suite_pass_over_guarded`.
 /// "TC1-TC6 tree cursor": the fake declares no tree; the rows run in `tests/guarded_tree.rs`.
-const ALLOWED_SKIPS: [&str; 5] = [
+const ALLOWED_SKIPS: [&str; 6] = [
+    // The fixture of the suite says it does not read the source type (`FixtureHooks::reads_source_type`), so the kit skips T3.
+    "T3 source type:",
     "9 card.clear:",
     "12 blob",
     "L2-9 gone",

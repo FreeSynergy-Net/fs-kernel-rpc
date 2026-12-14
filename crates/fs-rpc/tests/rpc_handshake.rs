@@ -2,6 +2,7 @@
 //! failed replacement is a typed error. Unix: the old server is a child process (this test binary), ended by SIGTERM.
 #![cfg(unix)]
 
+mod typed_support;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 

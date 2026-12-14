@@ -11,6 +11,8 @@ mod filter_door;
 pub(crate) mod guarded_support;
 mod hub;
 mod neighbour;
+#[cfg(test)]
+mod neighbour_tests;
 mod own_words;
 mod owner_service;
 mod ports;
@@ -19,6 +21,7 @@ mod published;
 mod read_words;
 mod reader;
 mod reader_list;
+mod ruled;
 mod run;
 mod run_ids;
 mod screen;
@@ -37,7 +40,7 @@ mod wrapper;
 
 pub use conditions::{ABOUT_RUN, ABOUT_SENDER, Conditions};
 pub use hub::WatchHub;
-pub use neighbour::{NEIGHBOUR_READ, NeighbourRead};
+pub use neighbour::{NEIGHBOUR_READ, NeighbourMark, NeighbourRead};
 pub use owner_service::OwnerService;
 pub use ports::{
     ActorOfConnection, AllBots, FixedActor, FixedPerson, LocalPerson, NoPermits, OsUserIsPerson,

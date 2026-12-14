@@ -1,6 +1,7 @@
 //! A request to stop belongs to one run of one serving: the next run on the same `Stop` is not ended by it, and the
 //! `Stop` of another serving in the same process never hears it.
 
+mod typed_support;
 use std::time::{Duration, Instant};
 
 use capnp_rpc::new_client;

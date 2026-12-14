@@ -3,35 +3,26 @@
 //! Pattern: Adapter - `fs_settings` values and codes to the values (`Value`, `Refusal`) of the module contract; no storage here.
 //! Texts are no sentences: the label and the hint are the MF2 keys of the declaration (`setting-label-...`, `setting-about-...`).
 
-use fs_interfaces::module::{RecordView, Refusal, Value as Field};
+use fs_interfaces::module::{RecordView, Refusal, Value as Field, kinds};
 use fs_settings::{Coded, Declaration, Effective, Kind, SettingCode, Value};
 use fs_types::{BasicValue, Language, TimeZoneName};
 
 /// The form this module serves.
 pub const FORM: &str = "fields-in-groups";
 
-/// What a refusal of the contract is made of: the bare kind, its status and a code.
-pub(crate) fn refuse(kind: &str, status: u16, detail: &str) -> Refusal {
-    let mut r = Refusal::default();
-    kind.clone_into(&mut r.kind);
-    r.status = status;
-    detail.clone_into(&mut r.detail);
-    r
-}
-
 /// A code of the store as a refusal: a locked setting is a state of the data (409 `conflict`, detail `locked`), an unknown key is an
 /// unknown record, a value that does not fit is `bad-arguments`, a store that cannot write is `internal`.
 pub(crate) fn refusal_of(code: &Coded<SettingCode>) -> Refusal {
     match code.code() {
-        SettingCode::Locked => refuse("conflict", 409, "locked"),
-        SettingCode::NotDeclared => refuse("unknown-record", 404, "no such setting"),
-        SettingCode::NoRight => refuse("forbidden", 403, "no-right"),
+        SettingCode::Locked => Refusal::saying(&kinds::CONFLICT, "locked"),
+        SettingCode::NotDeclared => Refusal::saying(&kinds::UNKNOWN_RECORD, "no such setting"),
+        SettingCode::NoRight => Refusal::saying(&kinds::FORBIDDEN, "no-right"),
         SettingCode::WrongType
         | SettingCode::OutOfRange
         | SettingCode::UnknownChoice
         | SettingCode::BadLanguage
-        | SettingCode::TextTooLong => refuse("bad-arguments", 400, "value does not fit"),
-        _ => refuse("internal", 500, "store"),
+        | SettingCode::TextTooLong => Refusal::saying(&kinds::BAD_ARGUMENTS, "value does not fit"),
+        _ => Refusal::saying(&kinds::INTERNAL, "store"),
     }
 }
 

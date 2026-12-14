@@ -6,6 +6,7 @@
 //! Mutant: the serving stage listens to a new stop future instead of the one that heard the signal (the signal is lost: it hangs).
 #![cfg(unix)] // signals sent with `kill`
 
+mod typed_support;
 use std::time::Duration;
 
 use capnp_rpc::new_client;

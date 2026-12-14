@@ -6,13 +6,14 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
+use fs_interfaces::module::kinds;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use fs_interfaces::module::{Applied, ModuleCore, Page, PageQuery, Refusal, TargetType};
 use fs_interfaces::object::{Reply, Stamped};
-use fs_types::Utc;
+use fs_types::{CheckedName as _, Utc};
 
 use super::conn::Conn;
 use super::{Guarded, Seat};
@@ -50,7 +51,7 @@ impl<M: ModuleCore> Conn<M> {
         stamped: &Stamped,
         at: Utc,
     ) -> Result<Applied, Refusal> {
-        let unanswered = || Refusal::of("unsupported", 501, "read-word");
+        let unanswered = || Refusal::saying(&kinds::UNSUPPORTED, "read-word");
         let asked = &stamped.command().what;
         let kind = &stamped.command().kind;
         let forms = self.reads.borrow().get(kind.as_str()).cloned();
@@ -59,7 +60,7 @@ impl<M: ModuleCore> Conn<M> {
         // The forms hold records of `kind` only: the ask names that type, so a module that serves one form key for two
         // types answers the right one.
         let mut query = word.query(&forms, asked)?;
-        query.source_type = TargetType::parse(kind);
+        query.source_type = TargetType::parse(kind.as_str());
         self.ports.clears_stamp(seat, stamped).await?;
         let cx = stamped.who();
         // Both are asked every time, whatever the other says, as at `blob`: a record the rules refuse costs what one that

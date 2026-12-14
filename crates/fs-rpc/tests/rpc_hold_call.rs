@@ -3,6 +3,7 @@
 //! Pattern: Test (a real server per test in a thread, short real times, an outer watchdog); one server run at a time.
 #![cfg(unix)]
 
+mod typed_support;
 use std::io;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};

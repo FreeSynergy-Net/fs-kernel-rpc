@@ -1,5 +1,6 @@
 //! `--facet NAME`: one parser for the server and for the apps.
 
+mod typed_support;
 use std::ffi::OsString;
 
 use fs_rpc::{ServerOptions, facet_from_args, parse_facet};

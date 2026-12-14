@@ -1,5 +1,6 @@
 //! Error codes and parameters: stable keys, typed parameters, a `Display` that is no sentence, and one test per code.
 
+mod typed_support;
 use std::collections::HashSet;
 use std::io;
 use std::time::Duration;

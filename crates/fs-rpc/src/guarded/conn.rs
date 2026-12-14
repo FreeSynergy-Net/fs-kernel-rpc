@@ -7,6 +7,7 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 #![allow(clippy::unused_async_trait_impl)] // the generated server trait is async; some methods have nothing to await
 
+use crate::own_kinds;
 use std::rc::Rc;
 
 use fs_interfaces::formsource_capnp::form_source::{
@@ -15,7 +16,7 @@ use fs_interfaces::formsource_capnp::form_source::{
     InvokeResults, PageParams, PageResults, RevertParams, RevertResults, Server, TreeParams,
     TreeResults, WatchParams, WatchResults,
 };
-use fs_interfaces::module::{ChangesQuery, Claimed, ModuleCore, PageQuery, Refusal};
+use fs_interfaces::module::{ChangesQuery, Claimed, ModuleCore, PageQuery, Refusal, RevisionToken};
 
 use super::blob::Bytes;
 use super::exits::leaving;
@@ -154,16 +155,12 @@ impl<M: ModuleCore> Server for Conn<M> {
     ) -> Result<(), capnp::Error> {
         let p = params.get()?;
         let mut inv = invocation(p.get_command()?, p.get_record()?, p.get_args()?)?;
-        let expect = name(p.get_expect()?)?;
-        inv.expect = (!expect.is_empty()).then_some(expect);
+        inv.expect = RevisionToken::from_wire_text(&name(p.get_expect()?)?);
         let step = read_step(p.get_step()?)?;
         inv.step = (!(step.run.is_empty() && step.step.is_empty())).then_some(step);
         let outcome = self.write(inv, true, Beside::nothing()).await;
         answer!(results, &outcome);
-        if let Err(Refusal {
-            conflict: Some(c), ..
-        }) = &outcome
-        {
+        if let Some(c) = outcome.as_ref().err().and_then(Refusal::clash) {
             write_conflict(results.get().init_conflict(), c)?;
         }
         Ok(())
@@ -179,10 +176,7 @@ impl<M: ModuleCore> Server for Conn<M> {
         let step = read_step(p.get_step()?)?;
         let outcome = Conn::revert(&self, &change, step).await;
         answer!(results, &outcome);
-        if let Err(Refusal {
-            conflict: Some(c), ..
-        }) = &outcome
-        {
+        if let Some(c) = outcome.as_ref().err().and_then(Refusal::clash) {
             write_conflict(results.get().init_conflict(), c)?;
         }
         Ok(())
@@ -254,7 +248,8 @@ impl<M: ModuleCore> Server for Conn<M> {
             .map_err(|r| refusal_error(&r))?;
         // The feed is gone for good: nothing could ever be told to a new subscriber (503).
         if self.hub.is_closed() {
-            let closed = Refusal::of("feed-closed", 503, "the feed of the module is closed");
+            let closed =
+                Refusal::saying(&own_kinds::FEED_CLOSED, "the feed of the module is closed");
             return Err(refusal_error(&leaving(closed)));
         }
         results

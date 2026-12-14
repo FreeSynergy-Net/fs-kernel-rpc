@@ -6,7 +6,8 @@
 
 use fs_interfaces::formsource_capnp::{node, tree_ask};
 use fs_interfaces::module::{HiddenReason, Refusal};
-use fs_interfaces::object::{ABOUT_RECORD, Disclosure, Node, TreeAsk};
+use fs_interfaces::object::{ABOUT_RECORD, Disclosure, Node, ObjectRef, TreeAsk};
+use fs_types::{CheckedName as _, KindName};
 
 use super::wire::{ARGUMENTS, CURSOR, NAME, bad_arguments, write_hidden};
 
@@ -42,9 +43,10 @@ pub(super) fn read_tree_ask(r: tree_ask::Reader<'_>) -> Result<TreeAsk, Refusal>
     } else {
         Disclosure::only(fields)
     };
-    let mut ask = TreeAsk::new(&text(r.get_form(), NAME)?, r.get_depth(), disclosure);
-    ask.kind = text(r.get_kind(), NAME)?;
-    ask.root = text(r.get_root(), NAME)?;
+    let kind = KindName::parse(&text(r.get_kind(), NAME)?)
+        .map_err(|_| bad_arguments("tree: not a kind"))?;
+    let root = ObjectRef::new(kind, &text(r.get_root(), NAME)?);
+    let mut ask = TreeAsk::new(&root, &text(r.get_form(), NAME)?, r.get_depth(), disclosure);
     ask.after = text(r.get_after(), CURSOR)?;
     Ok(ask)
 }

@@ -4,6 +4,7 @@
 //! Pattern: as `rpc_single.rs` (real child processes, one at a time, a watchdog on every test). `FS_TEST_SCALE` scales the waits.
 #![cfg(target_os = "linux")]
 
+mod typed_support;
 use std::path::PathBuf;
 use std::time::Duration;
 

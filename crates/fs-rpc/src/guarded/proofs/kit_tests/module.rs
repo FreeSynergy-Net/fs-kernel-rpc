@@ -5,14 +5,17 @@
 #![allow(clippy::result_large_err, clippy::unused_async_trait_impl)]
 #![allow(clippy::unnecessary_literal_bound)]
 
+use crate::typed_support::{no, yes};
+use fs_interfaces::module::kinds;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
+use fs_interfaces::decision::Decide;
 use fs_interfaces::module::{
-    Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
-    HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, RecordView, Refusal, RightsRules,
-    StepRef, Verdict,
+    Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context,
+    Declaration, Denied, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, RecordView,
+    Refusal, RightsRules, StepRef, Verdict,
 };
 use fs_interfaces::object::{Command, Stamped};
 use fs_types::Utc;
@@ -26,15 +29,20 @@ fn log(into: &Log, line: &str) {
 /// Everyone may do everything, except see the record `secret`.
 pub(super) struct Rules(pub(super) Log);
 
-impl RightsRules for Rules {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
+impl<'a> Decide<Ask<'a>> for Rules {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, ask: &Ask<'a>) -> Verdict {
         log(&self.0, &format!("rules:{}", ask.command));
         if ask.record == Some("secret") {
-            return Verdict::deny("hidden-record");
+            return no("hidden-record");
         }
-        Verdict::Allow
+        yes()
     }
+}
 
+impl RightsRules for Rules {
     fn hidden(&self, _: &Context, _: &str, _: &str) -> Option<HiddenReason> {
         None
     }
@@ -76,7 +84,7 @@ impl ModuleRead for Tasks {
     }
 
     async fn blob(&self, _: &Context, _: &str, _: &str) -> Result<Blob, Refusal> {
-        Err(Refusal::of("unsupported", 501, "blob"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "blob"))
     }
 
     async fn changes(&self, _: &Context, _: ChangesQuery) -> Result<ChangePage, Refusal> {
@@ -97,6 +105,6 @@ impl ModuleCore for Tasks {
         Ok(None)
     }
     async fn revert(&self, _: ClearedRevert<'_>, _: StepRef, _: Utc) -> Result<Applied, Refusal> {
-        Err(Refusal::of("unsupported", 501, "revert"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "revert"))
     }
 }

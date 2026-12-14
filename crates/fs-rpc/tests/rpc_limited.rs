@@ -1,6 +1,7 @@
 //! One deadline for every call on a bare connection (what `fs-files` has after `connect_matching`), and per call on the worker.
 
 mod support;
+mod typed_support;
 
 use std::time::{Duration, Instant};
 

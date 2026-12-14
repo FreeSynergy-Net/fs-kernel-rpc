@@ -8,12 +8,15 @@
     clippy::result_large_err // `Refusal` is the contract's own value
 )]
 
+use crate::typed_support::{facts, key, no, yes};
+use fs_interfaces::module::kinds;
 use std::rc::Rc;
 
+use fs_interfaces::decision::Decide;
 use fs_interfaces::module::{
-    Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, CommandFacts,
-    Context, Declaration, HiddenReason, Invocation, ModuleCore, ModuleRead, Page, PageQuery,
-    RecordView, Refusal, RightsRules, StepRef, Value, Verdict,
+    Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
+    Context, Declaration, Denied, HiddenReason, Invocation, ModuleCore, ModuleRead, Page,
+    PageQuery, RecordView, Refusal, RightsRules, StepRef, Value, Verdict,
 };
 use fs_interfaces::object::{
     Answer, Answering, Bound, Command, Condition, ConditionMaker, Dispatch, Keyed, Link, Makers,
@@ -37,8 +40,11 @@ pub fn kind() -> KindName {
 /// The second person is not given `struck`, may not `people.get` `locked`, and does not see the name of `grace`.
 struct Rules;
 
-impl RightsRules for Rules {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
+impl<'a> Decide<Ask<'a>> for Rules {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, ask: &Ask<'a>) -> Verdict {
         if ask.command == "people.get" {
             RULED.with_borrow_mut(|asked| asked.push(ask.record.unwrap_or_default().to_owned()));
         }
@@ -46,10 +52,13 @@ impl RightsRules for Rules {
         let struck = ask.command == READ_COMMAND && ask.record == Some("struck");
         let locked = ask.command == "people.get" && ask.record == Some("locked");
         if second && (struck || locked) {
-            return Verdict::deny("no-read");
+            return no("no-read");
         }
-        Verdict::Allow
+        yes()
     }
+}
+
+impl RightsRules for Rules {
     fn hidden(&self, who: &Context, record: &str, field: &str) -> Option<HiddenReason> {
         let second = *who.person() == person(SECOND);
         (second && record == "grace" && field == "name").then_some(HiddenReason::NoRight)
@@ -117,7 +126,7 @@ impl ModuleRead for Store {
         Ok(page)
     }
     async fn blob(&self, _: &Context, _: &str, _: &str) -> Result<Blob, Refusal> {
-        Err(Refusal::of("unsupported", 501, "no blob"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "no blob"))
     }
     async fn changes(&self, _: &Context, _: ChangesQuery) -> Result<ChangePage, Refusal> {
         Ok(ChangePage::default())
@@ -133,7 +142,7 @@ impl ModuleCore for Store {
         Ok(None)
     }
     async fn revert(&self, _: ClearedRevert<'_>, _: StepRef, _: Utc) -> Result<Applied, Refusal> {
-        Err(Refusal::of("unsupported", 501, "read only"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "read only"))
     }
 }
 
@@ -148,7 +157,7 @@ impl Keyed for NameMaker {
 impl ConditionMaker for NameMaker {
     fn make(&self, bound: &Bound, _: &dyn Makers) -> Result<Box<dyn Condition>, Refusal> {
         let [text] = bound.args() else {
-            return Err(Refusal::of("bad-arguments", 400, "one text"));
+            return Err(Refusal::saying(&kinds::BAD_ARGUMENTS, "one text"));
         };
         Ok(Box::new(Contains(
             text.text.to_lowercase(),
@@ -173,7 +182,7 @@ impl Condition for Contains {
 
 fn store() -> Store {
     let word = |kind: &str, of: &str, word: &str| {
-        CommandFacts::new(&format!("{of}.{word}"), kind, "View").reading(word)
+        facts(&format!("{of}.{word}"), kind, "View").reading(word)
     };
     let declared = Declaration::of(vec![
         word("Person", "people", "get"),
@@ -233,7 +242,7 @@ pub fn with(mut what: Invocation, args: &[(&str, &str)]) -> Invocation {
 }
 
 pub fn command(what: Invocation) -> Command {
-    let mut command = Command::new("Person", "View", &what.command);
+    let mut command = Command::new(kind(), "View", &key(&what.command));
     command.what = what;
     command
 }

@@ -6,6 +6,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
+use fs_interfaces::module::kinds;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -14,11 +15,12 @@ use fs_interfaces::module::{Ask, Context, ModuleCore, PageQuery, Refusal, Target
 use fs_interfaces::object::{PROVABLE, Proof, ProofAsk, Redeem, Sight, not_shown};
 
 use super::super::conn::Conn;
+use super::super::ruled::passes;
 use super::super::wire::NAME;
 use super::super::{Guarded, READ_COMMAND, Seat};
 use super::table::{Asker, Table};
 use crate::handled::ReadForms;
-use fs_types::Utc;
+use fs_types::{CheckedName as _, KindName, Utc};
 
 /// The kinds a module proves and shows, each with the form that shows ONE record of it.
 pub(in super::super) type RecordForms = Rc<RefCell<BTreeMap<String, String>>>;
@@ -33,8 +35,12 @@ pub(in super::super) struct Proofs {
 
 impl Proofs {
     /// The kinds proofs are issued for.
-    pub(super) fn kinds(&self) -> Vec<String> {
-        self.forms.borrow().keys().cloned().collect()
+    pub(super) fn kinds(&self) -> Vec<KindName> {
+        let forms = self.forms.borrow();
+        forms
+            .keys()
+            .filter_map(|k| KindName::parse(k).ok())
+            .collect()
     }
 
     /// The redeem of a link held by the module `held_by` over `seat`. A run seat, no seat and an empty key are no identity.
@@ -77,7 +83,7 @@ impl<M: ModuleCore> Conn<M> {
     pub(super) async fn read_door(
         &self,
         cx: &Context,
-        kind: &str,
+        kind: &KindName,
         form: String,
         record: &str,
         at: Utc,
@@ -90,18 +96,16 @@ impl<M: ModuleCore> Conn<M> {
         let mut query = PageQuery::default();
         query.form = form;
         // The form holds records of `kind` only: the ask names that type.
-        query.source_type = TargetType::parse(kind);
+        query.source_type = TargetType::parse(kind.as_str());
         record.clone_into(&mut query.scope);
         query.limit = 1;
         let page = self.core.page(cx, query).await;
         let there = page.is_ok_and(|p| p.records.iter().any(|r| r.id == record));
         // The read right of `Guarded::screen`, asked for the named record whether the module showed it or not.
-        let seen = self
-            .core
-            .rules()
-            .may(&Ask::new(cx, READ_COMMAND, Some(record), at))
-            .is_allowed()
-            & self.seat_shows(record);
+        let seen = passes(
+            self.core.rules(),
+            &Ask::new(cx, READ_COMMAND, Some(record), at),
+        ) & self.seat_shows(record);
         if there & seen {
             Ok(())
         } else {
@@ -123,8 +127,8 @@ impl<M: ModuleCore> Conn<M> {
             return Err(not_shown());
         };
         let (sight, audience) = (ask.sight().clone(), ask.audience().to_owned());
-        let Some(form) = proofs.forms.borrow().get(sight.kind()).cloned() else {
-            return Err(Refusal::of("unsupported", 501, "prove"));
+        let Some(form) = proofs.forms.borrow().get(sight.kind().as_str()).cloned() else {
+            return Err(Refusal::saying(&kinds::UNSUPPORTED, "prove"));
         };
         // The audience is kept in the table: empty or beyond the bounds is nobody.
         let nobody = audience.is_empty() || NAME.admit(audience.len()).is_err();

@@ -7,6 +7,7 @@
 //! `PermissionDenied` heuristic); M6 the path is made a parameter by the library (it is the program's to add).
 #![cfg(unix)]
 
+mod typed_support;
 use std::os::unix::fs::PermissionsExt;
 
 use fs_rpc::{DataDirCause, DataDirError, Param, RpcError, RpcErrorCode, prepare_data_dir};

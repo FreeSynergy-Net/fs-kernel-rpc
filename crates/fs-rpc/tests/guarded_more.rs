@@ -10,9 +10,9 @@
 )]
 
 mod guarded_support;
+mod typed_support;
 
 use guarded_support::held::Held;
-
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;

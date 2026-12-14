@@ -5,6 +5,7 @@
 #![allow(clippy::field_reassign_with_default, clippy::unused_async_trait_impl)]
 
 mod guarded_support;
+mod typed_support;
 
 use fs_interfaces::module::FeedLoss;
 use fs_interfaces::owner::fake::person;

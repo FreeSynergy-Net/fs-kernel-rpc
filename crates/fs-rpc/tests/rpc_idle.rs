@@ -1,6 +1,7 @@
 //! The optional end of `serve_options` after a time without a connection (SB-3). Platform neutral: a socket on Unix, a pipe on Windows.
 //! Pattern: Test (real socket, short real times; the margins are wide: the end must not come while a connection is up).
 
+mod typed_support;
 use std::time::{Duration, Instant};
 
 use capnp_rpc::new_client;

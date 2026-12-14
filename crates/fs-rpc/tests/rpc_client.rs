@@ -1,6 +1,7 @@
 //! The client half: the worker thread, its deadlines and its guard, against a real server.
 
 mod support;
+mod typed_support;
 
 use std::io::ErrorKind;
 use std::time::{Duration, Instant};

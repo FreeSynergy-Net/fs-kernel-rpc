@@ -6,7 +6,9 @@
 
 mod guarded_profile_support;
 mod guarded_support;
+mod typed_support;
 
+use crate::typed_support::keys;
 use guarded_support::held::Held;
 
 use fs_interfaces::module::Actor;
@@ -84,7 +86,7 @@ fn a_permit_with_a_condition_is_refused_while_it_is_open() {
         let mut spec = ConditionSpec::default();
         spec.kind = "run.sealed".into();
         let budget = Budget::of([(STEPS, 10), (SECONDS, 3600)]);
-        let with = Permit::of([CREATE], vec![spec], budget).expect("permit");
+        let with = Permit::of(keys([CREATE]), vec![spec], budget).expect("permit");
         let (g, _) = guarded(&[("sealed", with)]);
         let w = invoke(
             &seat(&g, "runalice", "sealed"),

@@ -12,7 +12,7 @@
 //! The `Context` of a connection is built ONCE in `connect` (which `bootstrap` calls) by [`Ports::seat`] from the connection ([`Caller`], [`ActorOfConnection`],
 //! [`PersonOfConnection`]) and from nothing else: no call argument, no global, no "current user". `introduce` replaces
 //! only `claimed` (history and undo), never a right. A connection without a known person is refused everything
-//! (fail closed). A verdict is read only through `is_allowed()`; a refusal reason or a hidden reason this code does not
+//! (fail closed). A ruling is read only in `ruled::grant`, through `granted()`; a refusal reason or a hidden reason this code does not
 //! know is a refusal or `noRight`. Everything runs in the `LocalSet` of the program (capnp-rpc).
 
 use std::rc::Rc;

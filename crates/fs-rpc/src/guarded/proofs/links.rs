@@ -8,10 +8,12 @@
 
 use std::rc::Rc;
 
+use fs_interfaces::module::kinds;
 use fs_interfaces::module::{Applied, ModuleCore, Page, PageQuery, Refusal, TargetType};
 use fs_interfaces::object::{
     Command, Dispatch, Keyed, Link, Node, Proof, ProofAsk, Redeem, Reply, Sight, TreeAsk,
 };
+use fs_types::{CheckedName as _, KindName};
 
 use super::super::conn::Conn;
 use super::super::{Guarded, Seat};
@@ -28,7 +30,7 @@ pub struct Linked<M: ModuleCore> {
     conn: Conn<M>,
     proofs: Rc<Proofs>,
     key: String,
-    kinds: Vec<String>,
+    kinds: Vec<KindName>,
 }
 
 /// Pattern: Protection Proxy - the link a module is handed at its start, stamped with ITS provider key by the
@@ -102,13 +104,12 @@ impl<M: ModuleCore> Dispatch for Linked<M> {
 
     /// The kind is the type of what is read: it names the type of the ask, and a type the ask names itself must be the same
     /// (fails closed), so a form key two types share never answers with the records of the other one.
-    fn page<'a>(&'a self, kind: &'a str, mut query: PageQuery) -> Reply<'a, Page> {
-        let of_kind = TargetType::parse(kind);
+    fn page<'a>(&'a self, kind: &'a KindName, mut query: PageQuery) -> Reply<'a, Page> {
+        let of_kind = TargetType::parse(kind.as_str());
         match (&query.source_type, of_kind) {
             (Some(named), Some(kind)) if *named != kind => {
-                return refused(Refusal::of(
-                    "unknown-form",
-                    404,
+                return refused(Refusal::saying(
+                    &kinds::UNKNOWN_FORM,
                     "the type of the ask is not the kind read",
                 ));
             }
@@ -129,7 +130,7 @@ impl<M: ModuleCore> Dispatch for Linked<M> {
 }
 
 impl<M: ModuleCore> Link for Linked<M> {
-    fn kinds(&self) -> Vec<String> {
+    fn kinds(&self) -> Vec<KindName> {
         self.kinds.clone()
     }
 }
@@ -145,7 +146,7 @@ impl Dispatch for Redeemer {
         refused(Refusal::forbidden("redeem-only"))
     }
 
-    fn page<'a>(&'a self, _kind: &'a str, _query: PageQuery) -> Reply<'a, Page> {
+    fn page<'a>(&'a self, _kind: &'a KindName, _query: PageQuery) -> Reply<'a, Page> {
         refused(Refusal::forbidden("redeem-only"))
     }
 
@@ -162,7 +163,7 @@ impl Dispatch for Redeemer {
 }
 
 impl Link for Redeemer {
-    fn kinds(&self) -> Vec<String> {
+    fn kinds(&self) -> Vec<KindName> {
         self.proofs.kinds()
     }
 }

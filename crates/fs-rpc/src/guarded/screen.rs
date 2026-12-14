@@ -6,6 +6,7 @@
 use fs_interfaces::module::{Ask, Context, HiddenField, ModuleCore, Page};
 
 use super::conn::Conn;
+use super::ruled::passes;
 use super::{READ_COMMAND, Seat};
 
 impl<M: ModuleCore> Conn<M> {
@@ -26,14 +27,11 @@ impl<M: ModuleCore> Conn<M> {
         if let Some(published) = self.seat.as_deref().and_then(Seat::bound) {
             published.cut(page);
         }
-        page.records.retain(|r| {
-            rules
-                .may(&Ask::new(cx, READ_COMMAND, Some(&r.id), at))
-                .is_allowed()
-        });
+        page.records
+            .retain(|r| passes(rules, &Ask::new(cx, READ_COMMAND, Some(&r.id), at)));
         let declared = self.core.declared();
         let offered = |c: &str, record: Option<&str>| {
-            declared.get(c).is_some() && rules.may(&Ask::new(cx, c, record, at)).is_allowed()
+            declared.get(c).is_some() && passes(rules, &Ask::new(cx, c, record, at))
         };
         page.may.retain(|c| offered(c, None));
         for rec in &mut page.records {

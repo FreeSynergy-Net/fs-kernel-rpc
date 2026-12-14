@@ -6,6 +6,7 @@
 //! `Beating::start`: `a_loop_that_serves_ticks_and_a_loop_that_stands_still_does_not`; M2 the start in `run_until_signal_serving` is moved
 //! after `open`: `with_the_option_the_heartbeat_answers_alive_before_open_ends`.
 
+mod typed_support;
 use std::io;
 use std::path::PathBuf;
 use std::time::Duration;

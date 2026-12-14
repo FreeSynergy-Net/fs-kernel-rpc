@@ -3,13 +3,15 @@
 //! Pattern: Test over the real doors; the owner and the receiver are the Test Spy module of the kit. "Used up" is seen
 //! from outside: a proof that was not redeemed still lets a good command through afterwards.
 
+use crate::typed_support::{facts, key as typed_key, keys as typed_keys, kind, sight};
+use fs_interfaces::object::Keyed as _;
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use fs_interfaces::module::{Actor, CommandFacts, Declaration, Refusal};
 use fs_interfaces::object::{
     Budget, Command, DEPTH, Dispatch, Frame, Permit, Permits, ProfileRef, Proof, ProofAsk, Reply,
-    Router, SECONDS, STEPS, Sight, not_shown,
+    Router, SECONDS, STEPS, not_shown,
 };
 use fs_types::Utc;
 
@@ -33,7 +35,7 @@ impl Permits for Listed {
             &["form.read", SET]
         };
         let budget = Budget::of([(STEPS, 100), (SECONDS, 3600), (DEPTH, 4)]);
-        let permit = Permit::of(keys.iter().copied(), Vec::new(), budget);
+        let permit = Permit::of(typed_keys(keys.iter().copied()), Vec::new(), budget);
         Box::pin(std::future::ready(Ok(permit.expect("a permit"))))
     }
 }
@@ -71,11 +73,11 @@ fn owner() -> Guarded<Tasks> {
 }
 
 fn receiver(owner: Option<&Guarded<Tasks>>) -> (Guarded<Tasks>, Applied) {
-    let fact = |key| CommandFacts::new(key, "Comment", "Update").seeing("target", "kind");
+    let fact = |key| facts(key, "Comment", "Update").seeing("target", "kind");
     let (tasks, applied) = module(vec![
         fact(SET),
         fact(TWO).seeing("also", "also_kind"),
-        CommandFacts::new(PIN, "Pin", "Update").seeing("target", "kind"),
+        facts(PIN, "Pin", "Update").seeing("target", "kind"),
     ]);
     let mut owners = Router::new();
     if let Some(owner) = owner {
@@ -88,7 +90,7 @@ fn receiver(owner: Option<&Guarded<Tasks>>) -> (Guarded<Tasks>, Applied) {
 }
 
 async fn proof(owner: &Guarded<Tasks>, caller: &str, kind: &str, record: &str) -> Proof {
-    let sight = Sight::new(kind, record, "get").expect("a sight");
+    let sight = sight(kind, record, "get");
     let asker = owner.linked(seat(owner, caller, None));
     // The connection must live as long as the proof.
     let proof = asker.prove(ProofAsk::new(sight, AUDIENCE)).await;
@@ -97,7 +99,7 @@ async fn proof(owner: &Guarded<Tasks>, caller: &str, kind: &str, record: &str) -
 }
 
 fn about(key: &str, args: &[(&str, &str)]) -> Command {
-    let command = Command::new("Comment", "Update", key);
+    let command = Command::new(kind("Comment"), "Update", &typed_key(key));
     args.iter()
         .fold(command, |c, (path, text)| c.arg(path, text))
 }
@@ -189,9 +191,9 @@ fn a_command_the_profile_or_the_rules_refuse_uses_no_proof() {
         let p = proof(&o, "a", "Task", "t1").await;
         let command = about(SET, TASK).proving("target", p);
         let profile = send(&door, "bot", command.clone()).await;
-        assert_eq!(profile.expect_err("the profile").status, 403);
+        assert_eq!(profile.expect_err("the profile").status().code(), 403);
         let rules = send(&door, "a", command.clone().on("secret")).await;
-        assert_eq!(rules.expect_err("the rules").kind, "forbidden");
+        assert_eq!(rules.expect_err("the rules").kind().key(), "forbidden");
         assert!(applied.0.borrow().is_empty());
         assert_eq!(send(&door, "a", command).await, Ok(()));
     });
@@ -218,7 +220,10 @@ fn nothing_is_redeemed_while_another_parameter_is_incomplete() {
         }
         for command in [twice, many] {
             let no = send(&door, "a", command).await.expect_err("no");
-            assert_eq!((no.kind.as_str(), no.status), ("bad-arguments", 400));
+            assert_eq!(
+                (no.kind().key(), no.status().code()),
+                ("bad-arguments", 400)
+            );
         }
         let own_unseen = [TASK, &[("also", "gone"), ("also_kind", "Comment")]].concat();
         let command = about(TWO, &own_unseen).proving("target", one);

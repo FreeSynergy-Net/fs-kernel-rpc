@@ -12,11 +12,14 @@ use fs_interfaces::formsource_capnp::{
     HiddenReason as WireReason, change_ref, conflict, hidden_field, origin, record_page,
     record_view, write_result,
 };
+use fs_interfaces::module::kinds;
 use fs_interfaces::module::{
     Applied, ChangeRef, Conflict, HiddenReason, Invocation, Origin, Page, PageQuery, RecordView,
     Refusal, RevisionToken,
 };
-use fs_interfaces::object::{SPEC_ARGS_MAX, SPEC_DEPTH_MAX, SPEC_NODES_MAX, SPEC_TEXT_MAX};
+use fs_interfaces::object::{
+    Keyed as _, SPEC_ARGS_MAX, SPEC_DEPTH_MAX, SPEC_NODES_MAX, SPEC_TEXT_MAX,
+};
 use uuid::Uuid;
 
 use crate::ids::write_uuid;
@@ -71,7 +74,7 @@ pub(super) fn admit_invocation(inv: &Invocation) -> std::result::Result<(), Refu
     let step = inv.step.as_ref();
     let names = [
         inv.record.as_deref(),
-        inv.expect.as_deref(),
+        inv.expect.as_ref().map(RevisionToken::wire),
         step.map(|s| s.run.as_str()),
         step.map(|s| s.step.as_str()),
     ];
@@ -118,20 +121,16 @@ fn title_of(kind: &str) -> String {
 
 /// The refusal `bad-arguments` 400: a request the door does not read (beyond the bounds, a cursor that is not text).
 pub(super) fn bad_arguments(detail: &str) -> Refusal {
-    let mut r = Refusal::default();
-    r.kind = "bad-arguments".into();
-    r.status = 400;
-    r.detail = detail.into();
-    r
+    Refusal::saying(&kinds::BAD_ARGUMENTS, detail)
 }
 
 /// The problem of a refusal: type `form-source-<kind>`, a text for people as title, the code as detail.
 pub(super) fn problem_of(refusal: &Refusal) -> Problem {
     Problem::new(
-        format!("form-source-{}", refusal.kind),
-        title_of(&refusal.kind),
-        refusal.detail.clone(),
-        refusal.status,
+        format!("form-source-{}", refusal.kind().key()),
+        title_of(refusal.kind().key()),
+        refusal.detail(),
+        refusal.status().code(),
     )
 }
 

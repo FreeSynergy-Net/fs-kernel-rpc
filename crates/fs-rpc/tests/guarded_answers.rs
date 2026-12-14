@@ -6,7 +6,10 @@
 #![allow(clippy::field_reassign_with_default, clippy::result_large_err)]
 
 mod guarded_support;
+mod typed_support;
 
+use crate::typed_support::{key, kind};
+use fs_interfaces::module::RevisionToken;
 use std::rc::Rc;
 
 use fs_interfaces::formsource_capnp::{conflict, form_source};
@@ -115,7 +118,7 @@ async fn linked_page(g: &Door, cursor: &str) -> Result<Page, Refusal> {
     let mut query = PageQuery::default();
     query.form = "notes@1.0.0".into();
     query.cursor = cursor.into();
-    linked(g, "alice").page("Note", query).await
+    linked(g, "alice").page(&kind("Note"), query).await
 }
 
 #[test]
@@ -145,7 +148,7 @@ fn s10_the_refusal_after_struck_pages_says_nothing_of_them() {
         let wire = Problem::from_error(&e).expect("a problem");
         assert_eq!((wire.status, wire.detail.as_str()), (503, ""));
         let no = linked_page(&g, "").await.expect_err("refused");
-        assert_eq!((no.status, no.detail.as_str()), (503, ""));
+        assert_eq!((no.status().code(), no.detail()), (503, ""));
     });
 }
 
@@ -169,12 +172,12 @@ async fn told(g: &Door, c: &form_source::Client, who: &str) -> [[String; 4]; 2] 
     req.get().set_expect("99");
     let r = req.send().promise.await.expect("answered");
     let wire = origin(r.get().unwrap().get_conflict().unwrap());
-    let mut command = Command::new("Note", "Update", SET);
+    let mut command = Command::new(kind("Note"), "Update", &key(SET));
     command.what.record = Some("note-1".into());
-    command.what.expect = Some("99".into());
+    command.what.expect = RevisionToken::from_wire_text("99");
     command.what.args = vec![Value::new("text", "x")];
     let no = linked(g, who).send(command).await.expect_err("a conflict");
-    let o = no.conflict.expect("a conflict").by.origin;
+    let o = no.clash().expect("a conflict").by.origin.clone();
     let here = [o.person(), o.program(), o.instance(), o.device()].map(str::to_owned);
     [wire, here]
 }
