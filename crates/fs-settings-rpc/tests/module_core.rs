@@ -17,7 +17,7 @@ use fs_interfaces::module::{
     StepRef, Verdict,
 };
 use fs_interfaces::object::Stamped;
-use fs_module::conformance::run_conformance;
+use fs_kernel_module::conformance::run_conformance;
 use fs_rpc::Guarded;
 use fs_settings::{MemoryStore, Place, Raw, Scope, SettingsStore};
 use fs_settings_rpc::SettingsCore;

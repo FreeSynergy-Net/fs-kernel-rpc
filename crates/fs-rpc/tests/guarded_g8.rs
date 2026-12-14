@@ -34,8 +34,8 @@ use fs_interfaces::module::{
 };
 use fs_interfaces::object::Stamped;
 use fs_interfaces::owner::fake::person;
-use fs_module::conformance::{Report, run_conformance};
-use fs_module::{
+use fs_kernel_module::conformance::{Report, run_conformance};
+use fs_kernel_module::{
     DeclaredCommand, DeclaredForm, FakeCore, FakeFixture, FilterCase, FormSourceFixture, Mode,
     Sample,
 };
