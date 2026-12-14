@@ -2,6 +2,11 @@
 
 Version = tag.
 
+## Unreleased
+
+- `fs-settings-rpc` of this repo is `publish = false`: the registry line of that crate (0.7-0.8) follows fs-module-setting, a second copy must not be published from here. No change of source.
+- Written with AI help (Claude Sonnet 5.5).
+
 ## 0.6.7
 
 Additive (new types and functions, one defaulted trait method, one defaulted feature; no public item changed or removed). Needs fs-interfaces 0.6.17 (kind `not-set-up-yet`, `Notice`, `Page::notice`, `OwnerProblem::refusal/notice`). A module service can now stay UP while it waits for its owner ("me") and say so, instead of ending after 30 s (card P5-1). Decision A1 (decorator over the doors and the start, not over the rules), A2 (every other owner problem keeps the service up and answers `unavailable` 503), A4 (the notice is on the wire); A3 (`serve` itself becomes late) is NOT here, it is 0.7.0.

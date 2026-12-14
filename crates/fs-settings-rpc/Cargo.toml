@@ -6,7 +6,8 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
-publish = ["freesynergy"]
+# The registry line of fs-settings-rpc (0.7-0.8) follows fs-module-setting; this copy is never published (advisor T3, 14.12.2026).
+publish = false
 
 [features]
 # The suite `store` of fs-settings over RPC (tests only; never in the normal graph).
