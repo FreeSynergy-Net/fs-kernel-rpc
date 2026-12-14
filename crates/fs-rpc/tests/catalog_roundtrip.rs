@@ -1,6 +1,6 @@
-//! Acceptance test of ADR 0093 (S4): the type catalog of `fs-types` crosses the wire through the `fs-interfaces` topic and the
+//! Acceptance test of ADR 0093 (S4): the type catalog of `fs-types` crosses the wire through the `fs-kernel-interfaces` topic and the
 //! `fs-rpc` server, and what comes back is what went in. Three libraries meet only here: the schema and values of `fs-types`,
-//! the `People` contract of `fs-interfaces`, the `CatalogServer` and the transport of `fs-rpc`.
+//! the `People` contract of `fs-kernel-interfaces`, the `CatalogServer` and the transport of `fs-rpc`.
 //!
 //! Two ways of the same bytes: an in-memory duplex (runs on every system, Windows included) and a real Unix socket (Unix only:
 //! the Windows transport is a named pipe, which has its own tests in `rpc_socket_any.rs`; the duplex case covers the wire there).

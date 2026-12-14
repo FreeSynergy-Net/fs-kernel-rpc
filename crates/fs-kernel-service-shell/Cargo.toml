@@ -22,7 +22,7 @@ capnp = { version = "0.27", optional = true }
 
 [features]
 # The conformance rows of a module that waits for its owner (`kit::late_rows`) and the scripted owner source they use.
-kit = ["fs-interfaces/fake", "dep:tempfile", "dep:capnp"]
+kit = ["fs-kernel-interfaces/fake", "dep:tempfile", "dep:capnp"]
 
 [dev-dependencies]
 fs-kernel-interfaces = { version = "0.7.0", registry = "freesynergy", features = ["fake"] }
