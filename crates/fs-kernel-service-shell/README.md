@@ -11,7 +11,12 @@ socket, starts the heartbeat, prepares the data folder, serves behind `fs_rpc::O
 A service that answers with more than the one door of its owner (two doors on one seat) states `DoorStart` instead: its
 `doors` gets the `fs_rpc::Start` the shell made.
 
-Without a person "me" nothing starts. Only a `DoorStart` whose declaration file says `"owner": "optional"` starts then,
+A service that should wait for its person while serving calls `serve_late` instead (same words, same exit codes, but "no
+owner" is never one): until "me" exists it answers every page empty with the notice `not-set-up-yet` and refuses every other call
+503, then opens its module without a restart. The ask times are the data file `data/owner_watch.toml`. With the feature `kit`,
+`kit::late_rows` is the test every adopting module runs. The person module itself keeps `serve`: it makes "me".
+
+Without a person "me" (with `serve`) nothing starts. Only a `DoorStart` whose declaration file says `"owner": "optional"` starts then,
 and refuses every change and every door of the owner (the rows are in the doc of `DoorStart`).
 
 Not here: the ports, the rules, the store, the owner source (waiting for the person is the source's work).

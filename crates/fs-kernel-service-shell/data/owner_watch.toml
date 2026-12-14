@@ -1,0 +1,5 @@
+# How often a service that waits for "me" asks its owner source, in whole seconds.
+# while_waiting: until "me" is found (must be above 0).
+# after_found: once "me" is found, to notice that it changed (then a restart is needed; logged once). 0 = never ask again.
+while_waiting = 2
+after_found = 60

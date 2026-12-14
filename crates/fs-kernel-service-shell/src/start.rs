@@ -7,7 +7,8 @@ use std::path::PathBuf;
 
 use fs_rpc::ServerIdentity;
 use fs_rpc::handled::Parts;
-use fs_types::PersonRef;
+use fs_types::contract_name::CheckedName;
+use fs_types::{PersonRef, ProviderName};
 
 use crate::{DataDir, ModuleName};
 
@@ -22,6 +23,17 @@ pub trait ModuleService {
 
     /// The program and its version, for `Control.version` and the lines on stderr.
     fn identity(&self) -> ServerIdentity;
+
+    /// Who provides, as the empty door of [`serve_late`](crate::serve_late) says it in `hello` before the module exists. The
+    /// default is the module's name.
+    ///
+    /// # Panics
+    /// The module's name is not a provider name (a provider starts with a letter; a module name may start with a digit): a module
+    /// with such a name states this hook itself. `every_module_name_of_letters_is_a_provider_name` holds the rest.
+    fn provider(&self) -> ProviderName {
+        ProviderName::parse(self.module().as_str())
+            .expect("a module name that starts with a letter is a provider name")
+    }
 
     /// A line for `--help` about what is served.
     fn about(&self) -> About {

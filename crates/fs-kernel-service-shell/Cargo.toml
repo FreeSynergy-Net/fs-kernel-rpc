@@ -9,13 +9,26 @@ repository.workspace = true
 publish = ["freesynergy"]
 
 [dependencies]
-fs-rpc = { path = "../fs-rpc", version = "0.6.6", registry = "freesynergy" }
-fs-interfaces = { version = "0.6.12", registry = "freesynergy" }
+fs-rpc = { path = "../fs-rpc", version = "0.6.7", registry = "freesynergy" }
+fs-interfaces = { version = "0.6.17", registry = "freesynergy" }
 fs-types = { version = "0.1", registry = "freesynergy" }
 serde_json = "1"
+# The shipped ask times (`data/owner_watch.toml`): the version already in the tree.
+toml = "0.8"
+# Only for `kit`: a temp folder per row, and the errors of a call.
+tempfile = { version = "3", optional = true }
+capnp = { version = "0.27", optional = true }
+# `oneshot` for the answer of an ask that runs on a thread of its own; `time` for the windows between asks.
+tokio = { version = "1", features = ["rt", "time", "sync"] }
+
+[features]
+# The rows of a service that waits for its owner (`kit::late_rows`), for the tests of the modules that adopt `serve_late`.
+kit = ["fs-interfaces/fake", "dep:tempfile", "dep:capnp"]
 
 [dev-dependencies]
-fs-interfaces = { version = "0.6.12", registry = "freesynergy", features = ["fake"] }
+# The tests run the rows of the kit (feature `kit`) whatever features the caller picks.
+fs-kernel-service-shell = { path = ".", features = ["kit"] }
+fs-interfaces = { version = "0.6.17", registry = "freesynergy", features = ["fake"] }
 fs-kernel-rights = { path = "../fs-kernel-rights" }
 tempfile = "3"
 

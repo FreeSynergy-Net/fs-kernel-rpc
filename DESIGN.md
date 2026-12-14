@@ -44,6 +44,10 @@ Known limit: `keep_connected` pings `Control.version`, which the work thread ans
 
 `tests/rpc_single_attacks.rs`: the review attacks (leftover `.beat`, another process's heartbeat, copy named `<exe> (deleted)`, long work that does not tick) as regression tests.
 
+## Waiting for the owner (0.6.7)
+
+A module builds its rules and opens its store FROM its owner ("me"), so before "me" there is nothing to wrap and no person on a connection, and a rules `Deny` always leaves as `forbidden` 403. So the decorator `NotSetUpYet<D: PerConnection>` sits over the module's DOORS: before "me" every connection is the empty door (Null Object: no module, store or person behind it; pages empty with the notice `not-set-up-yet`, every other call refused 503); after "me" the shell opens the module as `serve` does and `hand_over` gives every new connection the module's own `Guarded` door. There is no second enforcement path: the empty door never reaches a rule, and after the hand-over only the existing door decides. `fs-kernel-service-shell::serve_late` drives it (`OwnerWatch`: Polling Consumer, one ask at a time on a detached thread so a slow source never delays the serving thread or the shutdown; `KeptMe`: a found "me" is kept, a later drift is logged once). The rows NS1 to NS11 (feature `kit`) are the conformance test of every adopting module.
+
 ## History
 
 The design notes, limits and findings of this code up to v0.0.25 are in the DESIGN file of `fs-interfaces` (sections on `rpc`, hardening, handshake; kept there as record).

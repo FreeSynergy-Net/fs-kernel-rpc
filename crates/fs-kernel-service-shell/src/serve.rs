@@ -5,6 +5,7 @@
 //! Extends: `fs_rpc::run_until_signal_serving`
 
 use std::io::{self, Write};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use fs_interfaces::owner::LocalOwner;
@@ -28,23 +29,9 @@ pub fn serve<S: DoorStart>(
 ) -> ExitCode {
     let identity = start.identity();
     let name = identity.program.clone();
-    let (sample, socket, data) = match args.asked(start.module(), start.default_data()) {
-        Ok(Asked::Serve {
-            sample,
-            socket,
-            data,
-        }) => (sample, socket, data),
-        Ok(Asked::Help) => {
-            println!(
-                "{name} [serve] [--socket PATH] [--data DIR] [--sample]\n{}\n--sample serves fixed sample data on its own socket and opens no data folder.",
-                start.about().0
-            );
-            return ExitCode::SUCCESS;
-        }
-        Err(problem) => {
-            let _ = writeln!(err, "{name}: {problem}");
-            return ExitCode::from(2);
-        }
+    let (sample, socket, data) = match plan(start, args, err) {
+        Ok(plan) => plan,
+        Err(code) => return code,
     };
     let me = if sample {
         None
@@ -81,6 +68,41 @@ pub fn serve<S: DoorStart>(
         }
         start.doors(&value).await
     });
+    ended(served, &name, err)
+}
+
+/// What the words ask of a service that serves: sample or not, the socket, the data folder.
+pub(crate) type Plan = (bool, PathBuf, PathBuf);
+
+/// Read the words. `Err(code)`: nothing is served (`--help` is answered, or the words are wrong, said on `err`).
+pub(crate) fn plan<S: DoorStart>(
+    start: &S,
+    args: Words,
+    err: &mut dyn Write,
+) -> Result<Plan, ExitCode> {
+    let name = start.identity().program;
+    match args.asked(start.module(), start.default_data()) {
+        Ok(Asked::Serve {
+            sample,
+            socket,
+            data,
+        }) => Ok((sample, socket, data)),
+        Ok(Asked::Help) => {
+            println!(
+                "{name} [serve] [--socket PATH] [--data DIR] [--sample]\n{}\n--sample serves fixed sample data on its own socket and opens no data folder.",
+                start.about().0
+            );
+            Err(ExitCode::SUCCESS)
+        }
+        Err(problem) => {
+            let _ = writeln!(err, "{name}: {problem}");
+            Err(ExitCode::from(2))
+        }
+    }
+}
+
+/// The exit code of a serving: 0 after a signal, stop or `--help`; 1 when the serving failed (said on `err`).
+pub(crate) fn ended(served: io::Result<()>, name: &str, err: &mut dyn Write) -> ExitCode {
     match served {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {

@@ -3,9 +3,17 @@ resolver = "2"
 members = ["crates/fs-trusted-path", "crates/fs-rpc", "crates/fs-settings-rpc", "crates/fs-kernel-service-kit", "crates/fs-kernel-providers", "crates/fs-kernel-rights", "crates/fs-kernel-service-shell"]
 
 [workspace.package]
-version = "0.6.6"
+version = "0.6.7"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.89"
 repository = "https://github.com/FreeSynergy-Net/fs-rpc"
 
+
+# DEV-ONLY (CLAUDE.md 4b): fs-interfaces 0.6.17 (Notice, kinds::NOT_SET_UP_YET, Page::notice, OwnerProblem::refusal) is not in
+# the registry yet. Drop this block and take the registry version once 0.6.17 is published. Never release with it.
+[patch.freesynergy]
+fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "962aaff0afe60621f3fab87a0e257efb040d1681" }
+fs-kernel-decision = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "962aaff0afe60621f3fab87a0e257efb040d1681" }
+fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "962aaff0afe60621f3fab87a0e257efb040d1681" }
+fs-kernel-formats = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "962aaff0afe60621f3fab87a0e257efb040d1681" }

@@ -2,6 +2,20 @@
 
 Version = tag.
 
+## 0.6.7
+
+Working version, only lightly tested, may change. Additive (new types, one defaulted trait method, a new feature; no public item changed or removed). Needs `fs-interfaces` 0.6.17 (the contract part: the refusal kind `not-set-up-yet` 503, `Notice`, `Page::notice`, `RecordPage.notice`, `OwnerProblem::refusal()` / `notice()`).
+
+A module service no longer has to exit when "me" does not exist yet: it stays up, says "not set up yet", and opens its module when the person is made.
+- `fs_rpc::NotSetUpYet<D: PerConnection>` (new; Decorator + State over the DOORS of a module, not over its rules: before "me" there is no module, no store and no person on a connection) and `fs_rpc::Readiness` (`Waiting`, `Ready`). Before "me" every connection gets an empty door (Null Object, no module behind it): a page is empty with the notice `not-set-up-yet` and the name of the shared text `common.not-set-up-yet`; every other call (`invoke`, `invokeIf`, `revert`, `blob`, `changes`, `introduce`, `tree`, `watch`) is refused `form-source-not-set-up-yet` 503; any other owner problem is refused `form-source-unavailable` 503 with its code, also the read (fail closed, never "not set up"). `hello` says level 1 and the provider. `told(OwnerProblem)` switches the answer live; `hand_over(doors)` gives every NEW connection the module's own door (its own rules decide) and tells every earlier connection `Disconnected` (fs-rpc's own client and `keep_connected` connect again); a second `hand_over` is ignored.
+- The wire writes the notice: `write_page` sets `RecordPage.notice` for a `Page` that has one (one writer for every door).
+- `fs_kernel_service_shell::serve_late(start, words, owner, err)` (new, beside the unchanged `serve`): serves at once, asks the owner source on a thread of its own (never the serving thread; exactly one ask in flight, at most one per window), opens the module when "me" comes and hands its doors over. It never exits for lack of an owner; a store that fails to open after "me" ends it with exit code 1 as `serve` does; `--sample` never asks the source; a bad data folder still fails the start at once. The person module does not use it (it makes "me" itself).
+- `AskEvery` (new): the windows between asks, read ONCE from the shipped data file `data/owner_watch.toml` (2 s while waiting, 60 s after "me"; 0 = never ask again); a broken file is a test failure, the code invents no default. A found "me" is kept for the life of the process; when the source later answers something else, ONE line `owner-changed ... restart this service` is written and asking stops.
+- `ModuleService::provider()` (new, defaulted to the module's name) and `ModuleName::as_str()`: what the empty door says in `hello`.
+- Feature `kit` of `fs-kernel-service-shell`: `kit::late_rows(start)` and `kit::late_rows_for(start, forms_json)` run the rows NS1 to NS11 for a module (one test per adopting module), with `ScriptedOwner` and `Opener`.
+- Floors: `fs-interfaces` 0.6.17. Who must move: a module that wants to wait for "me" calls `serve_late` instead of `serve`; nothing breaks for one that does not.
+- Written with AI help (Claude Sonnet 5.5).
+
 ## 0.6.6
 
 Additive (a defaulted trait method and new types; no public item changed or removed). A behaviour rule of the composition root changes, fail closed: a linked module that declares `Maker::reads()` now gets a read link of a neighbour only if the PUBLISHER lists it.
