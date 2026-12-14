@@ -5,6 +5,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
+use fs_interfaces::module::kinds;
 use fs_interfaces::module::{Applied, Invocation, Page, PageQuery, Refusal, Value};
 use fs_interfaces::object::{ConditionSpec, Keyed};
 
@@ -18,12 +19,12 @@ pub(crate) fn word(word: &str) -> Option<&'static dyn ReadWord> {
 }
 
 fn bad(detail: &str) -> Refusal {
-    Refusal::of("bad-arguments", 400, detail)
+    Refusal::saying(&kinds::BAD_ARGUMENTS, detail)
 }
 
 /// The one answer of `get` for everything it does not show: not there, struck, hidden, refused.
 fn unknown() -> Refusal {
-    Refusal::of("unknown-record", 404, "unknown-record")
+    Refusal::saying(&kinds::UNKNOWN_RECORD, "unknown-record")
 }
 
 /// The arguments of `asked` in the order of `known`. Anything else - another name, a name twice, an `expect` or a `step` -
@@ -106,7 +107,7 @@ impl ReadWord for Get {
     /// Every refusal below 500 is the same one: a module that refuses an unknown scope and a rule that refuses a record that
     /// is there must not be told apart.
     fn refused(&self, no: Refusal) -> Refusal {
-        if no.status < 500 { unknown() } else { no }
+        if no.status().code() < 500 { unknown() } else { no }
     }
 
     /// Without the query there is no record to look for: nothing is found.
@@ -174,7 +175,7 @@ impl ReadWord for Search {
     fn query(&self, forms: &ReadForms, asked: &Invocation) -> Result<PageQuery, Refusal> {
         let [text, limit] = arguments(asked, ["text", "limit"])?;
         let leaf = forms.search.as_ref();
-        let leaf = leaf.ok_or_else(|| Refusal::of("unsupported", 501, "search"))?;
+        let leaf = leaf.ok_or_else(|| Refusal::saying(&kinds::UNSUPPORTED, "search"))?;
         let text = text.filter(|t| !t.trim().is_empty());
         let text = text.ok_or_else(|| bad("search takes a text"))?;
         let mut spec = ConditionSpec::default();

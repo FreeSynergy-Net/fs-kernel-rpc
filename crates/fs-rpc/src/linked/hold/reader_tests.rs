@@ -5,6 +5,7 @@
 //! change): the list ignored; the list asked with the wrong holder; `reads` replaced by the published kinds (union); a
 //! default list that allows every holder; `is_empty` filter dropped; the listed link made read-write.
 
+use fs_interfaces::module::kinds;
 use fs_interfaces::module::{PageQuery, Refusal};
 use fs_interfaces::object::{Command, Dispatch, Router};
 use fs_kernel_rights::{KindSet, RecordKinds};
@@ -69,7 +70,7 @@ fn router_of(holder: &str, reads: &[&str], living: &[Living]) -> Router {
 async fn routed(router: &Router, kind: &str) -> bool {
     match router.page(kind, PageQuery::default()).await {
         Ok(_) => true,
-        Err(no) => no != Refusal::of("unknown-kind", 404, kind),
+        Err(no) => no != Refusal::saying(&kinds::UNKNOWN_KIND, kind),
     }
 }
 

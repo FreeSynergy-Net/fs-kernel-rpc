@@ -5,6 +5,7 @@
 
 mod guarded_support;
 
+use fs_interfaces::module::kinds;
 use std::rc::Rc;
 
 use fs_interfaces::formsource_capnp::form_source;
@@ -79,7 +80,7 @@ impl Permits for Long {
             let budget = Budget::of([(STEPS, 9), (SECONDS, 3600), (DEPTH, 9)]);
             Ok(Permit::of([START_COMMAND], Vec::new(), budget).expect("a permit"))
         } else {
-            Err(Refusal::of("rejected", 422, &"x".repeat(9000)))
+            Err(Refusal::saying(&kinds::REJECTED, &"x".repeat(9000)))
         };
         Box::pin(std::future::ready(answer))
     }

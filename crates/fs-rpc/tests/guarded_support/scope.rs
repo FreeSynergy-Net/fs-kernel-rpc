@@ -4,6 +4,7 @@
 //! Pattern: Test double (Spy + Stub) - split from `mod.rs` (300-line rule).
 #![allow(dead_code, clippy::result_large_err)] // `Refusal` is the contract's own value
 
+use fs_interfaces::module::kinds;
 use std::cell::{Cell, RefCell};
 
 use fs_interfaces::module::{FeedBreak, FeedLoss, Page, Refusal};
@@ -77,10 +78,10 @@ impl Spy {
     pub fn blob(&self, record: &str, field: &str) -> Result<(), Refusal> {
         self.blob_asked.set(self.blob_asked.get() + 1);
         if self.no_blobs.get() || (field == "plain" && KNOWN.contains(&record)) {
-            return Err(Refusal::of("unsupported", 501, record));
+            return Err(Refusal::saying(&kinds::UNSUPPORTED, record));
         }
         if self.blob_known_only.get() && !KNOWN.contains(&record) {
-            return Err(Refusal::of("unknown-record", 404, record));
+            return Err(Refusal::saying(&kinds::UNKNOWN_RECORD, record));
         }
         Ok(())
     }
@@ -88,7 +89,7 @@ impl Spy {
     /// What `page` says before it hands out records.
     pub fn page(&self) -> Result<(), Refusal> {
         match self.page_refusal.borrow().as_deref() {
-            Some(detail) => Err(Refusal::of("rejected", 422, detail)),
+            Some(detail) => Err(Refusal::saying(&kinds::REJECTED, detail)),
             None => Ok(()),
         }
     }

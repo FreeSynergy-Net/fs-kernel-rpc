@@ -10,6 +10,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
+use fs_interfaces::module::kinds;
 use std::rc::Rc;
 
 use fs_interfaces::module::{Applied, ModuleRead, Page, PageQuery, RecordView, Refusal, Value};
@@ -26,11 +27,11 @@ const ABOUT_VALUE: &str = "about.value.";
 
 /// This form cannot be filtered.
 fn unfilterable() -> Refusal {
-    Refusal::of("unsupported", 501, "this form cannot be filtered")
+    Refusal::saying(&kinds::UNSUPPORTED, "this form cannot be filtered")
 }
 
 fn not_a_filter() -> Refusal {
-    Refusal::of("bad-arguments", 400, "not a filter of this form")
+    Refusal::saying(&kinds::BAD_ARGUMENTS, "not a filter of this form")
 }
 
 /// Pattern: Specification - the `where` of one call, with what builds it.

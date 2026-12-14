@@ -6,6 +6,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
+use fs_interfaces::module::kinds;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -50,7 +51,7 @@ impl<M: ModuleCore> Conn<M> {
         stamped: &Stamped,
         at: Utc,
     ) -> Result<Applied, Refusal> {
-        let unanswered = || Refusal::of("unsupported", 501, "read-word");
+        let unanswered = || Refusal::saying(&kinds::UNSUPPORTED, "read-word");
         let asked = &stamped.command().what;
         let kind = &stamped.command().kind;
         let forms = self.reads.borrow().get(kind.as_str()).cloned();

@@ -5,6 +5,7 @@
 #![allow(clippy::result_large_err, clippy::unused_async_trait_impl)]
 #![allow(clippy::unnecessary_literal_bound)]
 
+use fs_interfaces::module::kinds;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -76,7 +77,7 @@ impl ModuleRead for Tasks {
     }
 
     async fn blob(&self, _: &Context, _: &str, _: &str) -> Result<Blob, Refusal> {
-        Err(Refusal::of("unsupported", 501, "blob"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "blob"))
     }
 
     async fn changes(&self, _: &Context, _: ChangesQuery) -> Result<ChangePage, Refusal> {
@@ -97,6 +98,6 @@ impl ModuleCore for Tasks {
         Ok(None)
     }
     async fn revert(&self, _: ClearedRevert<'_>, _: StepRef, _: Utc) -> Result<Applied, Refusal> {
-        Err(Refusal::of("unsupported", 501, "revert"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "revert"))
     }
 }

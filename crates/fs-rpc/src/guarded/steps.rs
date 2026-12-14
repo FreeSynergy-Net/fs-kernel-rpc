@@ -6,6 +6,8 @@
 #![allow(clippy::field_reassign_with_default)] // the values are `#[non_exhaustive]`: built by Default plus assignment
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value (the trait of the module returns it as it is)
 
+use crate::own_kinds;
+use fs_interfaces::module::kinds;
 use fs_interfaces::module::{
     Applied, Ask, Blob, ChangePage, ChangesQuery, Context, Follow, Invocation, ModuleCore, Page,
     PageQuery, Refusal, StepRef, admit_revert,
@@ -138,7 +140,7 @@ impl<M: ModuleCore> Conn<M> {
             if page.records.is_empty() && !page.next.is_empty() && !spent {
                 // Nothing to show, but the set goes on: read on.
                 if sieve.is_none() && pages >= MAX_STRUCK_PAGES {
-                    return Err(Refusal::of("read-again", 503, "read-again"));
+                    return Err(Refusal::saying(&own_kinds::READ_AGAIN, "read-again"));
                 }
                 query.cursor = std::mem::take(&mut page.next);
                 continue;
@@ -168,8 +170,8 @@ impl<M: ModuleCore> Conn<M> {
         let open = rules.hidden(&cx, record, field).is_none();
         match blob {
             Ok(blob) if seen & open => Ok(blob),
-            Err(no) if no.kind == "unsupported" && self.has_no_blobs(&cx).await => {
-                Err(Refusal::of("unsupported", 501, "blob"))
+            Err(no) if no.is(kinds::UNSUPPORTED) && self.has_no_blobs(&cx).await => {
+                Err(Refusal::saying(&kinds::UNSUPPORTED, "blob"))
             }
             _ => Err(Refusal::forbidden("not-shown")),
         }
@@ -177,7 +179,7 @@ impl<M: ModuleCore> Conn<M> {
 
     async fn has_no_blobs(&self, cx: &Context) -> bool {
         let none = self.core.blob(cx, "", "").await;
-        none.is_err_and(|no| no.kind == "unsupported")
+        none.is_err_and(|no| no.is(kinds::UNSUPPORTED))
     }
 
     /// Profile and rules for `change.revert` first, then [`admit_revert`] on the module that takes the change back: it

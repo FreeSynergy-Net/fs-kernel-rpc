@@ -4,6 +4,7 @@
 //! Pattern: Test (in-process). Counter-proof (mutant): with `self.seat_clears(..)` in place of `clears_stamp(seat, &stamped)` in
 //! `write` a second stamp, for another word, is made and the test turns red.
 
+use fs_interfaces::module::kinds;
 use fs_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS};
 use fs_interfaces::owner::fake::person;
 use fs_types::Utc;
@@ -174,7 +175,7 @@ fn a_contract_door_serves_no_command_that_must_see() {
         .expect("declared");
         let (ports, at) = (g.ports(), Utc::from_millis(0));
         let no = ports.clears_declared(&person, &declared, SET, at).await;
-        assert_eq!(no, Err(Refusal::of("unsupported", 501, "")));
+        assert_eq!(no, Err(Refusal::saying(&kinds::UNSUPPORTED, "")));
         let yes = ports.clears_declared(&person, &declared, CREATE, at).await;
         assert_eq!(yes, Ok(()));
     });

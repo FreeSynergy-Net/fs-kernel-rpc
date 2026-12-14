@@ -6,6 +6,7 @@
 //! answered otherwise; `bot_seat` -> `seat(.., None)` in `maker.rs`; `for l in living` in place of `needs` in `owners_of`.
 
 use super::links::neighbours_of;
+use fs_interfaces::module::kinds;
 use fs_kernel_rights::KindSet;
 use fs_types::{CheckedName, KindName};
 use std::cell::RefCell;
@@ -134,7 +135,7 @@ async fn the_link_to_a_needed_module_redeems_and_nothing_else() {
             redeem_only.clone(),
             redeem_only.clone(),
             redeem_only,
-            Some(Refusal::of("unsupported", 501, "prove")),
+            Some(Refusal::saying(&kinds::UNSUPPORTED, "prove")),
         ]
     );
 }
@@ -158,7 +159,7 @@ async fn a_module_that_does_not_need_the_owner_gets_no_link() {
     let _living = started().await;
     for key in ["a", "c"] {
         for refusal in refusals(&owners(key)).await {
-            let unknown = Refusal::of("unknown-kind", 404, "Note");
+            let unknown = Refusal::saying(&kinds::UNKNOWN_KIND, "Note");
             assert_eq!(refusal, Some(unknown), "{key}");
         }
     }

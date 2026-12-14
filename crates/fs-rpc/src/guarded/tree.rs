@@ -9,6 +9,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
+use fs_interfaces::module::kinds;
 use std::collections::{HashMap, HashSet};
 
 use fs_interfaces::forms::{self, Relation};
@@ -171,7 +172,7 @@ impl<M: ModuleCore> Conn<M> {
             }
             cursor = page.next;
         }
-        Err(Refusal::of("unsupported", 501, "too large for a tree"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "too large for a tree"))
     }
 
     /// The tree of `ask`, for the wire and for the linked link.
@@ -216,7 +217,7 @@ impl<M: ModuleCore> Conn<M> {
             }
         }
         let Some(root) = walk.records.get(ask.root.as_str()).copied() else {
-            return Err(Refusal::of("not-found", 404, "not-found"));
+            return Err(Refusal::saying(&kinds::NOT_FOUND, "not-found"));
         };
         walk.shown.insert(&root.id);
         let mut node = walk.node(root);

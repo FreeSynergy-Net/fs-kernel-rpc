@@ -6,6 +6,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
+use fs_interfaces::module::kinds;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -123,7 +124,7 @@ impl<M: ModuleCore> Conn<M> {
         };
         let (sight, audience) = (ask.sight().clone(), ask.audience().to_owned());
         let Some(form) = proofs.forms.borrow().get(sight.kind()).cloned() else {
-            return Err(Refusal::of("unsupported", 501, "prove"));
+            return Err(Refusal::saying(&kinds::UNSUPPORTED, "prove"));
         };
         // The audience is kept in the table: empty or beyond the bounds is nobody.
         let nobody = audience.is_empty() || NAME.admit(audience.len()).is_err();

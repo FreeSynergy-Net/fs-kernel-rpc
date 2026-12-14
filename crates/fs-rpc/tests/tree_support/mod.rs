@@ -8,6 +8,7 @@
     clippy::result_large_err // `Refusal` is the contract's own value
 )]
 
+use fs_interfaces::module::kinds;
 use std::rc::Rc;
 
 use fs_interfaces::module::{
@@ -112,7 +113,7 @@ impl ModuleRead for Store {
         Ok(page)
     }
     async fn blob(&self, _: &Context, _: &str, _: &str) -> Result<Blob, Refusal> {
-        Err(Refusal::of("unsupported", 501, "no blob"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "no blob"))
     }
     async fn changes(&self, _: &Context, _: ChangesQuery) -> Result<ChangePage, Refusal> {
         Ok(ChangePage::default())
@@ -122,13 +123,13 @@ impl ModuleRead for Store {
 
 impl ModuleCore for Store {
     async fn apply(&self, _: &Stamped) -> Result<Applied, Refusal> {
-        Err(Refusal::of("unsupported", 501, "read only"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "read only"))
     }
     async fn command_of(&self, _: &Context, _: &str) -> Result<Option<String>, Refusal> {
         Ok(None)
     }
     async fn revert(&self, _: ClearedRevert<'_>, _: StepRef, _: Utc) -> Result<Applied, Refusal> {
-        Err(Refusal::of("unsupported", 501, "read only"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "read only"))
     }
 }
 

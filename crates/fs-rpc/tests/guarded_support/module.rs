@@ -1,6 +1,7 @@
 //! The contract side of `Notes`: what the door asks the fake module (split from `mod.rs`, 300-line rule).
 
 use super::*;
+use fs_interfaces::module::kinds;
 use fs_interfaces::module::{AnsweredType, ServedKey, TargetType};
 
 impl ModuleRead for Notes {
@@ -23,7 +24,7 @@ impl ModuleRead for Notes {
         // names none gets this entry, as before; the echo tells which entry answered.
         let served = ServedKey::new(TargetType::parse("Note").unwrap(), "notes@1.0.0").unwrap();
         let Some(served) = q.pick([(&served, &served)]) else {
-            return Err(Refusal::of("unknown-form", 404, "not this type"));
+            return Err(Refusal::saying(&kinds::UNKNOWN_FORM, "not this type"));
         };
         let notes = self.notes.borrow();
         let mut ids: Vec<&String> = notes.keys().collect();

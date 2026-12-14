@@ -8,6 +8,7 @@
     clippy::result_large_err // `Refusal` is the contract's own value
 )]
 
+use fs_interfaces::module::kinds;
 use std::rc::Rc;
 
 use fs_interfaces::module::{
@@ -117,7 +118,7 @@ impl ModuleRead for Store {
         Ok(page)
     }
     async fn blob(&self, _: &Context, _: &str, _: &str) -> Result<Blob, Refusal> {
-        Err(Refusal::of("unsupported", 501, "no blob"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "no blob"))
     }
     async fn changes(&self, _: &Context, _: ChangesQuery) -> Result<ChangePage, Refusal> {
         Ok(ChangePage::default())
@@ -133,7 +134,7 @@ impl ModuleCore for Store {
         Ok(None)
     }
     async fn revert(&self, _: ClearedRevert<'_>, _: StepRef, _: Utc) -> Result<Applied, Refusal> {
-        Err(Refusal::of("unsupported", 501, "read only"))
+        Err(Refusal::saying(&kinds::UNSUPPORTED, "read only"))
     }
 }
 
@@ -148,7 +149,7 @@ impl Keyed for NameMaker {
 impl ConditionMaker for NameMaker {
     fn make(&self, bound: &Bound, _: &dyn Makers) -> Result<Box<dyn Condition>, Refusal> {
         let [text] = bound.args() else {
-            return Err(Refusal::of("bad-arguments", 400, "one text"));
+            return Err(Refusal::saying(&kinds::BAD_ARGUMENTS, "one text"));
         };
         Ok(Box::new(Contains(
             text.text.to_lowercase(),

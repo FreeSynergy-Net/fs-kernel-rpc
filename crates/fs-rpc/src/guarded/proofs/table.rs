@@ -5,6 +5,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
+use fs_interfaces::module::kinds;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
@@ -84,12 +85,12 @@ impl Table {
             .filter(|row| row.asker.connection.same(&asker.connection))
             .count();
         if live >= CAP {
-            return Err(Refusal::of("too-many-proofs", 429, ""));
+            return Err(Refusal::saying(&kinds::TOO_MANY_PROOFS, ""));
         }
         let mut random = [0_u8; RANDOM_BYTES];
-        getrandom::fill(&mut random).map_err(|_| Refusal::of("internal", 500, "random"))?;
+        getrandom::fill(&mut random).map_err(|_| Refusal::saying(&kinds::INTERNAL, "random"))?;
         let text = hex::encode(random);
-        let proof = Proof::new(&text).ok_or_else(|| Refusal::of("internal", 500, "proof"))?;
+        let proof = Proof::new(&text).ok_or_else(|| Refusal::saying(&kinds::INTERNAL, "proof"))?;
         let born = self.now();
         self.rows.insert(
             digest(&text),

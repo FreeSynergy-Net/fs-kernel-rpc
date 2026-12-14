@@ -8,6 +8,7 @@
     clippy::result_large_err
 )]
 
+use fs_interfaces::module::kinds;
 use std::cell::RefCell;
 use std::io;
 use std::path::PathBuf;
@@ -44,7 +45,7 @@ impl Note {
 }
 
 fn none<T>() -> Result<T, Refusal> {
-    Err(Refusal::of("unsupported", 501, "not in this test"))
+    Err(Refusal::saying(&kinds::UNSUPPORTED, "not in this test"))
 }
 
 impl ModuleRead for Note {

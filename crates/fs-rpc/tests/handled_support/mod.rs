@@ -3,6 +3,7 @@
 //! Pattern: Test double (Fake + Spy) - `Tiny` counts its units and keeps every stamp its handlers saw.
 
 use crate::guarded_support::held::Held;
+use fs_interfaces::module::kinds;
 use fs_interfaces::module::{
     Actor, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, CommandFacts,
     Context, Declaration, HiddenReason, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
@@ -104,7 +105,7 @@ impl Tiny {
 }
 
 pub fn none<T>() -> Result<T, Refusal> {
-    Err(Refusal::of("unsupported", 501, "not in this test"))
+    Err(Refusal::saying(&kinds::UNSUPPORTED, "not in this test"))
 }
 
 impl ModuleRead for Tiny {

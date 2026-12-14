@@ -50,6 +50,7 @@ mod hold_spec;
 mod ids;
 mod linked;
 mod options;
+mod own_kinds;
 mod page;
 mod problem;
 mod pump;
