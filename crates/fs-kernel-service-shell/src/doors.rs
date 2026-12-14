@@ -78,7 +78,8 @@ fn owner_door<S: ServiceStart>(
     me: PersonRef,
 ) -> io::Result<OwnerService<Handled<S::Parts>>> {
     let program = start.identity().program;
-    let core = Handled::new(parts).map_err(|refused| io::Error::other(refused.detail))?;
+    let core =
+        Handled::new(parts).map_err(|refused| io::Error::other(refused.detail().to_owned()))?;
     Ok(OwnerService::new(core, me).reporting(move |why| {
         eprintln!("{program}: connection dropped, the system did not say who it is: {why}");
     }))
