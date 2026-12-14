@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use fs_interfaces::owner::OwnerProblem;
 use fs_rpc::ask_beat;
 
+use super::OwnHello;
 use super::calls::{Refused, client, hello, page};
 use super::rows::{NOT_SET_UP, UNAVAILABLE};
 use super::running::{Running, WINDOW, block, until};
@@ -28,7 +29,11 @@ async fn handed_over(running: &Running, form: &str) -> bool {
 }
 
 /// NS5 and NS6.
-pub(super) fn hand_over<S: DoorStart + Clone + Send + 'static>(start: &S, forms: &[&str]) {
+pub(super) fn hand_over<S: DoorStart + Clone + Send + 'static>(
+    start: &S,
+    forms: &[&str],
+    own: OwnHello<'_>,
+) {
     let form = first(forms);
     let running = Running::start(start, ScriptedOwner::me_after(3), &[]);
     block(async {
@@ -52,10 +57,14 @@ pub(super) fn hand_over<S: DoorStart + Clone + Send + 'static>(start: &S, forms:
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
         let new = client(&running.socket).await;
-        let (_, provider) = hello(&new.client)
+        let (level, provider) = hello(&new.client)
             .await
             .expect("NS5: the module's door answers hello");
-        assert_ne!(provider, "", "NS5");
+        assert_eq!(
+            (level, provider.as_str()),
+            (own.level, own.provider),
+            "NS5: not the module's own hello"
+        );
         assert!(
             page(&new.client, form)
                 .await

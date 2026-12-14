@@ -11,9 +11,9 @@ use std::rc::Rc;
 
 use fs_interfaces::formsource_capnp::form_source::{
     BlobParams, BlobResults, ChangesParams, ChangesResults, HelloParams, HelloResults,
-    IntroduceParams, IntroduceResults, InvokeIfParams, InvokeIfResults, InvokeParams,
-    InvokeResults, PageParams, PageResults, RevertParams, RevertResults, Server, TreeParams,
-    TreeResults, WatchParams, WatchResults,
+    IntroduceParams, IntroduceResults, InvokeByParams, InvokeByResults, InvokeIfParams,
+    InvokeIfResults, InvokeParams, InvokeResults, PageParams, PageResults, RevertParams,
+    RevertResults, Server, TreeParams, TreeResults, WatchParams, WatchResults,
 };
 use fs_interfaces::module::{Page, Refusal};
 use fs_interfaces::owner::OwnerProblem;
@@ -147,6 +147,18 @@ impl Server for EmptyDoor {
         self: Rc<Self>,
         _: InvokeIfParams,
         mut results: InvokeIfResults,
+    ) -> Result<(), capnp::Error> {
+        self.failed(|why| {
+            let mut out = results.get();
+            out.set_failed(true);
+            problem_of(why).write(out.init_problem());
+        })
+    }
+
+    async fn invoke_by(
+        self: Rc<Self>,
+        _: InvokeByParams,
+        mut results: InvokeByResults,
     ) -> Result<(), capnp::Error> {
         self.failed(|why| {
             let mut out = results.get();

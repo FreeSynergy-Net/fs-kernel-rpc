@@ -91,6 +91,13 @@ async fn all_calls(door: &form_source::Client) -> Vec<(String, u16)> {
     got.push((wrote.kind, wrote.status));
     let wrote = invoke_if(door, CREATE, "", &[("text", "x")], "").await;
     got.push((wrote.kind, wrote.status));
+    let reply = door.invoke_by_request().send().promise.await.unwrap();
+    assert!(reply.get().unwrap().get_failed());
+    let problem = reply.get().unwrap().get_problem().unwrap();
+    got.push((
+        problem.get_type().unwrap().to_string().unwrap(),
+        problem.get_status(),
+    ));
     let req = door.revert_request();
     let reply = req.send().promise.await.unwrap();
     assert!(reply.get().unwrap().get_failed());
@@ -210,6 +217,8 @@ fn the_hand_over_gives_new_connections_the_module_and_tells_old_ones_to_connect_
         let e = old.hello_request().send().promise.await.err().unwrap();
         assert_eq!(e.kind, capnp::ErrorKind::Disconnected);
         let e = old.invoke_request().send().promise.await.err().unwrap();
+        assert_eq!(e.kind, capnp::ErrorKind::Disconnected);
+        let e = old.invoke_by_request().send().promise.await.err().unwrap();
         assert_eq!(e.kind, capnp::ErrorKind::Disconnected);
         // The new one: the module's own door, with its own rules.
         let new = connect_late(&mut late);

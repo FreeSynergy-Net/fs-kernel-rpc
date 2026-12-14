@@ -10,7 +10,7 @@ use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
 
 use fs_interfaces::owner::fake::person;
-use fs_kernel_service_shell::kit::late_rows;
+use fs_kernel_service_shell::kit::{OwnHello, late_rows};
 use fs_kernel_service_shell::{
     DataDir, ModuleName, ModuleService, ServiceStart, Words, serve_late,
 };
@@ -44,7 +44,11 @@ impl ServiceStart for Late {
 #[test]
 fn the_kit_rows_hold_for_a_module_of_parts() {
     // `note.create` is not declared by the test module: an undeclared command is refused the same way before "me".
-    late_rows(Late, &["notes@1.0.0"], &["note.create"]);
+    let own = OwnHello {
+        level: 2,
+        provider: "note",
+    };
+    late_rows(Late, &["notes@1.0.0"], &["note.create"], own);
 }
 
 /// A module whose store does not open.

@@ -128,6 +128,9 @@ pub(crate) async fn all_refusals(c: &form_source::Client, commands: &[&str]) -> 
         let mut req = c.invoke_if_request();
         req.get().set_command(command);
         got.push(written!(req.send().promise.await));
+        let mut req = c.invoke_by_request();
+        req.get().set_command(command);
+        got.push(written!(req.send().promise.await));
     }
     got.push(written!(c.revert_request().send().promise.await));
     got.push(error_of(c.blob_request().send().promise.await));

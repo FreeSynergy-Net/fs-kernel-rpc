@@ -36,7 +36,7 @@ pub trait ModuleService {
     }
 
     /// Who provides, as the empty door says it in `hello` before the module exists (`serve_late`). The default is the module's
-    /// name; a name that is not a provider name (it starts with a digit) gets `module-` in front, so the answer is always one.
+    /// name; a name that is not a provider name (it starts with a digit) gets `module-` in front, so the answer is always one. The fallback cannot panic: `ModuleName` allows 1 to 40 bytes of `a-z`, `0-9`, `-`, and `module-` plus those is a letter first and at most 47 bytes, inside the provider rules (letter first, at most 128 bytes, `a-z0-9-_.`).
     fn provider(&self) -> ProviderName {
         let name = self.module().as_str();
         ProviderName::parse(name)
