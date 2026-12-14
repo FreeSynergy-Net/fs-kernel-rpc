@@ -4,9 +4,12 @@
 //! Pattern: Test (in-process). Counter-proof (mutant): with `self.seat_clears(..)` in place of `clears_stamp(seat, &stamped)` in
 //! `write` a second stamp, for another word, is made and the test turns red.
 
+use crate::typed_support::{facts, keys, kind};
 use fs_interfaces::module::kinds;
+use fs_interfaces::object::Keyed as _;
 use fs_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS};
 use fs_interfaces::owner::fake::person;
+use fs_types::CheckedName as _;
 use fs_types::Utc;
 
 use super::guarded_support::client::{ALICE, invoke_if, run};
@@ -14,14 +17,14 @@ use super::guarded_support::{CREATE, Notes, Rules, SET, declaration};
 use super::seat::MADE;
 use super::{Guarded, Ports, READ_COMMAND, REVERT_COMMAND, START_COMMAND, WATCH_COMMAND};
 use crate::transport::Caller;
-use fs_interfaces::module::{Actor, CommandFacts, Declaration, Refusal};
+use fs_interfaces::module::{Actor, Declaration, Refusal};
 
 struct Lists;
 
 impl Permits for Lists {
     fn permit<'a>(&'a self, _: &'a ProfileRef) -> Reply<'a, Permit> {
         let permit = Permit::of(
-            [CREATE, START_COMMAND],
+            keys([CREATE, START_COMMAND]),
             Vec::new(),
             Budget::of([
                 (STEPS, 10),
@@ -67,7 +70,7 @@ fn one_command_makes_one_stamp_and_the_module_gets_it() {
         );
         assert!(a.proofs.is_empty() && b.proofs.is_empty());
         assert_eq!(one.at(), got.at());
-        assert_eq!(got.command().kind, "Note");
+        assert_eq!(got.command().kind, kind("Note"));
         assert_eq!(got.command().activity, "Create");
         assert_eq!(got.command().trail, *of.trail());
     });
@@ -97,7 +100,11 @@ fn made() -> Vec<(String, String, String)> {
         made.iter()
             .map(|s| {
                 let c = s.command();
-                (c.what.command.clone(), c.kind.clone(), c.activity.clone())
+                (
+                    c.what.command.clone(),
+                    c.kind.as_str().to_owned(),
+                    c.activity.clone(),
+                )
             })
             .collect()
     })
@@ -126,7 +133,7 @@ fn the_wrappers_own_words_are_stamped_from_its_declaration() {
         .map(|(a, b, c)| (a.to_owned(), b.to_owned(), c.to_owned()));
         assert_eq!(made(), want);
         let no = g.ports().clears(&seat, CREATE, Utc::from_millis(0)).await;
-        assert_eq!(no.expect_err("no own word").kind, "unknown-command");
+        assert_eq!(no.expect_err("no own word").kind().key(), "unknown-command");
         assert_eq!(made().len(), 4, "no stamp for it");
     });
 }
@@ -150,7 +157,7 @@ fn a_contract_door_takes_the_module_declaration_or_serves_nothing() {
         for key in ["note.nowhere", READ_COMMAND] {
             let no = ports.clears_declared(&person, &declared, key, at).await;
             assert_eq!(
-                no.expect_err("not declared").kind,
+                no.expect_err("not declared").kind().key(),
                 "unknown-command",
                 "{key}"
             );
@@ -169,8 +176,8 @@ fn a_contract_door_serves_no_command_that_must_see() {
         let (g, _) = run_seat().await;
         let person = g.ports().seat(&Caller::new("a", None), None).expect("seat");
         let declared = Declaration::of(vec![
-            CommandFacts::new(CREATE, "Note", "Create"),
-            CommandFacts::new(SET, "Note", "Update").seeing("target", "kind"),
+            facts(CREATE, "Note", "Create"),
+            facts(SET, "Note", "Update").seeing("target", "kind"),
         ])
         .expect("declared");
         let (ports, at) = (g.ports(), Utc::from_millis(0));

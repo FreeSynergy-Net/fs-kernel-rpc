@@ -3,7 +3,9 @@
 
 mod guarded_profile_support;
 mod guarded_support;
+mod typed_support;
 
+use crate::typed_support::keys;
 use fs_interfaces::object::{Budget, DEPTH, Frame, Permit, SECONDS, STEPS};
 use fs_rpc::{Caller, RandomRunIds, RunIds, START_COMMAND};
 use fs_types::Utc;
@@ -25,7 +27,7 @@ fn the_default_names_are_urns_that_do_not_repeat_and_say_nothing_about_the_proce
 fn runs_are_named_by_the_source_of_their_door() {
     run(async {
         let lists = Permit::of(
-            [START_COMMAND],
+            keys([START_COMMAND]),
             Vec::new(),
             Budget::of([(STEPS, 10), (DEPTH, 2), (SECONDS, 3600)]),
         )

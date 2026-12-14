@@ -2,6 +2,7 @@
 //! stale socket files. `rpc_socket_any.rs` has what holds on every system.
 #![cfg(unix)]
 
+mod typed_support;
 use std::io::ErrorKind;
 use std::os::unix::fs::PermissionsExt;
 use std::rc::Rc;

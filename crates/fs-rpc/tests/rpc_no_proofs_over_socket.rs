@@ -7,6 +7,7 @@
 #![allow(clippy::field_reassign_with_default, clippy::unused_async_trait_impl)]
 
 mod guarded_support;
+mod typed_support;
 
 use capnp::any_pointer;
 use capnp::capability::FromClientHook;

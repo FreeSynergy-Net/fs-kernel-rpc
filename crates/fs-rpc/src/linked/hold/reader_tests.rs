@@ -5,6 +5,7 @@
 //! change): the list ignored; the list asked with the wrong holder; `reads` replaced by the published kinds (union); a
 //! default list that allows every holder; `is_empty` filter dropped; the listed link made read-write.
 
+use crate::typed_support::{key, kind};
 use fs_interfaces::module::kinds;
 use fs_interfaces::module::{PageQuery, Refusal};
 use fs_interfaces::object::{Command, Dispatch, Router};
@@ -27,10 +28,6 @@ impl RecordKinds for AllNotes {
     fn kind_of(&self, _: &str) -> Option<KindName> {
         Some(kind("Note"))
     }
-}
-
-fn kind(name: &str) -> KindName {
-    KindName::parse(name).expect("a kind")
 }
 
 fn kinds(names: &[&str]) -> KindSet {
@@ -67,10 +64,10 @@ fn router_of(holder: &str, reads: &[&str], living: &[Living]) -> Router {
 }
 
 /// Whether `kind` is routed (a page of it is answered, or refused for another reason than "no such kind").
-async fn routed(router: &Router, kind: &str) -> bool {
-    match router.page(kind, PageQuery::default()).await {
+async fn routed(router: &Router, kind_word: &str) -> bool {
+    match router.page(&kind(kind_word), PageQuery::default()).await {
         Ok(_) => true,
-        Err(no) => no != Refusal::saying(&kinds::UNKNOWN_KIND, kind),
+        Err(no) => no != Refusal::saying(&kinds::UNKNOWN_KIND, kind_word),
     }
 }
 
@@ -128,8 +125,13 @@ async fn a_publisher_that_names_no_list_is_read_by_nobody() {
 async fn the_listed_reader_stays_read_only() {
     let living = publisher(list(&["group"]));
     let router = router_of("group", &["Note"], &living);
-    let sent = router.send(Command::new("Note", "Create", CREATE)).await;
-    assert_eq!(sent.err().map(|no| no.detail).as_deref(), Some("read-only"));
+    let sent = router
+        .send(Command::new(kind("Note"), "Create", &key(CREATE)))
+        .await;
+    assert_eq!(
+        sent.err().map(|no| no.detail().to_owned()).as_deref(),
+        Some("read-only")
+    );
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -143,7 +145,7 @@ async fn another_holder_reads_nothing_of_the_listed_ones_link() {
     assert!(!routed(&other, "Note").await);
     assert!(
         other
-            .send(Command::new("Note", "Create", CREATE))
+            .send(Command::new(kind("Note"), "Create", &key(CREATE)))
             .await
             .is_err()
     );

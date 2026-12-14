@@ -8,14 +8,15 @@
     clippy::result_large_err // `Refusal` is the contract's own value
 )]
 
+use crate::typed_support::{facts, key};
 use fs_interfaces::module::kinds;
 use std::rc::Rc;
 
 use fs_interfaces::decision::{Decide, Ruling};
 use fs_interfaces::module::{
     Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
-    CommandFacts, Context, Declaration, Denied, HiddenReason, Invocation, ModuleCore, ModuleRead,
-    Page, PageQuery, RecordView, Refusal, RightsRules, StepRef, Value, Verdict,
+    Context, Declaration, Denied, HiddenReason, Invocation, ModuleCore, ModuleRead, Page,
+    PageQuery, RecordView, Refusal, RightsRules, StepRef, Value, Verdict,
 };
 use fs_interfaces::object::{
     Answer, Answering, Bound, Command, Condition, ConditionMaker, Dispatch, Keyed, Link, Makers,
@@ -191,7 +192,7 @@ impl Condition for Contains {
 
 fn store() -> Store {
     let word = |kind: &str, of: &str, word: &str| {
-        CommandFacts::new(&format!("{of}.{word}"), kind, "View").reading(word)
+        facts(&format!("{of}.{word}"), kind, "View").reading(word)
     };
     let declared = Declaration::of(vec![
         word("Person", "people", "get"),
@@ -251,7 +252,7 @@ pub fn with(mut what: Invocation, args: &[(&str, &str)]) -> Invocation {
 }
 
 pub fn command(what: Invocation) -> Command {
-    let mut command = Command::new("Person", "View", &what.command);
+    let mut command = Command::new(kind(), "View", &key(&what.command));
     command.what = what;
     command
 }

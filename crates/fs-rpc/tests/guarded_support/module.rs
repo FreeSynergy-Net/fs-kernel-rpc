@@ -96,10 +96,7 @@ impl ModuleRead for Notes {
     /// Form `notes@1.0.0` (or empty = all); a scope is the id of one note (empty = all).
     fn follows(&self, _: &Context, form: &str, scope: &str) -> Result<Follow, Refusal> {
         if !form.is_empty() && form != "notes@1.0.0" {
-            let mut r = Refusal::default();
-            r.kind = "unknown-form".into();
-            r.status = 404;
-            return Err(r);
+            return Err(Refusal::saying(&kinds::UNKNOWN_FORM, ""));
         }
         self.spy.followed.borrow_mut().push(scope.to_owned());
         if scope.is_empty() {
@@ -135,13 +132,10 @@ impl ModuleCore for Notes {
             let id = cmd.record.clone().unwrap_or_default();
             let mut notes = self.notes.borrow_mut();
             let Some(note) = notes.get_mut(&id) else {
-                let mut r = Refusal::default();
-                r.kind = "unknown-record".into();
-                r.status = 404;
-                return Err(r);
+                return Err(Refusal::saying(&kinds::UNKNOWN_RECORD, ""));
             };
             if let Some(expect) = &cmd.expect {
-                if *expect != note.rev.to_string() {
+                if expect.wire() != note.rev.to_string() {
                     let by_object = self
                         .conflict_by
                         .borrow()
@@ -151,7 +145,7 @@ impl ModuleCore for Notes {
                         "00000000-0000-7000-8000-0000000000ff",
                         &by_object,
                         &note.rev.to_string(),
-                        expect,
+                        expect.wire(),
                         Origin::new("urn:uuid:other", "other", "", ""),
                         ChangeKind::Update,
                         Utc::from_millis(1),

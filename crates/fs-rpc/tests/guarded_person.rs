@@ -4,7 +4,9 @@
 //! Pattern: Test (in-process, one `LocalSet` per test).
 
 mod guarded_support;
+mod typed_support;
 
+use crate::typed_support::{key, kind};
 use std::rc::Rc;
 
 use fs_interfaces::object::{Command, Dispatch};
@@ -29,7 +31,7 @@ async fn writes(id: &str) -> (bool, bool) {
         .failed;
     let seat = g.ports().seat(&caller, None).expect("a seat");
     let linked = g.linked(Some(Rc::new(seat)));
-    let command = Command::new("Note", "Create", CREATE).arg("text", "x");
+    let command = Command::new(kind("Note"), "Create", &key(CREATE)).arg("text", "x");
     (wired, linked.send(command).await.is_ok())
 }
 

@@ -74,6 +74,7 @@ pub(super) fn admit_invocation(inv: &Invocation) -> std::result::Result<(), Refu
     let step = inv.step.as_ref();
     let names = [
         inv.record.as_deref(),
+        inv.expect.as_ref().map(RevisionToken::wire),
         step.map(|s| s.run.as_str()),
         step.map(|s| s.step.as_str()),
     ];

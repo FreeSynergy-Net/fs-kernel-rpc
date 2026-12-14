@@ -12,7 +12,10 @@
 mod filter_support;
 mod guarded_support;
 mod outgoing_support;
+mod typed_support;
 
+use crate::typed_support::kind;
+use fs_interfaces::object::Keyed as _;
 use std::rc::Rc;
 
 use filter_support::Shelf;
@@ -47,7 +50,7 @@ fn may_holds_declared_keys_only() {
         let link = g.linked(seat.map(Rc::new));
         let mut query = PageQuery::default();
         query.form = "odd@1.0.0".into();
-        let page = link.page("Odd", query).await.expect("a page");
+        let page = link.page(&kind("Odd"), query).await.expect("a page");
         assert_eq!(page.may, [DO], "the set, linked");
         assert_eq!(page.records[0].may, [DO], "the record, linked");
     });
@@ -105,7 +108,11 @@ fn the_ports_do_not_hand_on_a_half_filled_refusal() {
             .clears_declared(&seat, &outgoing_support::declared(), DO, at)
             .await
             .expect_err("no");
-        assert_eq!((no.kind.as_str(), no.status), ("internal", 500), "clears");
+        assert_eq!(
+            (no.kind().key(), no.status().code()),
+            ("internal", 500),
+            "clears"
+        );
         // The store breaks while the profile asked for a child is read.
         let starts = first("starts").await.expect("a first run");
         let seat = ports.seat(&me, Some(starts)).expect("a seat");
@@ -115,7 +122,11 @@ fn the_ports_do_not_hand_on_a_half_filled_refusal() {
         else {
             panic!("a child of a broken profile");
         };
-        assert_eq!((no.kind.as_str(), no.status), ("internal", 500), "start");
+        assert_eq!(
+            (no.kind().key(), no.status().code()),
+            ("internal", 500),
+            "start"
+        );
     });
 }
 

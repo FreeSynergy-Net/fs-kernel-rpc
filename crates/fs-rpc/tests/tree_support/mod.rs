@@ -9,6 +9,7 @@
 )]
 
 use fs_interfaces::module::kinds;
+use fs_interfaces::object::Keyed as _;
 use std::rc::Rc;
 
 use fs_interfaces::decision::{Decide, Ruling};
@@ -17,7 +18,7 @@ use fs_interfaces::module::{
     Context, Declaration, Denied, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery,
     RecordView, Refusal, RightsRules, StepRef, Value, Verdict,
 };
-use fs_interfaces::object::{Disclosure, Dispatch, Link, Node, Stamped, TreeAsk};
+use fs_interfaces::object::{Disclosure, Dispatch, Link, Node, ObjectRef, Stamped, TreeAsk};
 use fs_interfaces::owner::fake::person;
 use fs_kernel_rights::RecordKinds;
 use fs_rpc::{Caller, Guarded, Ports, READ_COMMAND};
@@ -172,10 +173,12 @@ pub fn link(g: &Guarded<Store>, who: &str) -> impl Link + use<> {
 }
 
 pub fn ask(root: &str, depth: u32) -> TreeAsk {
-    let mut ask = TreeAsk::new(FORM, depth, Disclosure::everything());
-    OFFER.clone_into(&mut ask.kind);
-    root.clone_into(&mut ask.root);
-    ask
+    TreeAsk::new(
+        &ObjectRef::new(kind(OFFER), root),
+        FORM,
+        depth,
+        Disclosure::everything(),
+    )
 }
 
 pub fn ids(node: &Node) -> Vec<&str> {
@@ -185,5 +188,5 @@ pub fn ids(node: &Node) -> Vec<&str> {
 pub async fn refusal(link: &dyn Dispatch, ask: TreeAsk) -> String {
     link.tree(ask)
         .await
-        .map_or_else(|no| no.kind, |_| "served".to_owned())
+        .map_or_else(|no| no.kind().key().to_owned(), |_| "served".to_owned())
 }

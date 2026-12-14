@@ -12,7 +12,7 @@ use super::super::table::Asker;
 use super::{AUDIENCE, local, seat, who, world};
 
 fn sight() -> Sight {
-    Sight::new("Task", "t1", "get").expect("a sight")
+    crate::typed_support::sight("Task", "t1", "get")
 }
 
 /// T1: the rules would let a bot read `t1`, the profile step does not; a person's `prove` goes through that step.

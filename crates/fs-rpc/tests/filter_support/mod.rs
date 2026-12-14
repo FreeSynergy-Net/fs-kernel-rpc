@@ -9,6 +9,7 @@
     clippy::result_large_err // `Refusal` is the contract's own value
 )]
 
+use crate::typed_support::kind;
 use fs_interfaces::module::kinds;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -129,7 +130,7 @@ impl Condition for Built {
                 }
                 What::Known => arg(spec, ABOUT_RECORD).map_or(Answer::Open, |_| Answer::Yes),
                 What::KindIs => arg(spec, ABOUT_KIND).map_or(Answer::Open, |_| Answer::Yes),
-                What::Peeks => yes(bus.page("Item", PageQuery::default()).await.is_ok()),
+                What::Peeks => yes(bus.page(&kind("Item"), PageQuery::default()).await.is_ok()),
             }
         })
     }

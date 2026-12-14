@@ -1,5 +1,6 @@
 //! A program ends itself in order with the `Stop` of its serving, on every system.
 
+mod typed_support;
 use capnp_rpc::new_client;
 use fs_interfaces::common_capnp::blob;
 use fs_rpc::{ServerIdentity, Serving, Shared, companion_path, run_until_signal_serving};

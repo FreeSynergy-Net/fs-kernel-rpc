@@ -3,6 +3,7 @@
 //!
 //! Pattern: Error-path test. Mutant: the error of `open` is dropped (`per.ok()`), the run then serves nothing and waits for ever.
 
+mod typed_support;
 use std::io;
 use std::time::Duration;
 

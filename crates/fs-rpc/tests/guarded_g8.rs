@@ -14,6 +14,7 @@
 
 mod filter_support;
 mod guarded_support;
+mod typed_support;
 
 use guarded_support::held::Held;
 use guarded_support::people_only;
@@ -44,11 +45,6 @@ use guarded_support::client::{invoke, run};
 /// The yes of the rules.
 fn yes() -> Verdict {
     Ruling::Yes(Allowed::new())
-}
-
-/// The no with `code`.
-fn no(code: &str) -> Verdict {
-    Ruling::No(Denied::parse(code).expect("a reason code"))
 }
 
 const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";

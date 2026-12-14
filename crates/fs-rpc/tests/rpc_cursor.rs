@@ -1,5 +1,6 @@
 //! The place cursor: a place comes back as it went, and nothing else does.
 
+mod typed_support;
 use fs_rpc::{PlaceParts, decode_place, encode_place};
 
 #[test]

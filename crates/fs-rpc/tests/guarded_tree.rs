@@ -5,6 +5,7 @@
 
 mod guarded_support;
 mod tree_support;
+mod typed_support;
 
 use capnp::capability::FromClientHook;
 use fs_interfaces::formsource_capnp::form_source;

@@ -7,6 +7,7 @@
 mod filter_support;
 mod guarded_support;
 mod guarded_where_ask;
+mod typed_support;
 
 use filter_support::*;
 use fs_interfaces::module::Value;

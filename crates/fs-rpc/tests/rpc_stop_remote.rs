@@ -1,6 +1,7 @@
 //! A server is ended from outside through the protocol (`stop_server`), on every system. Alone in its file: the
 //! request is remembered by the whole process.
 
+mod typed_support;
 use std::time::{Duration, Instant};
 
 use capnp_rpc::new_client;

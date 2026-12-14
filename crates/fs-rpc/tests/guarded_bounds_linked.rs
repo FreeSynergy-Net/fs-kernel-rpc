@@ -6,12 +6,16 @@
 
 mod filter_support;
 mod guarded_support;
+mod typed_support;
 
+use crate::typed_support::{key, kind, sight};
+use fs_interfaces::module::RevisionToken;
+use fs_interfaces::object::Keyed as _;
 use std::rc::Rc;
 
 use filter_support::{SHELF, Shelf, join, leaf};
 use fs_interfaces::module::{ModuleCore, PageQuery, StepRef, Value};
-use fs_interfaces::object::{Command, ConditionSpec, Dispatch, ProofAsk, Sight};
+use fs_interfaces::object::{Command, ConditionSpec, Dispatch, ProofAsk};
 use fs_rpc::handled::ReadForms;
 use fs_rpc::{Caller, Guarded, Linked};
 use guarded_support::client::{ports, run};
@@ -40,9 +44,11 @@ fn linked_to<M: ModuleCore>(g: &Guarded<M>, who: &str) -> Linked<M> {
 fn command(what: &str, len: usize) -> Command {
     let text = long(len);
     let of = |name: &str| if what == name { text.as_str() } else { "" };
-    let mut c = Command::new("Note", "Create", CREATE);
+    let mut c = Command::new(kind("Note"), "Create", &key(CREATE));
     c.what.record = (what == "record").then(|| text.clone());
-    c.what.expect = (what == "expect").then(|| text.clone());
+    c.what.expect = (what == "expect")
+        .then(|| RevisionToken::from_wire_text(&text))
+        .flatten();
     c.what.step = Some(StepRef::new(of("run"), of("step")));
     let count = if what == "args" { len } else { 1 };
     let path = if what == "path" {
@@ -69,12 +75,12 @@ fn a_linked_send_has_the_same_borders() {
             ("step", NAME),
         ] {
             let at = link.send(command(what, max)).await;
-            if at.is_err_and(|r| r.kind == "bad-arguments") {
+            if at.is_err_and(|r| r.kind().key() == "bad-arguments") {
                 wrong.push(format!("{what}: {max} refused"));
             }
             let before = g.core().sent.borrow().len();
             let over = link.send(command(what, max + 1)).await;
-            if !over.is_err_and(|r| r.kind == "bad-arguments") {
+            if !over.is_err_and(|r| r.kind().key() == "bad-arguments") {
                 wrong.push(format!("{what}: {} taken", max + 1));
             }
             assert_eq!(
@@ -115,12 +121,12 @@ fn a_linked_page_has_the_same_borders_and_the_limit_is_clamped_in_both() {
         let link = linked_to(&g, "alice");
         let mut wrong = Vec::new();
         for (what, max) in [("form", NAME), ("scope", NAME), ("cursor", CURSOR)] {
-            if link.page("Item", query(what, max)).await.is_err() {
+            if link.page(&kind("Item"), query(what, max)).await.is_err() {
                 wrong.push(format!("{what}: {max} refused"));
             }
             let before = seen.pages.get();
-            let over = link.page("Item", query(what, max + 1)).await;
-            if !over.is_err_and(|r| r.kind == "bad-arguments") {
+            let over = link.page(&kind("Item"), query(what, max + 1)).await;
+            if !over.is_err_and(|r| r.kind().key() == "bad-arguments") {
                 wrong.push(format!("{what}: {} taken", max + 1));
             }
             if before != seen.pages.get() {
@@ -130,7 +136,7 @@ fn a_linked_page_has_the_same_borders_and_the_limit_is_clamped_in_both() {
         for (asked, handed) in [(0, 0), (LIMIT, LIMIT), (u32::MAX, LIMIT)] {
             let mut q = PageQuery::default();
             q.limit = asked;
-            link.page("Item", q).await.expect("a page");
+            link.page(&kind("Item"), q).await.expect("a page");
             if seen.limit.get() != handed {
                 wrong.push(format!("linked limit {asked}: {}", seen.limit.get()));
             }
@@ -184,18 +190,23 @@ fn a_linked_where_passes_the_borders_of_the_wire() {
             ("below", deep(3), join("not", vec![leaf(&t(1025))])),
         ];
         let mut wrong = Vec::new();
+        let item = kind("Item");
         let ask = |spec: ConditionSpec| {
             let mut q = PageQuery::default().only(spec);
             q.form = SHELF.into();
-            link.page("Item", q)
+            link.page(&item, q)
         };
         for (what, at, over) in rows {
-            if ask(at).await.is_err_and(|r| r.detail.starts_with("where:")) {
+            if ask(at)
+                .await
+                .is_err_and(|r| r.detail().starts_with("where:"))
+            {
                 wrong.push(format!("{what}: at the border refused"));
             }
             let before = seen.pages.get();
             let answer = ask(over).await;
-            if !answer.is_err_and(|r| r.status == 400 && r.detail.starts_with("where:")) {
+            if !answer.is_err_and(|r| r.status().code() == 400 && r.detail().starts_with("where:"))
+            {
                 wrong.push(format!("{what}: beyond the border not refused by it"));
             }
             if before != seen.pages.get() {
@@ -214,7 +225,7 @@ fn a_proof_is_not_asked_for_an_over_long_record_or_audience() {
         let g = g.provable("Item", &ReadForms::new(SHELF, SHELF));
         let link = linked_to(&g, "alice");
         let ask = |record: &str, audience: &str| {
-            let sight = Sight::new("Item", record, "get").expect("a sight");
+            let sight = sight("Item", record, "get");
             link.prove(ProofAsk::new(sight, audience))
         };
         let _ = ask(&long(NAME), "test.other").await;

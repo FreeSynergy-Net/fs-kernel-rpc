@@ -21,32 +21,33 @@ fn the_title_is_made_from_the_kind() {
 fn a_problem_and_a_refusal_go_both_ways() {
     let r = refusal_of(&problem(UNKNOWN_RECORD, "no such card", 404));
     assert_eq!(
-        (r.kind.as_str(), r.status, r.detail.as_str()),
+        (r.kind().key(), r.status().code(), r.detail()),
         ("unknown-record", 404, "no such card")
     );
-    assert!(r.conflict.is_none());
+    assert!(r.clash().is_none());
     let back = problem_of(r);
     assert_eq!(*back, problem(UNKNOWN_RECORD, "no such card", 404));
 }
 
 #[test]
-fn a_foreign_problem_type_is_internal_with_its_status_and_text() {
+fn a_foreign_problem_type_is_internal_and_says_nothing_more() {
     let p = Problem::new("https://example.org/p", "T", "disk full", 507);
     let r = refusal_of(&p);
     assert_eq!(
-        (r.kind.as_str(), r.status, r.detail.as_str()),
-        ("internal", 507, "disk full")
+        (r.kind().key(), r.status().code(), r.detail()),
+        ("internal", 500, "")
     );
 }
 
 #[test]
 fn an_rpc_error_with_a_problem_keeps_it_and_one_without_is_internal() {
     let r = refusal_of_error(&problem(UNKNOWN_SCOPE, "no board", 404).into_error());
-    assert_eq!((r.kind.as_str(), r.status), ("unknown-scope", 404));
+    assert_eq!((r.kind().key(), r.status().code()), ("unknown-scope", 404));
     let e = capnp::Error::failed("broken".to_owned());
     let r = refusal_of_error(&e);
-    assert_eq!((r.kind.as_str(), r.status), ("internal", 500));
-    assert_eq!(r.detail, e.to_string());
+    assert_eq!((r.kind().key(), r.status().code()), ("internal", 500));
+    // An `internal` 500 carries nothing (the contract decides that once).
+    assert_eq!(r.detail(), "");
 }
 
 #[test]

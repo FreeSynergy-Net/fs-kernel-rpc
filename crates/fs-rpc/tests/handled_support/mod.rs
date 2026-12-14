@@ -3,12 +3,13 @@
 //! Pattern: Test double (Fake + Spy) - `Tiny` counts its units and keeps every stamp its handlers saw.
 
 use crate::guarded_support::held::Held;
+use crate::typed_support::facts;
 use fs_interfaces::decision::{Decide, Ruling};
 use fs_interfaces::module::kinds;
 use fs_interfaces::module::{
     Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
-    CommandFacts, Context, Declaration, Denied, HiddenReason, ModuleRead, Page, PageQuery, Refusal,
-    RightsRules, StepRef, Verdict,
+    Context, Declaration, Denied, HiddenReason, ModuleRead, Page, PageQuery, Refusal, RightsRules,
+    StepRef, Verdict,
 };
 use fs_interfaces::object::{Handler, Handlers, Keyed, Registry, Reply, Stamped};
 use fs_interfaces::owner::fake::person;
@@ -108,8 +109,8 @@ impl Tiny {
             assert!(handlers.register(Box::new(Keep(key))).is_ok());
         }
         let declared = Declaration::of(vec![
-            CommandFacts::new(CREATE, "Note", "Create"),
-            CommandFacts::new(SEAL, "Note", "Update").for_people_only(),
+            facts(CREATE, "Note", "Create"),
+            facts(SEAL, "Note", "Update").for_people_only(),
         ])
         .expect("a declaration");
         Self {

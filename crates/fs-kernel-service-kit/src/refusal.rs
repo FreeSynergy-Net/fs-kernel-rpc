@@ -82,7 +82,7 @@ pub fn refusal_of(p: &Problem) -> Refusal {
 pub fn refusal_of_error(e: &capnp::Error) -> Refusal {
     Problem::from_error(e).map_or_else(
         // The contract's refusal says nothing of what broke inside: an `internal` 500 has no detail.
-        || Refusal::saying(&kinds::INTERNAL, &e.to_string()),
+        || Refusal::saying(&kinds::INTERNAL, ""),
         |p| refusal_of(&p),
     )
 }

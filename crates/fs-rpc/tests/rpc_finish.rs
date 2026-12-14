@@ -1,5 +1,6 @@
 //! Writes that finish whatever the client does.
 
+mod typed_support;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;

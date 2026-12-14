@@ -4,6 +4,7 @@
 #![allow(clippy::many_single_char_names, clippy::field_reassign_with_default)]
 
 mod guarded_support;
+mod typed_support;
 
 use guarded_support::client::*;
 use guarded_support::{CREATE, SET};

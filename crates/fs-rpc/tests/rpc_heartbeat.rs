@@ -9,6 +9,7 @@
 //! `the_socket_is_private_and_goes_with_the_heartbeat` (Unix); the pipe of Windows has its own tests in `heartbeat/server_windows_tests.rs`.
 //! The same tests run on Unix and Windows; only the file mode is Unix.
 
+mod typed_support;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 

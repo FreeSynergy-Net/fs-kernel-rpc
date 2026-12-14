@@ -4,7 +4,7 @@
 
 use fs_interfaces::decision::{Decide, Ruling};
 use fs_interfaces::module::{
-    Actor, Allowed, Ask, Caller, Connection, Context, Denied, READ_COMMAND, RightsRules, Verdict,
+    Actor, Allowed, Ask, Caller, Connection, Context, READ_COMMAND, RightsRules, Verdict,
     WATCH_COMMAND,
 };
 use fs_interfaces::owner::fake::sample;
@@ -16,11 +16,6 @@ use fs_types::{CheckedName, KindName, PersonRef, Utc};
 /// The yes of the rules.
 fn yes() -> Verdict {
     Ruling::Yes(Allowed::new())
-}
-
-/// The no with `code`.
-fn no(code: &str) -> Verdict {
-    Ruling::No(Denied::parse(code).expect("a reason code"))
 }
 
 /// A context on a living connection (the returned `Connection` keeps it alive).

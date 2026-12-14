@@ -68,6 +68,9 @@ mod single;
 mod starter;
 mod stop;
 mod transport;
+#[cfg(test)]
+#[path = "../tests/typed_support/mod.rs"]
+mod typed_support;
 mod with_form_source;
 
 pub use cause::RestartCause;

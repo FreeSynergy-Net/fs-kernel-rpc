@@ -1,5 +1,6 @@
 //! What does not fit one message, over a real connection: the connection stays and what is behind stays readable.
 
+mod typed_support;
 use std::path::Path;
 use std::rc::Rc;
 

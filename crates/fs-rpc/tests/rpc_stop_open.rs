@@ -2,6 +2,7 @@
 //! neutral: the `Stop` of a serving is the stop that Windows has too.
 //! Pattern: Watchdog (the run is on its own thread, the test is red after a limit instead of hanging).
 
+mod typed_support;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};

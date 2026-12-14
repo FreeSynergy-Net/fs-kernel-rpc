@@ -3,6 +3,8 @@
 //! Pattern: Test double (Fake module, Fake of the port `Permits`) + one table of exits.
 #![allow(clippy::field_reassign_with_default)] // the values are `#[non_exhaustive]`
 
+use crate::typed_support::{facts, key, keys, kind};
+use fs_interfaces::object::Keyed as _;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -10,11 +12,12 @@ use capnp::capability::FromClientHook;
 use fs_interfaces::common_capnp::problem;
 use fs_interfaces::decision::{Decide, Ruling};
 use fs_interfaces::formsource_capnp::{conflict, form_source};
+use fs_interfaces::module::kinds;
 use fs_interfaces::module::{
     Allowed, Applied, Ask, Blob, ChangeFeed, ChangeKind, ChangePage, ChangeRef, ChangesQuery,
-    ClearedRevert, CommandFacts, Conflict, Context, Declaration, Denied, FieldClash, Follow,
-    HiddenReason, ModuleCore, ModuleRead, Origin, Page, PageQuery, RecordView, Refusal,
-    RightsRules, StepRef, Verdict,
+    ClearedRevert, Conflict, Context, Declaration, Denied, FieldClash, Follow, HiddenReason,
+    ModuleCore, ModuleRead, Origin, Page, PageQuery, RecordView, Refusal, RightsRules, StepRef,
+    Verdict,
 };
 use fs_interfaces::object::{
     Budget, Command, DEPTH, Dispatch, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS, Stamped,
@@ -30,11 +33,6 @@ fn yes() -> Verdict {
     Ruling::Yes(Allowed::new())
 }
 
-/// The no with `code`.
-fn no(code: &str) -> Verdict {
-    Ruling::No(Denied::parse(code).expect("a reason code"))
-}
-
 pub const DO: &str = "odd.do";
 const SECRET: &str = "inner-secret";
 /// Empty or blank kind, or a status that is no error.
@@ -48,7 +46,7 @@ pub const HALF: [(&str, u16); 6] = [
 ];
 
 pub fn declared() -> Declaration {
-    Declaration::of(vec![CommandFacts::new(DO, "Odd", "Update")]).expect("declared")
+    Declaration::of(vec![facts(DO, "Odd", "Update")]).expect("declared")
 }
 
 struct Everything;
@@ -99,10 +97,8 @@ impl Odd {
             Utc::from_millis(1),
         );
         let clash = FieldClash::new("text", SECRET, "mine").on("r1");
-        let mut r = Refusal::conflict(SECRET, Conflict::new(by, vec![clash]));
-        r.kind = kind.into();
-        r.status = status;
-        Some(r)
+        let conflict = Conflict::new(by, vec![clash]);
+        Some(Refusal::from_wire(kind, status, SECRET, Some(conflict)))
     }
 
     fn check(&self) -> Result<(), Refusal> {
@@ -283,15 +279,17 @@ pub async fn linked_exits(g: &Held<Odd>) -> Vec<(&'static str, Left)> {
     let seat = g.ports().seat(&Caller::new("alice", None), None);
     let link = g.linked(seat.map(Rc::new));
     let left = |r: Refusal| Left {
-        kind: r.kind,
-        status: Some(r.status),
-        detail: r.detail,
-        conflict: r.conflict.is_some(),
+        kind: r.kind().key().to_owned(),
+        status: Some(r.status().code()),
+        detail: r.detail().to_owned(),
+        conflict: r.clash().is_some(),
     };
-    let send = link.send(Command::new("Odd", "Update", DO)).await;
+    let send = link
+        .send(Command::new(kind("Odd"), "Update", &key(DO)))
+        .await;
     let mut query = PageQuery::default();
     query.form = "odd@1.0.0".into();
-    let page = link.page("Odd", query).await;
+    let page = link.page(&kind("Odd"), query).await;
     vec![
         ("linked send", left(send.expect_err("refused"))),
         ("linked page", left(page.expect_err("refused"))),
@@ -309,9 +307,9 @@ impl Permits for Store {
     fn permit<'a>(&'a self, asked: &'a ProfileRef) -> Reply<'a, Permit> {
         let answer = if asked.name() == "starts" {
             let budget = Budget::of([(STEPS, 9), (SECONDS, 3600), (DEPTH, 9)]);
-            Ok(Permit::of([START_COMMAND], Vec::new(), budget).expect("a permit"))
+            Ok(Permit::of(keys([START_COMMAND]), Vec::new(), budget).expect("a permit"))
         } else {
-            Err(Refusal::default())
+            Err(Refusal::saying(&kinds::INTERNAL, ""))
         };
         Box::pin(std::future::ready(answer))
     }

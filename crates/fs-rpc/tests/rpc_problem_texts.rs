@@ -1,6 +1,7 @@
 //! The typed conflict problem of `texts` round-trips over the error text (moved from the `texts` contract test of
 //! `fs-interfaces`, which no longer knows `Problem`).
 
+mod typed_support;
 use fs_interfaces::texts_capnp as t;
 use fs_rpc::{Problem, problem_keys as keys};
 

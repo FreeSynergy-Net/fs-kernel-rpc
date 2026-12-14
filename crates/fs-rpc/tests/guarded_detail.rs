@@ -4,7 +4,9 @@
 #![allow(clippy::result_large_err)]
 
 mod guarded_support;
+mod typed_support;
 
+use crate::typed_support::{key, keys, kind};
 use fs_interfaces::module::kinds;
 use std::rc::Rc;
 
@@ -25,8 +27,8 @@ async fn linked_detail_page(g: &Door) -> String {
     let seat = g.ports().seat(&Caller::new("alice", None), None);
     let mut query = PageQuery::default();
     "notes@1.0.0".clone_into(&mut query.form);
-    let page = g.linked(seat.map(Rc::new)).page("Note", query).await;
-    page.expect_err("refused").detail
+    let page = g.linked(seat.map(Rc::new)).page(&kind("Note"), query).await;
+    page.expect_err("refused").detail().to_owned()
 }
 
 /// The detail of a refused `invoke` and of a refused linked `send`, and of a refused `page` of both links.
@@ -39,14 +41,19 @@ async fn details(g: &Door, c: &form_source::Client) -> [String; 4] {
     let seat = g.ports().seat(&Caller::new("alice", None), None);
     let send = g
         .linked(seat.map(Rc::new))
-        .send(Command::new("Note", "Create", CREATE))
+        .send(Command::new(kind("Note"), "Create", &key(CREATE)))
         .await;
     let mut req = c.page_request();
     req.get().set_form("notes@1.0.0");
     let e = req.send().promise.await.err().expect("refused");
     let page = Problem::from_error(&e).expect("a problem").detail;
     let here = linked_detail_page(g).await;
-    [invoke, send.expect_err("refused").detail, page, here]
+    [
+        invoke,
+        send.expect_err("refused").detail().to_owned(),
+        page,
+        here,
+    ]
 }
 
 #[test]
@@ -78,7 +85,7 @@ impl Permits for Long {
     fn permit<'a>(&'a self, asked: &'a ProfileRef) -> Reply<'a, Permit> {
         let answer = if asked.name() == "starts" {
             let budget = Budget::of([(STEPS, 9), (SECONDS, 3600), (DEPTH, 9)]);
-            Ok(Permit::of([START_COMMAND], Vec::new(), budget).expect("a permit"))
+            Ok(Permit::of(keys([START_COMMAND]), Vec::new(), budget).expect("a permit"))
         } else {
             Err(Refusal::saying(&kinds::REJECTED, &"x".repeat(9000)))
         };
@@ -102,13 +109,13 @@ fn s8_the_ports_bound_the_detail_too() {
         let seat = ports.seat(&me, Some(broken)).expect("a seat");
         let declared = declaration();
         let no = ports.clears_declared(&seat, &declared, CREATE, at).await;
-        assert_eq!(no.expect_err("no").detail.len(), 512, "clears");
+        assert_eq!(no.expect_err("no").detail().len(), 512, "clears");
         let starts = first("starts").await.expect("a first run");
         let seat = ports.seat(&me, Some(starts)).expect("a seat");
         let child = ProfileRef::named("broken").expect("a name");
         let no = ports
             .start_run(&seat, child, Frame::new("w", "child"), at)
             .await;
-        assert_eq!(no.err().expect("no").detail.len(), 512, "start");
+        assert_eq!(no.err().expect("no").detail().len(), 512, "start");
     });
 }

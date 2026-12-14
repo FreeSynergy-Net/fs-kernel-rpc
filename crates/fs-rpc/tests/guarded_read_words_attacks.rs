@@ -4,8 +4,10 @@
 #![allow(clippy::result_large_err, clippy::wildcard_imports)] // `Refusal` is the contract's own value
 
 mod guarded_support;
+mod typed_support;
 mod words_support;
 
+use fs_interfaces::module::RevisionToken;
 use fs_interfaces::module::{Actor, Applied, Invocation, Page, PageQuery, Refusal, StepRef};
 use fs_interfaces::object::{ConditionSpec, Dispatch, Keyed};
 use fs_kernel_rights::{KindSet, RecordKinds};
@@ -32,7 +34,10 @@ fn get_has_one_answer_for_everything_it_does_not_show() {
         // Struck by `form.read`, refused for the command, refused as a scope by the module, not there, a record of
         // another id than the module answers: the same refusal.
         let no = send(&second, get("nobody")).await.expect_err("not there");
-        assert_eq!((no.kind.as_str(), no.status), ("unknown-record", 404));
+        assert_eq!(
+            (no.kind().key(), no.status().code()),
+            ("unknown-record", 404)
+        );
         for id in ["struck", "locked", "stranger", "swapped"] {
             assert_eq!(send(&second, get(id)).await.expect_err(id), no, "{id}");
         }
@@ -67,7 +72,7 @@ fn a_read_word_takes_only_its_own_arguments() {
         let g = people(ports());
         let owner = link(&g, "owner");
         let mut expecting = get("ada");
-        expecting.expect = Some("1".to_owned());
+        expecting.expect = RevisionToken::from_wire_text("1");
         let mut stepping = asked("people.list");
         stepping.step = Some(StepRef::new("r", "s"));
         let mut about = asked("people.list");
@@ -89,17 +94,17 @@ fn a_read_word_takes_only_its_own_arguments() {
         ];
         for what in bad {
             let no = send(&owner, what.clone()).await.expect_err("refused");
-            assert_eq!(no.kind, "bad-arguments", "{what:?}");
+            assert_eq!(no.kind().key(), "bad-arguments", "{what:?}");
         }
         // A kind the maker did not name, and a kind without a search leaf, stay unsupported.
         let no = send(&owner, asked("pets.list"))
             .await
             .expect_err("not readable");
-        assert_eq!((no.kind.as_str(), no.status), ("unsupported", 501));
+        assert_eq!((no.kind().key(), no.status().code()), ("unsupported", 501));
         let mute = link(&mute(ports()), "owner");
         let search = with(asked("people.search"), &[("text", "a")]);
         let no = send(&mute, search).await.expect_err("no leaf");
-        assert_eq!((no.kind.as_str(), no.status), ("unsupported", 501));
+        assert_eq!((no.kind().key(), no.status().code()), ("unsupported", 501));
     });
 }
 
@@ -115,7 +120,7 @@ fn a_bot_without_a_profile_and_a_neighbour_send_no_read_word() {
         let bots = Ports::new(|_: &Caller| Actor::Bot, person_of);
         let bot = link(&people(bots), "owner");
         let list = send(&bot, asked("people.list")).await;
-        assert_eq!(list.expect_err("no profile").kind, "forbidden");
+        assert_eq!(list.expect_err("no profile").kind().key(), "forbidden");
         let no = send(&bot, get("ada")).await.expect_err("no profile");
         assert_eq!(no, send(&bot, get("nobody")).await.expect_err("no profile"));
         let published = KindSet::of([kind()]);
@@ -124,7 +129,10 @@ fn a_bot_without_a_profile_and_a_neighbour_send_no_read_word() {
         let holder = ProviderName::parse("test.tasks").expect("a provider");
         let neighbour = g.reader(&holder, &published, &Caller::new("owner", None));
         let sent = neighbour.send(command(get("ada"))).await;
-        assert_eq!(sent.err().map(|no| no.detail).as_deref(), Some("read-only"));
+        assert_eq!(
+            sent.err().map(|no| no.detail().to_owned()).as_deref(),
+            Some("read-only")
+        );
     });
 }
 
@@ -160,7 +168,7 @@ fn get_reads_the_page_whatever_the_rules_say() {
             pages_asked();
             rules_asked();
             let no = send(&second, get(id)).await.expect_err(id);
-            assert_eq!(no.kind, "unknown-record", "{id}");
+            assert_eq!(no.kind().key(), "unknown-record", "{id}");
             assert_eq!(pages_asked(), [id], "{id}");
             assert!(rules_asked().iter().any(|r| r == id), "{id}");
         }
@@ -193,13 +201,14 @@ fn an_old_read_word_fails_closed_on_anything_but_a_bare_command() {
     let plain = asked("people.old");
     let answered = |what: &Invocation, query: &PageQuery| {
         let done = Old.answer_for(what, query, &Page::default());
-        done.map(|_| ()).map_err(|no| (no.kind, no.status))
+        done.map(|_| ())
+            .map_err(|no| (no.kind().key().to_owned(), no.status().code()))
     };
     assert_eq!(answered(&plain, &bare), Ok(()));
     let mut record = plain.clone();
     record.record = Some("ada".to_owned());
     let mut expecting = plain.clone();
-    expecting.expect = Some("1".to_owned());
+    expecting.expect = RevisionToken::from_wire_text("1");
     let mut stepping = plain.clone();
     stepping.step = Some(StepRef::new("r", "s"));
     let argument = with(plain.clone(), &[("text", "a")]);

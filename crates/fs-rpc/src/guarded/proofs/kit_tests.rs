@@ -9,11 +9,14 @@ mod floor;
 mod gate;
 mod module;
 
+use crate::typed_support::{facts, key, keys, kind, sight};
+use fs_interfaces::object::Keyed as _;
+use fs_interfaces::object::ObjectRef;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use fs_interfaces::module::{Actor, CommandFacts, Declaration, Refusal};
+use fs_interfaces::module::{Actor, Declaration, Refusal};
 use fs_interfaces::object::{
     Budget, Command, DEPTH, Dispatch, Frame, Link, NO_SOCKET, PROOF_ROWS, Pending, Permit, Permits,
     ProfileRef, ProofFixture, ProofScene, ProofSeat, ProofSkip, ProofWorld, Reply, Router, SECONDS,
@@ -41,7 +44,7 @@ struct Lists;
 impl Permits for Lists {
     fn permit<'a>(&'a self, _: &'a ProfileRef) -> Reply<'a, Permit> {
         let permit = Permit::of(
-            ["form.read", SET],
+            keys(["form.read", SET]),
             Vec::new(),
             Budget::of([(STEPS, 100), (SECONDS, 3600), (DEPTH, 4)]),
         );
@@ -77,8 +80,7 @@ async fn world() -> World {
     let (steps, got) = (Log::default(), Rc::default());
     let tasks = Tasks {
         rules: Rules(steps.clone()),
-        declared: Declaration::of(vec![CommandFacts::new(SET, "Task", "Update")])
-            .expect("declared"),
+        declared: Declaration::of(vec![facts(SET, "Task", "Update")]).expect("declared"),
         steps: steps.clone(),
         got: Rc::clone(&got),
     };
@@ -99,12 +101,12 @@ async fn world() -> World {
         .await
         .expect("a run");
     let scene = ProofScene {
-        kind: "Task".into(),
+        kind: kind("Task"),
         seen: "t1".into(),
         other_seen: "t2".into(),
         unseen: "secret".into(),
         unknown: "gone".into(),
-        other_kind: "Note".into(),
+        other_kind: kind("Note"),
         audience: AUDIENCE.into(),
         bystander: BYSTANDER.into(),
         person: who(ALICE),
@@ -171,7 +173,7 @@ impl ProofWorld for World {
     }
 
     fn recorded_command(&self) -> Command {
-        let mut command = Command::new("Task", "Update", SET);
+        let mut command = Command::new(kind("Task"), "Update", &key(SET));
         command.what.record = Some("t1".into());
         command
     }
@@ -228,7 +230,7 @@ fn the_real_table_passes_the_kit_linked_and_skips_only_the_socket_row() {
 fn the_text_is_256_bit_and_each_link_does_only_its_own() {
     local(async {
         let w = world().await;
-        let sight = Sight::new("Task", "t1", "get").expect("a sight");
+        let sight = sight("Task", "t1", "get");
         let ask = fs_interfaces::object::ProofAsk::new(sight.clone(), AUDIENCE);
         let a = w.asker.prove(ask.clone()).await.expect("a proof");
         let b = w.asker.prove(ask.clone()).await.expect("a proof");
@@ -237,13 +239,14 @@ fn the_text_is_256_bit_and_each_link_does_only_its_own() {
         assert_ne!(a.expose(), b.expose());
         // A redeemer asks for nothing, the program's own link redeems nothing.
         let no = w.audience.prove(ask.clone()).await.expect_err("no");
-        assert_eq!(no.kind, "unsupported");
+        assert_eq!(no.kind().key(), "unsupported");
         assert_eq!(
             w.audience
                 .send(w.recorded_command())
                 .await
                 .expect_err("no")
-                .status,
+                .status()
+                .code(),
             403
         );
         let redeem =
@@ -253,14 +256,15 @@ fn the_text_is_256_bit_and_each_link_does_only_its_own() {
             Err(fs_interfaces::object::not_shown())
         );
         // A kind that was not made provable is proven to nobody; so is a word outside the floor.
-        let note = Sight::new("Note", "t1", "get").expect("a sight");
+        let note = crate::typed_support::sight("Note", "t1", "get");
         let other = fs_interfaces::object::ProofAsk::new(note, AUDIENCE);
         assert_eq!(
-            w.asker.prove(other).await.expect_err("no").kind,
+            w.asker.prove(other).await.expect_err("no").kind().key(),
             "unsupported"
         );
-        let no = Sight::new("Task", "t1", "delete").expect_err("no sight to ask with");
-        assert_eq!(no.kind, "unprovable-word");
+        let no = Sight::new(&ObjectRef::new(kind("Task"), "t1"), "delete")
+            .expect_err("no sight to ask with");
+        assert_eq!(no.kind().key(), "unprovable-word");
     });
 }
 
@@ -269,7 +273,7 @@ fn the_text_is_256_bit_and_each_link_does_only_its_own() {
 fn a_proof_does_not_outlive_its_connection() {
     local(async {
         let w = world().await;
-        let sight = Sight::new("Task", "t1", "get").expect("a sight");
+        let sight = sight("Task", "t1", "get");
         let short = w.owner.linked(seat(&w.owner, "a", None));
         let proof = short
             .prove(fs_interfaces::object::ProofAsk::new(

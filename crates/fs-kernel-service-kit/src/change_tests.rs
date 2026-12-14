@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::test_support::{ID, activity};
+use fs_interfaces::object::Keyed as _;
 
 fn seen() -> Seen {
     Seen {
@@ -68,9 +69,9 @@ fn applied_carries_record_text_and_the_change_if_there_is_a_head() {
 fn a_clash_is_a_409_with_the_last_change_and_the_paths() {
     let by = activity("Update", 5);
     let r = clash(&by, &seen(), &["title".to_owned()]);
-    assert_eq!((r.kind.as_str(), r.status), ("conflict", 409));
-    assert_eq!(r.detail, "the record was changed since it was read");
+    assert_eq!((r.kind().key(), r.status().code()), ("conflict", 409));
+    assert_eq!(r.detail(), "the record was changed since it was read");
     let fields = vec![FieldClash::new("title", "", "").on("card-1")];
     let expected = Conflict::new(change_ref(&by, &seen()), fields);
-    assert_eq!(r.conflict, Some(expected));
+    assert_eq!(r.clash(), Some(&expected));
 }

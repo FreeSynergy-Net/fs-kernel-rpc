@@ -5,6 +5,7 @@
 
 mod guarded_support;
 mod linked_support;
+mod typed_support;
 
 use std::collections::BTreeMap;
 use std::io;

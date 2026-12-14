@@ -1,6 +1,7 @@
 //! The text of a `Problem` in an error: the format of 0.36.0 is read as before, and a reader of
 //! 0.36.0 still reads what is written now. Broken extensions cost only themselves.
 
+mod typed_support;
 use capnp::Error;
 use fs_rpc::Problem;
 use std::fmt::Write as _;

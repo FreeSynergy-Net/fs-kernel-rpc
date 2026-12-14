@@ -5,6 +5,7 @@
 //! old peer that never set the field reads the same).
 
 mod guarded_support;
+mod typed_support;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -22,7 +23,7 @@ const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
 
 /// What a reader of the wire makes of a record's `revision` text: empty = none.
 fn revision_of(text: &str) -> Option<RevisionToken> {
-    (!text.is_empty()).then(|| RevisionToken::from_wire(text.to_owned()))
+    (!text.is_empty()).then(|| RevisionToken::from_wire_text(text).expect("a token"))
 }
 
 async fn revisions(c: &form_source::Client) -> Vec<String> {
@@ -57,7 +58,7 @@ fn a_served_revision_crosses_the_wire_and_moves_after_a_write() {
         assert_eq!(first.len(), 1);
         assert_eq!(
             revision_of(&first[0]),
-            Some(RevisionToken::from_wire("1".to_owned()))
+            Some(RevisionToken::from_wire_text("1").expect("a token"))
         );
 
         let set = invoke(&c, SET, &made.record, &[("text", "two")]).await;
@@ -65,7 +66,7 @@ fn a_served_revision_crosses_the_wire_and_moves_after_a_write() {
         let second = revisions(&c).await;
         assert_eq!(
             revision_of(&second[0]),
-            Some(RevisionToken::from_wire("2".to_owned()))
+            Some(RevisionToken::from_wire_text("2").expect("a token"))
         );
         assert_ne!(first, second, "the revision moved with the write");
     });
@@ -95,7 +96,7 @@ fn the_empty_text_is_none_and_a_token_text_is_some() {
     assert_eq!(revision_of(""), None);
     assert_eq!(
         revision_of("7"),
-        Some(RevisionToken::from_wire("7".to_owned()))
+        Some(RevisionToken::from_wire_text("7").expect("a token"))
     );
     assert_eq!(
         revision_of("7").map(|t| t.wire().to_owned()).as_deref(),

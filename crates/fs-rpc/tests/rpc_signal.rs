@@ -2,6 +2,7 @@
 //! A hang is red, not endless: a watchdog thread ends the process with 101 after 30 s ([TEST-TIMEOUT]).
 #![cfg(unix)] // signals sent with `kill`
 
+mod typed_support;
 use std::cell::Cell;
 use std::io::ErrorKind;
 use std::rc::Rc;

@@ -5,6 +5,7 @@
 //! so the tests take `ONE_AT_A_TIME`.
 #![cfg(unix)]
 
+mod typed_support;
 use std::io;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};

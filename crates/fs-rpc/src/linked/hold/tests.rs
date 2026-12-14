@@ -6,7 +6,9 @@
 //! answered otherwise; `bot_seat` -> `seat(.., None)` in `maker.rs`; `for l in living` in place of `needs` in `owners_of`.
 
 use super::links::neighbours_of;
+use crate::typed_support::{key, kind, sight};
 use fs_interfaces::module::kinds;
+use fs_interfaces::object::ObjectRef;
 use fs_kernel_rights::KindSet;
 use fs_types::{CheckedName, KindName};
 use std::cell::RefCell;
@@ -18,7 +20,7 @@ use std::sync::Arc;
 use capnp::capability::Client;
 use fs_interfaces::module::{Actor, PageQuery, Refusal};
 use fs_interfaces::object::{
-    Command, Disclosure, Dispatch, Keyed, ProofAsk, Registry, Router, Sight, TreeAsk,
+    Command, Disclosure, Dispatch, Keyed, ProofAsk, Registry, Router, TreeAsk,
 };
 use fs_interfaces::owner::fake::person;
 use fs_types::PersonRef;
@@ -111,15 +113,19 @@ fn owners(key: &str) -> Rc<Router> {
 
 /// What `send`, `page`, `tree` and `prove` of `router` say about notes.
 async fn refusals(router: &Router) -> [Option<Refusal>; 4] {
-    let create = Command::new("Note", "Create", CREATE);
+    let create = Command::new(kind("Note"), "Create", &key(CREATE));
     let mut query = PageQuery::default();
     query.form = "notes@1.0.0".to_owned();
-    let mut tree = TreeAsk::new("notes@1.0.0", 1, Disclosure::default());
-    tree.kind = "Note".to_owned();
-    let sight = Sight::new("Note", "note-1", "get").expect("a sight");
+    let tree = TreeAsk::new(
+        &ObjectRef::new(kind("Note"), "note-1"),
+        "notes@1.0.0",
+        1,
+        Disclosure::default(),
+    );
+    let sight = sight("Note", "note-1", "get");
     [
         router.send(create).await.err(),
-        router.page("Note", query).await.err(),
+        router.page(&kind("Note"), query).await.err(),
         router.tree(tree).await.err(),
         router.prove(ProofAsk::new(sight, "b")).await.err(),
     ]
@@ -171,7 +177,7 @@ fn a_module_that_needs_or_reads_nothing_gets_no_neighbour() {
     let some = KindSet::of([KindName::parse("Note").expect("a kind")]);
     for (needs, reads) in [(&[][..], &some), (&["a"][..], &KindSet::NONE)] {
         let router = neighbours_of("test.holder", needs, reads, &[], &caller).expect("a router");
-        let page = futures::executor::block_on(router.page("Note", PageQuery::default()));
+        let page = futures::executor::block_on(router.page(&kind("Note"), PageQuery::default()));
         assert!(page.is_err(), "nothing is routed");
     }
 }

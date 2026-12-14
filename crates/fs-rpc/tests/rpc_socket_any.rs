@@ -1,5 +1,6 @@
 //! Sockets and connections of the shared RPC side, on every system: Unix socket or named pipe.
 
+mod typed_support;
 use std::io::ErrorKind;
 use std::rc::Rc;
 

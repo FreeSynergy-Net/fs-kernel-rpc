@@ -1,6 +1,7 @@
 //! Dropping the worker of the client half: what it cuts, what it waits for.
 
 mod support;
+mod typed_support;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};

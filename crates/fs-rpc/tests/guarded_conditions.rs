@@ -6,7 +6,9 @@
 
 mod guarded_profile_support;
 mod guarded_support;
+mod typed_support;
 
+use crate::typed_support::keys;
 use std::sync::{Arc, Mutex};
 
 use fs_interfaces::module::{Applied, Page, PageQuery, Refusal, Value};
@@ -16,7 +18,7 @@ use fs_interfaces::object::{
     STEPS, TreeAsk,
 };
 use fs_rpc::{ABOUT_RUN, ABOUT_SENDER, Caller, Conditions, Ports};
-use fs_types::Utc;
+use fs_types::{KindName, Utc};
 use guarded_profile_support::{ports, start};
 use guarded_support::client::{ALICE, run};
 use guarded_support::{CREATE, declaration};
@@ -31,7 +33,7 @@ impl Dispatch for NoBus {
     fn send(&self, _: Command) -> Reply<'_, Applied> {
         nobody()
     }
-    fn page<'a>(&'a self, _: &'a str, _: PageQuery) -> Reply<'a, Page> {
+    fn page<'a>(&'a self, _: &'a KindName, _: PageQuery) -> Reply<'a, Page> {
         nobody()
     }
     fn tree(&self, _: TreeAsk) -> Reply<'_, Node> {
@@ -77,7 +79,7 @@ fn spec(kind: &str, args: &[(&str, &str)]) -> ConditionSpec {
 /// One command under a permit with the one condition `stored`; the maker answers `answer`. Says: cleared? and what the maker got.
 async fn ask(stored: ConditionSpec, answer: Answer) -> (bool, Vec<Vec<Value>>, String) {
     let budget = Budget::of([(STEPS, 5), (SECONDS, 3600)]);
-    let permit = Permit::of([CREATE], vec![stored], budget).expect("permit");
+    let permit = Permit::of(keys([CREATE]), vec![stored], budget).expect("permit");
     let given = Given::default();
     let conditions = Conditions::new(NoBus)
         .with(Is(given.clone(), answer), &["level"])

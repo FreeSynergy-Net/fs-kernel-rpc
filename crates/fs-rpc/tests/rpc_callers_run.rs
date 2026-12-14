@@ -4,6 +4,7 @@
 //! Alone in its file: the run registers the process signal handlers.
 #![cfg(unix)]
 
+mod typed_support;
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;

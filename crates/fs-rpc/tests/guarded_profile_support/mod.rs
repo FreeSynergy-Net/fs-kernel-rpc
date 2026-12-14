@@ -3,6 +3,7 @@
 //! Pattern: Test double (Fake of the port `Permits`) - the store of profiles is a map.
 #![allow(dead_code, clippy::field_reassign_with_default, clippy::similar_names)]
 
+use crate::typed_support::keys;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -35,7 +36,7 @@ pub fn profile(name: &str) -> ProfileRef {
 
 pub fn permit(commands: &[&str], steps: u64) -> Permit {
     Permit::of(
-        commands.iter().copied(),
+        keys(commands.iter().copied()),
         Vec::new(),
         Budget::of([(STEPS, steps), (SECONDS, 3600)]),
     )

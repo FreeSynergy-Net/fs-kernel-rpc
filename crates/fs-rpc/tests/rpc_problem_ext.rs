@@ -1,5 +1,6 @@
 //! Extension members of a `Problem`: round trips, separators, typed readers.
 
+mod typed_support;
 use fs_rpc::{Problem, problem_keys as keys, too_large_by};
 
 fn base() -> Problem {

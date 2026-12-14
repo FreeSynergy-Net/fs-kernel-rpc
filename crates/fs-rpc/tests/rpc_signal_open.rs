@@ -3,6 +3,7 @@
 //! Pattern: Watchdog (own thread, red after a limit instead of hanging).
 #![cfg(unix)] // signals sent with `kill`
 
+mod typed_support;
 use std::sync::mpsc;
 use std::time::Duration;
 

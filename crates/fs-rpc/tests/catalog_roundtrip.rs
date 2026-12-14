@@ -7,6 +7,7 @@
 //! Besides the catalog the test sends an `Edit` carrying values of `fs-types` (`Utc`, `LocalDateTime`, `Zone`, `EmailAddress`,
 //! `PhoneNumber`) to `Persons.change` and compares what the server received with what was sent.
 
+mod typed_support;
 use std::cell::RefCell;
 use std::rc::Rc;
 

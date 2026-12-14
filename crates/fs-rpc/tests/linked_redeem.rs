@@ -4,15 +4,17 @@
 //! with a `sees` parameter. Counter-proof (mutant, run by hand): `redeemer_for(need, ..)` in `linked/hold.rs`.
 
 mod guarded_support;
+mod typed_support;
 
+use crate::typed_support::{facts, key, kind, sight};
 use std::collections::BTreeMap;
 use std::io;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use capnp::capability::Client;
-use fs_interfaces::module::{Actor, CommandFacts, Declaration};
-use fs_interfaces::object::{Command, Dispatch, Keyed, Proof, ProofAsk, Registry, Sight};
+use fs_interfaces::module::{Actor, Declaration};
+use fs_interfaces::object::{Command, Dispatch, Keyed, Proof, ProofAsk, Registry};
 use fs_interfaces::owner::fake::person;
 use fs_rpc::handled::ReadForms;
 use fs_rpc::{
@@ -78,7 +80,7 @@ impl TestMaker {
             let forms = ReadForms::new("notes@1.0.0", "notes@1.0.0");
             return Guarded::new(notes, ports).provable("Note", &forms);
         }
-        let comment = CommandFacts::new(CREATE, "Comment", "Create").seeing("target", "kind");
+        let comment = facts(CREATE, "Comment", "Create").seeing("target", "kind");
         notes.declared = Declaration::of(vec![comment]).unwrap();
         Guarded::new(notes, ports)
     }
@@ -99,9 +101,9 @@ impl Maker for TestMaker {
             let seat = door.ports().seat(&Caller::new("in-process", None), None);
             let asker = door.linked(seat.map(Rc::new));
             if self.key == "a" {
-                let create = Command::new("Note", "Create", CREATE);
+                let create = Command::new(kind("Note"), "Create", &key(CREATE));
                 asker.send(create).await.unwrap();
-                let sight = Sight::new("Note", "note-1", "get").unwrap();
+                let sight = sight("Note", "note-1", "get");
                 for audience in ["a", "b", "c"] {
                     let ask = ProofAsk::new(sight.clone(), audience);
                     let proof = asker.prove(ask).await.unwrap();
@@ -110,7 +112,7 @@ impl Maker for TestMaker {
             }
             for audience in self.sent {
                 let proof = self.issued.lock().unwrap()[audience].clone();
-                let command = Command::new("Comment", "Create", CREATE)
+                let command = Command::new(kind("Comment"), "Create", &key(CREATE))
                     .arg("target", "note-1")
                     .arg("kind", "Note")
                     .proving("target", proof);

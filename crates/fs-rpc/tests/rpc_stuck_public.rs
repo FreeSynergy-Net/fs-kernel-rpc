@@ -3,6 +3,7 @@
 //! Pattern: Consumer test (the public interface is the only door). Mutants: a token left out of `WHY_TOKENS` (the list is compared by
 //! value), `WHY_TOKENS` not exported (this file does not compile), a token the rule or a program says that does not read back.
 
+mod typed_support;
 use std::time::Duration;
 
 use fs_rpc::{RpcError, RpcErrorCode, Stuck, WHY_TOKENS};

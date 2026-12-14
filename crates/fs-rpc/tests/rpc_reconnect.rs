@@ -11,6 +11,7 @@
 //! subscription is not dropped when the link is lost: `a_lost_link_drops_its_subscription`.
 #![cfg(unix)]
 
+mod typed_support;
 use std::cell::Cell;
 use std::io;
 use std::rc::Rc;
