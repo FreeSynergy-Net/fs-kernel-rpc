@@ -50,14 +50,14 @@ fn published_read_opens_the_read_of_a_published_kind_only() {
         ("offer.add", Some("Offer")),
     ] {
         assert!(
-            !ask(command, record).granted().is_some(),
+            ask(command, record).granted().is_none(),
             "{command} {record:?}"
         );
     }
     assert!(rules.hidden(&bot, "Source", "name").is_some());
     drop(alive);
     assert!(
-        !ask(READ_COMMAND, Some("Offer")).granted().is_some(),
+        ask(READ_COMMAND, Some("Offer")).granted().is_none(),
         "ended"
     );
 }
