@@ -4,6 +4,7 @@
 mod blob;
 mod conditions;
 mod conn;
+mod empty_door;
 mod exits;
 mod filter_door;
 #[cfg(test)]
@@ -11,6 +12,7 @@ mod filter_door;
 pub(crate) mod guarded_support;
 mod hub;
 mod neighbour;
+mod not_set_up_yet;
 mod own_words;
 mod owner_service;
 mod ports;
@@ -38,6 +40,7 @@ mod wrapper;
 pub use conditions::{ABOUT_RUN, ABOUT_SENDER, Conditions};
 pub use hub::WatchHub;
 pub use neighbour::{NEIGHBOUR_READ, NeighbourRead};
+pub use not_set_up_yet::{NotSetUpYet, Readiness};
 pub use owner_service::OwnerService;
 pub use ports::{
     ActorOfConnection, AllBots, FixedActor, FixedPerson, LocalPerson, NoPermits, OsUserIsPerson,

@@ -17,6 +17,7 @@ use fs_interfaces::module::{
     Refusal, RevisionToken,
 };
 use fs_interfaces::object::{SPEC_ARGS_MAX, SPEC_DEPTH_MAX, SPEC_NODES_MAX, SPEC_TEXT_MAX};
+use fs_types::CheckedName;
 use uuid::Uuid;
 
 use crate::ids::write_uuid;
@@ -245,6 +246,11 @@ pub(super) fn write_page(mut out: record_page::Builder<'_>, p: &Page) {
     if let Some(estimate) = p.estimate {
         out.set_total_estimated(estimate);
         out.set_has_estimate(true);
+    }
+    if let Some(notice) = &p.notice {
+        let mut wire = out.reborrow().init_notice();
+        wire.set_kind(notice.kind().as_str());
+        wire.set_text(notice.text().as_str());
     }
     let mut may = out.init_may(u32::try_from(p.may.len()).unwrap_or(0));
     for (i, c) in (0..).zip(&p.may) {
