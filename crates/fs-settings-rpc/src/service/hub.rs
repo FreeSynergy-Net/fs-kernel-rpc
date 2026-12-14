@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use fs_interfaces::module::Actor as Connected;
+use fs_kernel_interfaces::module::Actor as Connected;
 use fs_rpc::{Caller, CallerError, PerConnection, Ports, READ_COMMAND, Run, Seat};
 use fs_settings::{Actor, InstanceStore, ProgramName, SettingsStore};
 
@@ -205,7 +205,7 @@ where
             note(&claimed);
         }
         let Some(instance) = self.shared.svc.instance.clone() else {
-            return Err(fs_rpc::unsupported(&fs_interfaces::Unsupported::new(
+            return Err(fs_rpc::unsupported(&fs_kernel_interfaces::Unsupported::new(
                 "settings.admin",
                 "this is the person's service; the administrator's commands go to the instance service",
             )));

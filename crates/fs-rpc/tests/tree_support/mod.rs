@@ -9,18 +9,18 @@
 )]
 
 use crate::typed_support::{no, yes};
-use fs_interfaces::module::kinds;
-use fs_interfaces::object::Keyed as _;
+use fs_kernel_interfaces::module::kinds;
+use fs_kernel_interfaces::object::Keyed as _;
 use std::rc::Rc;
 
-use fs_interfaces::decision::Decide;
-use fs_interfaces::module::{
+use fs_kernel_interfaces::decision::Decide;
+use fs_kernel_interfaces::module::{
     Actor, Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert,
     Context, Declaration, Denied, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery,
     RecordView, Refusal, RightsRules, StepRef, Value, Verdict,
 };
-use fs_interfaces::object::{Disclosure, Dispatch, Link, Node, ObjectRef, Stamped, TreeAsk};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::object::{Disclosure, Dispatch, Link, Node, ObjectRef, Stamped, TreeAsk};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_rights::RecordKinds;
 use fs_rpc::{Caller, Guarded, Ports, READ_COMMAND};
 use fs_types::{CheckedName, KindName, PersonRef, Utc};

@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use capnp_rpc::new_client;
-use fs_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{RestartTimes, ServerIdentity, bind_socket, run_until_signal_as, serve};
 
 /// The server threads that `start_new` made: `wait_gone` joins the finished ones, so a server that ended is gone before the next

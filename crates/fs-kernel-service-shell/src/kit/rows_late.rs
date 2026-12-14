@@ -4,7 +4,7 @@
 
 use std::time::{Duration, Instant};
 
-use fs_interfaces::owner::OwnerProblem;
+use fs_kernel_interfaces::owner::OwnerProblem;
 use fs_rpc::ask_beat;
 
 use super::OwnHello;

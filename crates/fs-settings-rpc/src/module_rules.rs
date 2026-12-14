@@ -6,9 +6,9 @@
 
 use std::collections::BTreeSet;
 
-use fs_interfaces::decision::{Decide, Ruling};
-use fs_interfaces::module::{Allowed, Ask, Context, Denied, HiddenReason, RightsRules, Verdict};
-use fs_interfaces::object::refuse_profile_write;
+use fs_kernel_interfaces::decision::{Decide, Ruling};
+use fs_kernel_interfaces::module::{Allowed, Ask, Context, Denied, HiddenReason, RightsRules, Verdict};
+use fs_kernel_interfaces::object::refuse_profile_write;
 use fs_settings::Catalog;
 
 /// The reason code of a refusal by these rules (a code, never a sentence).

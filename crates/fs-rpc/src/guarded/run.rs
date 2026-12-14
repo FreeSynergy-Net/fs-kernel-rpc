@@ -11,8 +11,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 
-use fs_interfaces::module::{Actor, Refusal, START_COMMAND};
-use fs_interfaces::object::{
+use fs_kernel_interfaces::module::{Actor, Refusal, START_COMMAND};
+use fs_kernel_interfaces::object::{
     DEPTH, Frame, Permit, Permits, ProfileRef, SECONDS, STEPS, Trail, Used,
 };
 use fs_types::{PersonRef, Utc};

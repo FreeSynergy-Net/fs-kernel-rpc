@@ -1,23 +1,23 @@
 //! The values of the module contract on the wire (`formsource.capnp`).
 //!
 //! Pattern: Adapter - Rust values <-> Cap'n Proto, one translation for all modules (no copies). Deviation from the plan: it lives
-//! here and not in `fs_interfaces::module::wire` (that file is not landed; card: move it there with the stage 3 landing).
+//! here and not in `fs_kernel_interfaces::module::wire` (that file is not landed; card: move it there with the stage 3 landing).
 //! An unknown variant of a `#[non_exhaustive]` enum is written as the safest known one, never as "allowed".
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
 use capnp::Result;
-use fs_interfaces::common_capnp::cursor;
-use fs_interfaces::formsource_capnp::{
+use fs_kernel_interfaces::common_capnp::cursor;
+use fs_kernel_interfaces::formsource_capnp::{
     HiddenReason as WireReason, change_ref, conflict, hidden_field, origin, record_page,
     record_view, write_result,
 };
-use fs_interfaces::module::kinds;
-use fs_interfaces::module::{
+use fs_kernel_interfaces::module::kinds;
+use fs_kernel_interfaces::module::{
     Applied, ChangeRef, Conflict, HiddenReason, Invocation, Origin, Page, PageQuery, RecordView,
     Refusal, RevisionToken,
 };
-use fs_interfaces::object::{
+use fs_kernel_interfaces::object::{
     Keyed as _, SPEC_ARGS_MAX, SPEC_DEPTH_MAX, SPEC_NODES_MAX, SPEC_TEXT_MAX,
 };
 use fs_types::CheckedName;

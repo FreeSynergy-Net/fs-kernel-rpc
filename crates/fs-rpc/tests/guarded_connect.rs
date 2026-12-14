@@ -10,9 +10,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use capnp::capability::FromClientHook;
-use fs_interfaces::formsource_capnp::{change_sink, form_source};
-use fs_interfaces::owner::OwnerProblem;
-use fs_interfaces::owner::fake::{FixedOwner, NoOwner, person};
+use fs_kernel_interfaces::formsource_capnp::{change_sink, form_source};
+use fs_kernel_interfaces::owner::OwnerProblem;
+use fs_kernel_interfaces::owner::fake::{FixedOwner, NoOwner, person};
 use fs_rpc::{
     ActorOfConnection, Caller, LocalPerson, OsUserIsPerson, PersonOfConnection, id_usable,
     with_form_source,
@@ -109,7 +109,7 @@ fn local_person_gives_every_caller_the_owner_and_no_me_is_no_start() {
 /// `OsUserIsPerson`: the id of the user that runs this process is a person, every other one a bot, however usable.
 #[test]
 fn os_user_is_person_only_for_the_own_id() {
-    use fs_interfaces::module::Actor;
+    use fs_kernel_interfaces::module::Actor;
     let port = OsUserIsPerson;
     let me = fs_rpc::own_user_id().expect("own id");
     assert_eq!(port.actor(&Caller::new(me.as_str(), None)), Actor::Person);

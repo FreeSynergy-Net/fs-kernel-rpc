@@ -1,6 +1,6 @@
 //! The proofs of sight of a guarded module (OE-3, OE-4b): the table that issues and redeems, the door around it, the
 //! links, and the `sees` step of a write in which the DOOR redeems. A module never gets a proof and never redeems one.
-//! Contract and rules: `fs_interfaces::object::proof`.
+//! Contract and rules: `fs_kernel_interfaces::object::proof`.
 //!
 //! Pattern: Facade (declarations); the pattern of the parts stands in their own files.
 //!

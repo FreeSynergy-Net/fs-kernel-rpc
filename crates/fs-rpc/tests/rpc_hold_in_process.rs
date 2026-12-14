@@ -10,9 +10,9 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use capnp::capability::FromClientHook;
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::Actor;
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::module::Actor;
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{Caller, FixedPerson, Guarded, Hold, PerConnection, Ports, hold_in_process};
 use guarded_support::client::*;
 use guarded_support::{CREATE, Notes, Rules, SET};

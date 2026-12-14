@@ -6,7 +6,7 @@
 
 use super::ext::admitted;
 use super::{TOO_LARGE, capped, keys};
-use fs_interfaces::provider::UNSUPPORTED_PROBLEM_TYPE;
+use fs_kernel_interfaces::provider::UNSUPPORTED_PROBLEM_TYPE;
 
 /// One RFC 9457 problem (`Problem` in `common.capnp`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -64,7 +64,7 @@ impl Problem {
 
     /// Fill a wire `Problem`, its detail cut to [`super::MAX_DETAIL_BYTES`], with the extensions
     /// (`Problem.extensions`). `next` stays behind: it travels in the error text only.
-    pub fn write(&self, mut out: fs_interfaces::common_capnp::problem::Builder<'_>) {
+    pub fn write(&self, mut out: fs_kernel_interfaces::common_capnp::problem::Builder<'_>) {
         out.set_type(self.problem_type.as_str());
         out.set_title(self.title.as_str());
         out.set_detail(capped(&self.detail));
@@ -82,7 +82,7 @@ impl Problem {
     ///
     /// # Errors
     /// The message is malformed.
-    pub fn read(r: fs_interfaces::common_capnp::problem::Reader<'_>) -> capnp::Result<Self> {
+    pub fn read(r: fs_kernel_interfaces::common_capnp::problem::Reader<'_>) -> capnp::Result<Self> {
         let mut problem = Self::new(
             r.get_type()?.to_string()?,
             r.get_title()?.to_string()?,

@@ -15,7 +15,7 @@ pub struct AnyAdmin;
 impl LockRightsOfSeat for AnyAdmin {
     fn rights(
         &self,
-        _: &fs_interfaces::module::Context,
+        _: &fs_kernel_interfaces::module::Context,
         _: Option<&fs_types::PersonRef>,
     ) -> Arc<dyn LockRights> {
         Arc::new(GrantedLockRights(LockGrant::InstanceAdmin))

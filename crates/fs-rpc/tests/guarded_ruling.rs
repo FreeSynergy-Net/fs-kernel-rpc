@@ -7,8 +7,8 @@
 mod guarded_support;
 mod typed_support;
 
-use fs_interfaces::decision::{Pending, Ruling};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::decision::{Pending, Ruling};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Ports};
 use fs_types::Utc;
 use guarded_support::client::{connect, invoke, run};
@@ -21,11 +21,11 @@ const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
 
 /// What a `note.create` answered under the ruling `ruling`, and how many calls reached the module.
 async fn create_under(
-    ruling: fs_interfaces::module::Verdict,
+    ruling: fs_kernel_interfaces::module::Verdict,
 ) -> (guarded_support::client::Wrote, usize) {
     let rules = Rules::default();
     let ports = Ports::new(
-        |_: &Caller| fs_interfaces::module::Actor::Person,
+        |_: &Caller| fs_kernel_interfaces::module::Actor::Person,
         |_: &Caller| Some(person(OWNER)),
     );
     let mut g = Held::new(Notes::new(rules.clone()), ports);

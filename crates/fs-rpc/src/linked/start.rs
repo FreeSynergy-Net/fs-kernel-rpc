@@ -14,7 +14,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use fs_interfaces::object::Router;
+use fs_kernel_interfaces::object::Router;
 use fs_types::PersonRef;
 
 use crate::clock::{Clock, system_clock};

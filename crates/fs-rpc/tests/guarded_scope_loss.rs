@@ -7,8 +7,8 @@
 mod guarded_support;
 mod typed_support;
 
-use fs_interfaces::module::FeedLoss;
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::module::FeedLoss;
+use fs_kernel_interfaces::owner::fake::person;
 use guarded_support::client::*;
 use guarded_support::scope::ALIAS;
 use guarded_support::{CREATE, SET};

@@ -11,7 +11,7 @@ use fs_rpc::Problem;
 use guarded_support::client::*;
 
 async fn ask(
-    c: &fs_interfaces::formsource_capnp::form_source::Client,
+    c: &fs_kernel_interfaces::formsource_capnp::form_source::Client,
     ty: &str,
 ) -> Result<(String, usize), u16> {
     let mut req = c.page_request();
@@ -57,7 +57,7 @@ fn typed_ask_is_echoed_wrong_type_is_unknown_form_untyped_is_unchanged() {
     });
 }
 
-async fn ids_of(c: &fs_interfaces::formsource_capnp::form_source::Client) -> usize {
+async fn ids_of(c: &fs_kernel_interfaces::formsource_capnp::form_source::Client) -> usize {
     page(c)
         .await
         .get()
@@ -72,8 +72,8 @@ async fn ids_of(c: &fs_interfaces::formsource_capnp::form_source::Client) -> usi
 /// The linked page takes the type from the kind it reads; a type the ask names that differs from the kind is refused.
 #[test]
 fn a_linked_page_is_typed_by_its_kind_and_refuses_another_named_type() {
-    use fs_interfaces::module::{PageQuery, TargetType};
-    use fs_interfaces::object::Dispatch;
+    use fs_kernel_interfaces::module::{PageQuery, TargetType};
+    use fs_kernel_interfaces::object::Dispatch;
     use fs_rpc::Caller;
     run(async {
         let (g, _) = notes();

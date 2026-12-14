@@ -3,12 +3,12 @@
 //! Pattern: Specification + Strategy by kind - [`PublishedRead`] answers ONE question itself (a read of a record whose kind
 //! is published) and hands every other one to the rules it wraps. Deviation: the contract's `Ask` carries no kind, so the
 //! module says it per record ([`RecordKinds`]). It is a `Decide` of the decision standard.
-//! Extends: `fs_interfaces::module::RightsRules`
+//! Extends: `fs_kernel_interfaces::module::RightsRules`
 
 use std::collections::BTreeSet;
 
-use fs_interfaces::decision::{Decide, Ruling};
-use fs_interfaces::module::{
+use fs_kernel_interfaces::decision::{Decide, Ruling};
+use fs_kernel_interfaces::module::{
     Allowed, Ask, Caller, Context, Denied, HiddenReason, READ_COMMAND, RightsRules, Verdict,
 };
 use fs_types::KindName;

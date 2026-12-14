@@ -9,13 +9,13 @@ mod guarded_support;
 mod typed_support;
 
 use crate::typed_support::{key, kind};
-use fs_interfaces::module::RevisionToken;
+use fs_kernel_interfaces::module::RevisionToken;
 use std::rc::Rc;
 
-use fs_interfaces::formsource_capnp::{conflict, form_source};
-use fs_interfaces::module::{Page, PageQuery, Refusal, Value};
-use fs_interfaces::object::{Command, Dispatch};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::formsource_capnp::{conflict, form_source};
+use fs_kernel_interfaces::module::{Page, PageQuery, Refusal, Value};
+use fs_kernel_interfaces::object::{Command, Dispatch};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Linked, Problem};
 use guarded_support::client::*;
 use guarded_support::held::{Held, Shared};

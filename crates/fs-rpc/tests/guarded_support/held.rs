@@ -6,11 +6,11 @@
 use std::ops::{Deref, DerefMut};
 use std::rc::Rc;
 
-use fs_interfaces::module::{
+use fs_kernel_interfaces::module::{
     Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
     FeedBreak, Follow, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
 };
-use fs_interfaces::object::{ConditionMaker, Registry, Stamped};
+use fs_kernel_interfaces::object::{ConditionMaker, Registry, Stamped};
 use fs_rpc::handled::ReadForms;
 use fs_rpc::{Guarded, Ports};
 use fs_types::Utc;

@@ -5,8 +5,8 @@ mod typed_support;
 
 use std::time::{Duration, Instant};
 
-use fs_interfaces::tasks_capnp::items;
-use fs_interfaces::tasks_capnp::tasks;
+use fs_kernel_interfaces::tasks_capnp::items;
+use fs_kernel_interfaces::tasks_capnp::tasks;
 use fs_rpc::client::{Fault, Worker, call_limited};
 use fs_rpc::connect;
 use fs_rpc::write_uuid;

@@ -9,8 +9,8 @@ mod typed_support;
 use crate::typed_support::{key, kind};
 use std::rc::Rc;
 
-use fs_interfaces::object::{Command, Dispatch};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::object::{Command, Dispatch};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{Caller, OsUserIsPerson, Ports, own_user_id};
 use guarded_support::client::{ALICE, invoke_if, run};
 use guarded_support::held::Held;

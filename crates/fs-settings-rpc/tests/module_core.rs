@@ -10,13 +10,13 @@
 
 mod module_support;
 
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::{
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::module::{
     Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
     FeedBreak, Follow, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules,
     StepRef, Verdict,
 };
-use fs_interfaces::object::Stamped;
+use fs_kernel_interfaces::object::Stamped;
 use fs_kernel_module::conformance::run_conformance;
 use fs_rpc::Guarded;
 use fs_settings::{MemoryStore, Place, Raw, Scope, SettingsStore};

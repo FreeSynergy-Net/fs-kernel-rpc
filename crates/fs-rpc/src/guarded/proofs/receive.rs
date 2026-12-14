@@ -2,8 +2,8 @@
 //!
 //! Pattern: Facade - pick the proof of ONE parameter and redeem it, in the one order rule 9 allows.
 
-use fs_interfaces::module::Actor;
-use fs_interfaces::object::{Command, Dispatch, Redeem, Reply, Sight};
+use fs_kernel_interfaces::module::Actor;
+use fs_kernel_interfaces::object::{Command, Dispatch, Redeem, Reply, Sight};
 use fs_types::PersonRef;
 
 /// May the caller stamped `actor` / `person` see `expected`? Takes the proof `command` names for `param` (a parameter

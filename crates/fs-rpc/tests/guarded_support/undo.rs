@@ -5,7 +5,7 @@
 
 use std::cell::{Cell, RefCell};
 
-use fs_interfaces::module::{ChangeKind, ChangeRef, Conflict, FieldClash, Origin, Refusal};
+use fs_kernel_interfaces::module::{ChangeKind, ChangeRef, Conflict, FieldClash, Origin, Refusal};
 use fs_types::Utc;
 
 pub struct Undo {

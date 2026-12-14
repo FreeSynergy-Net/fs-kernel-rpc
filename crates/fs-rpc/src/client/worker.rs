@@ -22,7 +22,7 @@ use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 use tokio::sync::oneshot;
 
 use crate::connect;
-use fs_interfaces::Capabilities;
+use fs_kernel_interfaces::Capabilities;
 
 use super::reply::Reply;
 use super::{Fault, Remote, Timeouts, call_limited};

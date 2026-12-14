@@ -11,8 +11,8 @@ mod typed_support;
 use crate::typed_support::keys;
 use std::sync::{Arc, Mutex};
 
-use fs_interfaces::module::{Applied, Page, PageQuery, Refusal, Value};
-use fs_interfaces::object::{
+use fs_kernel_interfaces::module::{Applied, Page, PageQuery, Refusal, Value};
+use fs_kernel_interfaces::object::{
     Answer, Answering, Bound, Budget, Command, Condition, ConditionMaker, ConditionSpec, Dispatch,
     Keyed, Makers, Node, Permit, Reply, SECONDS, SPEC_DEPTH_MAX, SPEC_NODES_MAX, SPEC_TEXT_MAX,
     STEPS, TreeAsk,

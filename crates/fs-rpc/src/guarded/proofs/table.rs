@@ -5,12 +5,12 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::module::kinds;
+use fs_kernel_interfaces::module::kinds;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use fs_interfaces::module::{Actor, ConnectionMark, Refusal};
-use fs_interfaces::object::{Proof, Redeem, Sight};
+use fs_kernel_interfaces::module::{Actor, ConnectionMark, Refusal};
+use fs_kernel_interfaces::object::{Proof, Redeem, Sight};
 use fs_types::PersonRef;
 use sha2::{Digest, Sha256};
 

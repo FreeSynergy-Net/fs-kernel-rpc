@@ -7,12 +7,12 @@ mod guarded_support;
 mod typed_support;
 
 use crate::typed_support::{key, keys, kind};
-use fs_interfaces::module::kinds;
+use fs_kernel_interfaces::module::kinds;
 use std::rc::Rc;
 
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::{PageQuery, Refusal};
-use fs_interfaces::object::{
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::module::{PageQuery, Refusal};
+use fs_kernel_interfaces::object::{
     Budget, Command, DEPTH, Dispatch, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS,
 };
 use fs_rpc::{Caller, Problem, START_COMMAND};

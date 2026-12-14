@@ -3,7 +3,7 @@
 //! Pattern: Chain of Responsibility with two fixed links - each can only strike, never add. Deviation: methods of the
 //! connection, not objects of their own.
 
-use fs_interfaces::module::{Ask, Context, HiddenField, ModuleCore, Page};
+use fs_kernel_interfaces::module::{Ask, Context, HiddenField, ModuleCore, Page};
 
 use super::conn::Conn;
 use super::ruled::passes;

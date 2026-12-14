@@ -1,7 +1,7 @@
 //! The shared RPC side, over a real Unix socket.
 
 mod typed_support;
-use fs_interfaces::common_capnp::{change, envelope};
+use fs_kernel_interfaces::common_capnp::{change, envelope};
 use fs_objects::Envelope;
 use fs_rpc::{
     DEFAULT_PAGE_SIZE, MAX_MESSAGE_BYTES, MAX_PAGE_BYTES, Notice, Page, Problem, TOO_LARGE,
@@ -78,9 +78,9 @@ fn an_exactly_full_last_page_has_no_next() {
 fn a_problem_can_be_read_back_from_the_wire() {
     let p = Problem::new("https://x/y", "t", "d", 409);
     let mut msg = capnp::message::Builder::new_default();
-    p.write(msg.init_root::<fs_interfaces::common_capnp::problem::Builder>());
+    p.write(msg.init_root::<fs_kernel_interfaces::common_capnp::problem::Builder>());
     let r = msg
-        .get_root_as_reader::<fs_interfaces::common_capnp::problem::Reader>()
+        .get_root_as_reader::<fs_kernel_interfaces::common_capnp::problem::Reader>()
         .unwrap();
     assert_eq!(Problem::read(r).unwrap(), p);
 }

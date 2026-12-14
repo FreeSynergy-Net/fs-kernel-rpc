@@ -17,9 +17,9 @@ mod apply;
 
 use std::sync::{Arc, LazyLock};
 
-use fs_interfaces::forms::parse_key;
-use fs_interfaces::module::kinds;
-use fs_interfaces::module::{
+use fs_kernel_interfaces::forms::parse_key;
+use fs_kernel_interfaces::module::kinds;
+use fs_kernel_interfaces::module::{
     Blob, ChangeFeed, ChangePage, ChangesQuery, Context, Declaration, ModuleRead, Page, PageQuery,
     Refusal, RightsRules,
 };
@@ -208,7 +208,7 @@ impl<S: SettingsStore + 'static> ModuleRead for SettingsCore<S> {
 
 #[cfg(test)]
 mod tests {
-    use fs_interfaces::module::CommandFacts;
+    use fs_kernel_interfaces::module::CommandFacts;
 
     use super::{DECLARED, RESET, SET};
 

@@ -7,7 +7,7 @@ use std::io;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use fs_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{ReconnectTimes, Reconnected, RestartTimes, Resync, RpcError, Session};
 use futures::future::LocalBoxFuture;
 

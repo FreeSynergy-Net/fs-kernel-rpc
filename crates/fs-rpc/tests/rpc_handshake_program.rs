@@ -2,7 +2,7 @@
 #![cfg(unix)]
 
 mod typed_support;
-use fs_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{Expected, HandshakeError, connect_matching, stop_server};
 
 mod handshake_support;

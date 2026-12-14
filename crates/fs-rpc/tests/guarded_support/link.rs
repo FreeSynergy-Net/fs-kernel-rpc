@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use fs_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_rpc::{Caller, PerConnection, Run, bind_socket, connect, serve_callers};
 use tokio::sync::oneshot;
 

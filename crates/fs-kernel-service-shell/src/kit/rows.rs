@@ -2,7 +2,7 @@
 //!
 //! Pattern: Template Method steps (see `late_rows`).
 
-use fs_interfaces::owner::OwnerProblem;
+use fs_kernel_interfaces::owner::OwnerProblem;
 
 use super::calls::{Refused, all_refusals, client, hello, page};
 use super::running::{Running, block, until};

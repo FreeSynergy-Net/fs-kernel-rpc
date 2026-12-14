@@ -8,9 +8,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use fs_interfaces::module::Actor;
-use fs_interfaces::owner::LocalOwner;
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::module::Actor;
+use fs_kernel_interfaces::owner::LocalOwner;
+use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_service_shell::{
     DeclarationFile, DoorStart, ModuleName, ModuleService, Words, serve,
 };

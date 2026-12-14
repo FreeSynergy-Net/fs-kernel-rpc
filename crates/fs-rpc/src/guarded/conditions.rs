@@ -8,8 +8,8 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::module::{Refusal, Value};
-use fs_interfaces::object::{
+use fs_kernel_interfaces::module::{Refusal, Value};
+use fs_kernel_interfaces::object::{
     Answer, Bound, Condition, ConditionMaker, ConditionSpec, Dispatch, Keyed, Makers, Refused,
     Registry,
 };

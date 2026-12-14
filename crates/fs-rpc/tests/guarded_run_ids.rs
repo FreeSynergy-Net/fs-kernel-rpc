@@ -6,7 +6,7 @@ mod guarded_support;
 mod typed_support;
 
 use crate::typed_support::keys;
-use fs_interfaces::object::{Budget, DEPTH, Frame, Permit, SECONDS, STEPS};
+use fs_kernel_interfaces::object::{Budget, DEPTH, Frame, Permit, SECONDS, STEPS};
 use fs_rpc::{Caller, RandomRunIds, RunIds, START_COMMAND};
 use fs_types::Utc;
 use guarded_profile_support::{ports, profile, start};

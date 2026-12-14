@@ -11,7 +11,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
-use fs_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{Expected, Hold, HoldEvent, HoldSpec, Session, hold, hold_with, stop_server};
 use futures::future::LocalBoxFuture;
 

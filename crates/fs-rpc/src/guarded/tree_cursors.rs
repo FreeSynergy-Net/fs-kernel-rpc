@@ -8,8 +8,8 @@ use fs_types::KindName;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 
-use fs_interfaces::module::Actor;
-use fs_interfaces::object::{Disclosure, TreeAsk};
+use fs_kernel_interfaces::module::Actor;
+use fs_kernel_interfaces::object::{Disclosure, TreeAsk};
 use fs_types::PersonRef;
 
 use super::Seat;

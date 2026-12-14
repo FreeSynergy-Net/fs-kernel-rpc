@@ -6,7 +6,7 @@
 use std::future::Future;
 
 use super::feed::{ChangeReceiver, FEED_STALL, Notice, write_change};
-use fs_interfaces::common_capnp::change_listener;
+use fs_kernel_interfaces::common_capnp::change_listener;
 
 /// Deliver until the feed has to end; the answer says why.
 pub(super) async fn pump<E, F, Fut>(

@@ -9,7 +9,7 @@ use std::io::{self, Write};
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
 
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_service_shell::kit::{OwnHello, late_rows};
 use fs_kernel_service_shell::{
     DataDir, ModuleName, ModuleService, ServiceStart, Words, serve_late,

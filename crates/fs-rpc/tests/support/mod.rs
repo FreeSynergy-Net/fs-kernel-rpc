@@ -11,8 +11,8 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use capnp_rpc::new_client;
-use fs_interfaces::Capabilities;
-use fs_interfaces::tasks_capnp::{items, tasks};
+use fs_kernel_interfaces::Capabilities;
+use fs_kernel_interfaces::tasks_capnp::{items, tasks};
 use fs_rpc::client::{Fault, Remote, Timeouts, Worker};
 use fs_rpc::write_uuid;
 use fs_rpc::{Problem, bind_socket, read_uuid, serve};

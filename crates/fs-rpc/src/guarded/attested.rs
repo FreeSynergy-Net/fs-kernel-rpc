@@ -2,11 +2,11 @@
 //!
 //! Pattern: Value Object (a closed value of two kinds) applied at ONE place ([`Attested::context_for`]). Deviation: none.
 //!
-//! The door never takes the program or the module from the wire ([`Claimed::program`](fs_interfaces::module::Claimed) is a
+//! The door never takes the program or the module from the wire ([`Claimed::program`](fs_kernel_interfaces::module::Claimed) is a
 //! call argument and is no proof). Only the layer that owns the connection - the starter, the composition root - hands one in,
 //! from what IT proved (an installed identity, a key it holds, a link it made). No host hands one: no program, no module seat.
 
-use fs_interfaces::module::{
+use fs_kernel_interfaces::module::{
     Actor, Caller as WhoCaller, Connection, Context, ModuleSeat, ProgramName,
 };
 use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};

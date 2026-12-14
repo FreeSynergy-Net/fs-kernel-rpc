@@ -12,7 +12,7 @@ mod typed_support;
 use capnp::any_pointer;
 use capnp::capability::FromClientHook;
 use capnp::traits::HasTypeId;
-use fs_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_rpc::handled::ReadForms;
 use fs_rpc::{Guarded, bind_socket, connect, serve_callers};
 use guarded_support::client::{ports, run};

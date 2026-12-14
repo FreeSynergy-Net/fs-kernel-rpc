@@ -4,9 +4,9 @@
 //! Deviation: none.
 
 use capnp::Result;
-use fs_interfaces::common_capnp::{cursor, uuid as uuid_wire};
-use fs_interfaces::formsource_capnp::{step_ref, value};
-use fs_interfaces::module::{Invocation, StepRef, TargetType, Value};
+use fs_kernel_interfaces::common_capnp::{cursor, uuid as uuid_wire};
+use fs_kernel_interfaces::formsource_capnp::{step_ref, value};
+use fs_kernel_interfaces::module::{Invocation, StepRef, TargetType, Value};
 
 use super::wire::{ARGUMENTS, Bound, CURSOR, NAME, bad_arguments, refusal_error};
 use crate::ids::read_uuid;

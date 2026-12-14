@@ -4,9 +4,9 @@
 #![allow(dead_code)]
 
 use crate::typed_support::keys;
-use fs_interfaces::module::{Actor, Claimed};
-use fs_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::module::{Actor, Claimed};
+use fs_kernel_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_module::conformance::{Report, run_conformance};
 use fs_kernel_module::{FakeCore, FakeFixture, FakeSource, PeopleOnlyCase, Sample};
 use fs_rpc::{Caller, Ports, REVERT_COMMAND};

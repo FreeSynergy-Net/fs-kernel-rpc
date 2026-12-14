@@ -1,7 +1,7 @@
 //! Limits of the extensions of a `Problem`: counts, lengths, the sum, on every way out.
 
 mod typed_support;
-use fs_interfaces::common_capnp::problem;
+use fs_kernel_interfaces::common_capnp::problem;
 use fs_rpc::{MAX_DETAIL_BYTES, MAX_EXTENSIONS, MAX_KEY_BYTES, Problem, problem_keys as keys};
 
 fn base() -> Problem {
@@ -127,7 +127,7 @@ fn the_reader_leaves_out_what_it_cannot_take_whole() {
 
 #[test]
 fn the_wire_problem_carries_the_extensions_too() {
-    use fs_interfaces::common_capnp::problem;
+    use fs_kernel_interfaces::common_capnp::problem;
     let p = base()
         .with_ext(keys::ISSUE, "a")
         .with_ext(keys::ISSUE, "b")

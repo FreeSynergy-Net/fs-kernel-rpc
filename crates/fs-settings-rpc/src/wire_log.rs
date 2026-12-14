@@ -44,7 +44,7 @@ pub fn read_lock(r: w::lock::Reader<'_>) -> Result<Lock, Coded<SettingCode>> {
 }
 
 /// Writes an id (16 bytes, big endian) as the wire `Uuid`.
-pub fn write_id(mut out: fs_interfaces::common_capnp::uuid::Builder<'_>, id: Option<ObjectId>) {
+pub fn write_id(mut out: fs_kernel_interfaces::common_capnp::uuid::Builder<'_>, id: Option<ObjectId>) {
     let b = id.map_or([0_u8; 16], |i| i.0);
     out.set_hi(u64::from_be_bytes(b[..8].try_into().unwrap_or_default()));
     out.set_lo(u64::from_be_bytes(b[8..].try_into().unwrap_or_default()));
@@ -52,7 +52,7 @@ pub fn write_id(mut out: fs_interfaces::common_capnp::uuid::Builder<'_>, id: Opt
 
 /// Reads an id; all zero is `None`.
 #[must_use]
-pub fn read_id(r: fs_interfaces::common_capnp::uuid::Reader<'_>) -> Option<ObjectId> {
+pub fn read_id(r: fs_kernel_interfaces::common_capnp::uuid::Reader<'_>) -> Option<ObjectId> {
     let mut b = [0_u8; 16];
     b[..8].copy_from_slice(&r.get_hi().to_be_bytes());
     b[8..].copy_from_slice(&r.get_lo().to_be_bytes());

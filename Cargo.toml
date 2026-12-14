@@ -13,7 +13,7 @@ repository = "https://github.com/FreeSynergy-Net/fs-rpc"
 # DEV-ONLY (CLAUDE.md 4b): fs-interfaces next/0.7.0 is not in the registry yet. Drop this block and
 # take the registry version once 0.7.0 is published. Never release with it.
 [patch.freesynergy]
-fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9" }
+fs-kernel-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9" }
 fs-kernel-decision = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9" }
 fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9" }
 fs-kernel-formats = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "3db79d4ac86d98e8a6d4859e984ce20e9b4a71b9" }

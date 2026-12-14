@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use fs_interfaces::module::Ask;
+use fs_kernel_interfaces::module::Ask;
 
 use crate::code::{READ_ONLY, RefusalCode};
 use crate::extra::OwnerExtra;

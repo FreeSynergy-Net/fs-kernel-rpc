@@ -8,15 +8,15 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::module::kinds;
+use fs_kernel_interfaces::module::kinds;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use fs_interfaces::module::{
+use fs_kernel_interfaces::module::{
     Actor, Caller as WhoCaller, Claimed, CommandFacts, Connection, Context, Declaration,
     Invocation, Refusal,
 };
-use fs_interfaces::object::{Command, ProfileRef, Stamped};
+use fs_kernel_interfaces::object::{Command, ProfileRef, Stamped};
 use fs_types::Utc;
 
 use super::WATCH_COMMAND;
@@ -198,7 +198,7 @@ impl Ports {
     }
 
     /// Step (2b) for the door of a module's OWN contract: `command` is the capability key the module's `commands.json` gives
-    /// that call, `declared` the module's declaration ([`ModuleRead::declared`](fs_interfaces::module::ModuleRead::declared)).
+    /// that call, `declared` the module's declaration ([`ModuleRead::declared`](fs_kernel_interfaces::module::ModuleRead::declared)).
     /// A contract method without a declared command is not served, and none with a `sees` parameter: this step gets no
     /// arguments and no proofs, so it can show nothing.
     ///

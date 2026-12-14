@@ -8,7 +8,7 @@ use fs_objects::ObjectId;
 use uuid::Uuid;
 
 use super::problem::invalid_request;
-use fs_interfaces::common_capnp::uuid as wire;
+use fs_kernel_interfaces::common_capnp::uuid as wire;
 
 /// Write a uuid (`None` = all zero).
 pub fn write_uuid(mut out: wire::Builder<'_>, id: Option<Uuid>) {

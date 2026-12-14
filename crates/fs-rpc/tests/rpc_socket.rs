@@ -8,9 +8,9 @@ use std::os::unix::fs::PermissionsExt;
 use std::rc::Rc;
 
 use capnp_rpc::new_client;
-use fs_interfaces::UNSUPPORTED_PROBLEM_TYPE;
-use fs_interfaces::Unsupported;
-use fs_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::UNSUPPORTED_PROBLEM_TYPE;
+use fs_kernel_interfaces::Unsupported;
+use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{Problem, bind_socket, connect, serve, unsupported};
 
 /// A `Blob` that always answers "not possible", to see the problem cross a real connection.

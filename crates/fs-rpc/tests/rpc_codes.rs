@@ -223,8 +223,8 @@ fn problems_become_codes_and_their_extensions_become_parameters() {
     assert_eq!(text(&other, "id"), Some("0190-abc"));
 }
 
-fn fs_rpc_unsupported(capability: &str, reason: &str) -> fs_interfaces::provider::Unsupported {
-    fs_interfaces::provider::Unsupported::new(capability, reason)
+fn fs_rpc_unsupported(capability: &str, reason: &str) -> fs_kernel_interfaces::provider::Unsupported {
+    fs_kernel_interfaces::provider::Unsupported::new(capability, reason)
 }
 
 #[test]

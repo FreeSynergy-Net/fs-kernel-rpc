@@ -2,8 +2,8 @@
 //!
 //! Pattern: Adapter (`Problem` <-> `Refusal`; the title is made from the kind). Mapping the errors of a store stays in the module.
 
-use fs_interfaces::module::{Refusal, kinds};
-use fs_interfaces::object::Keyed as _;
+use fs_kernel_interfaces::module::{Refusal, kinds};
+use fs_kernel_interfaces::object::Keyed as _;
 use fs_rpc::Problem;
 
 const PREFIX: &str = "form-source-";

@@ -2,8 +2,8 @@
 //!
 //! Pattern: Strategy (the parts of one module behind one interface).
 
-use fs_interfaces::module::{Applied, ClearedRevert, Context, ModuleRead, Refusal, StepRef};
-use fs_interfaces::object::Handlers;
+use fs_kernel_interfaces::module::{Applied, ClearedRevert, Context, ModuleRead, Refusal, StepRef};
+use fs_kernel_interfaces::object::Handlers;
 use fs_types::Utc;
 
 /// Pattern: Strategy - the parts of ONE module: its reading half ([`ModuleRead`], with its rules and its declaration),

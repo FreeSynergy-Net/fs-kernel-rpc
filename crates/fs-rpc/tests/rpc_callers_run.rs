@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use capnp::capability::Client;
 use capnp_rpc::new_client;
-use fs_interfaces::tasks_capnp::{items, tasks};
+use fs_kernel_interfaces::tasks_capnp::{items, tasks};
 use fs_rpc::{
     Caller, PerConnection, ServerIdentity, connect, run_until_signal_callers, stop_server,
 };

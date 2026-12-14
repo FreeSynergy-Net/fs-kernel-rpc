@@ -9,14 +9,14 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use fs_interfaces::formsource_capnp::form_source::{
+use fs_kernel_interfaces::formsource_capnp::form_source::{
     BlobParams, BlobResults, ChangesParams, ChangesResults, HelloParams, HelloResults,
     IntroduceParams, IntroduceResults, InvokeByParams, InvokeByResults, InvokeIfParams,
     InvokeIfResults, InvokeParams, InvokeResults, PageParams, PageResults, RevertParams,
     RevertResults, Server, TreeParams, TreeResults, WatchParams, WatchResults,
 };
-use fs_interfaces::module::{Page, Refusal};
-use fs_interfaces::owner::OwnerProblem;
+use fs_kernel_interfaces::module::{Page, Refusal};
+use fs_kernel_interfaces::owner::OwnerProblem;
 use fs_types::ProviderName;
 
 use super::wire::{problem_of, refusal_error, write_cursor, write_page};

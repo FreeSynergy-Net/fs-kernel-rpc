@@ -3,7 +3,7 @@
 //! Pattern: Template Method (hook) - both answers can only take away; there is no way to say "allow".
 //! Extends: `fs_kernel_rights::OwnerOnly`
 
-use fs_interfaces::module::{Ask, Context, HiddenReason};
+use fs_kernel_interfaces::module::{Ask, Context, HiddenReason};
 
 use crate::code::RefusalCode;
 

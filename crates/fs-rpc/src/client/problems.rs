@@ -8,7 +8,7 @@ use capnp::Error;
 use fs_objects::ObjectId;
 
 use crate::{Problem, is_unimplemented};
-use fs_interfaces::Unsupported;
+use fs_kernel_interfaces::Unsupported;
 
 const STORE_PREFIX: &str = "object store: invalid input: ";
 

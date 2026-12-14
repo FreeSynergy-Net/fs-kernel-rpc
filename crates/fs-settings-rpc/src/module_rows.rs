@@ -3,7 +3,7 @@
 //! Pattern: Adapter - `fs_settings` values and codes to the values (`Value`, `Refusal`) of the module contract; no storage here.
 //! Texts are no sentences: the label and the hint are the MF2 keys of the declaration (`setting-label-...`, `setting-about-...`).
 
-use fs_interfaces::module::{RecordView, Refusal, Value as Field, kinds};
+use fs_kernel_interfaces::module::{RecordView, Refusal, Value as Field, kinds};
 use fs_settings::{Coded, Declaration, Effective, Kind, SettingCode, Value};
 use fs_types::{BasicValue, Language, TimeZoneName};
 

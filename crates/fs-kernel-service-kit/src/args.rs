@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use fs_interfaces::module::Value;
+use fs_kernel_interfaces::module::Value;
 
 use crate::refusal::{BAD_ARGS, Failure, boxed};
 

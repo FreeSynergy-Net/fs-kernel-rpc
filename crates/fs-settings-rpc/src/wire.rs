@@ -6,7 +6,7 @@
 use crate::Coded;
 use std::collections::BTreeMap;
 
-use fs_interfaces::common_capnp::problem;
+use fs_kernel_interfaces::common_capnp::problem;
 use fs_rpc::Problem;
 use fs_settings::{
     Place, ProfileName, ProfileRef, ProfileSet, ProgramName, Raw, Scope, SettingCode, SettingKey,

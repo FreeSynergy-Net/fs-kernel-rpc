@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use capnp_rpc::new_client;
-use fs_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{
     Beat, BeatError, Beating, ServerIdentity, Serving, Shared, ask_beat, run_until_signal_serving,
 };

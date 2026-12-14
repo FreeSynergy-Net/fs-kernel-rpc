@@ -3,9 +3,9 @@
 //! Pattern: Test helper (Object Mother) - the tests ask in one line.
 
 use crate::filter_support::*;
-use fs_interfaces::common_capnp::condition_spec;
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::object::ConditionSpec;
+use fs_kernel_interfaces::common_capnp::condition_spec;
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::object::ConditionSpec;
 use fs_rpc::Problem;
 
 /// The WHOLE answer of one `page` call.

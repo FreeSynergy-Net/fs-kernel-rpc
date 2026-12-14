@@ -6,7 +6,7 @@
 use fs_objects::Envelope;
 
 use super::ids::{from_millis, read_object_id, to_millis, write_object_id};
-use fs_interfaces::common_capnp::envelope as wire;
+use fs_kernel_interfaces::common_capnp::envelope as wire;
 
 fn set_list(mut out: capnp::text_list::Builder<'_>, items: &[String]) {
     for (i, s) in (0u32..).zip(items) {

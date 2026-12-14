@@ -11,9 +11,9 @@ mod typed_support;
 use crate::typed_support::keys;
 use guarded_support::held::Held;
 
-use fs_interfaces::module::Actor;
-use fs_interfaces::object::{Budget, ConditionSpec, Permit, SECONDS, STEPS};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::module::Actor;
+use fs_kernel_interfaces::object::{Budget, ConditionSpec, Permit, SECONDS, STEPS};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Ports};
 use guarded_profile_support::{guarded, permit, plain, seat};
 use guarded_support::client::{ALICE, invoke, run};

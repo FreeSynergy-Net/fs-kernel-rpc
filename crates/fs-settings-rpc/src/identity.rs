@@ -15,9 +15,9 @@ pub fn os_user_of(caller: &Caller) -> Option<String> {
 /// The same as [`os_user_of`] for the caller a module call carries (`Context::caller`): the name, else the id; an origin without a living
 /// connection (none exists yet) says nobody.
 #[must_use]
-pub(crate) fn os_user_of_module(caller: &fs_interfaces::module::Caller) -> Option<String> {
+pub(crate) fn os_user_of_module(caller: &fs_kernel_interfaces::module::Caller) -> Option<String> {
     match caller {
-        fs_interfaces::module::Caller::Connection {
+        fs_kernel_interfaces::module::Caller::Connection {
             system_id,
             system_name,
         } => Some(system_name.clone().unwrap_or_else(|| system_id.clone())),

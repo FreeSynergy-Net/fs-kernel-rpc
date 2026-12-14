@@ -8,18 +8,18 @@
     clippy::result_large_err
 )]
 
-use fs_interfaces::module::kinds;
+use fs_kernel_interfaces::module::kinds;
 use std::cell::RefCell;
 use std::io;
 use std::path::PathBuf;
 
-use fs_interfaces::module::{
+use fs_kernel_interfaces::module::{
     Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
     ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
 };
-use fs_interfaces::object::{Handlers, Registry};
-use fs_interfaces::owner::fake::person;
-use fs_interfaces::owner::{LocalOwner, OwnerProblem};
+use fs_kernel_interfaces::object::{Handlers, Registry};
+use fs_kernel_interfaces::owner::fake::person;
+use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_kernel_rights::OwnerOnly;
 use fs_kernel_service_shell::{DataDir, ModuleName, ModuleService, ServiceStart};
 use fs_rpc::ServerIdentity;

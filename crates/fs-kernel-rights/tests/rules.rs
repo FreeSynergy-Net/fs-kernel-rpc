@@ -4,12 +4,12 @@
 
 use std::sync::{Arc, Mutex};
 
-use fs_interfaces::decision::{Decide, Ruling};
-use fs_interfaces::module::{
+use fs_kernel_interfaces::decision::{Decide, Ruling};
+use fs_kernel_interfaces::module::{
     Actor, Allowed, Ask, Caller, Connection, Context, Denied, HiddenReason, READ_COMMAND,
     REVERT_COMMAND, RightsRules, START_COMMAND, Verdict, WATCH_COMMAND,
 };
-use fs_interfaces::owner::fake::{person, sample};
+use fs_kernel_interfaces::owner::fake::{person, sample};
 use fs_kernel_rights::{
     CommandSet, FieldRef, InstallationOwner, NO_CONNECTION, NOT_A_PERSON, NOT_THE_OWNER, Nothing,
     OnlyCommands, OwnerExtra, OwnerOnly, READ_ONLY, RefusalCode,

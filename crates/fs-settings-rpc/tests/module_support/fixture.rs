@@ -3,7 +3,7 @@
 //! Pattern: Template Method (the rules are the suite's; this file is the fixture). Level 1.
 #![allow(dead_code)]
 
-use fs_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_kernel_module::{
     CommandKind, DeclaredCommand, DeclaredForm, FormSourceFixture, Param, Sample, Verify,
 };

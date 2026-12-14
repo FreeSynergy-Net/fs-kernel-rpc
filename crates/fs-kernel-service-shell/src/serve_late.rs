@@ -9,7 +9,7 @@ use std::process::ExitCode;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use fs_interfaces::owner::LocalOwner;
+use fs_kernel_interfaces::owner::LocalOwner;
 use fs_rpc::{NotSetUpYet, Serving, run_until_signal_serving};
 
 use crate::log::Log;

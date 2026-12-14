@@ -5,7 +5,7 @@
 
 use capnp::capability::FromClientHook;
 
-use fs_interfaces::Capabilities;
+use fs_kernel_interfaces::Capabilities;
 
 /// The capabilities of one server that a call may use, taken from its root when connecting.
 ///

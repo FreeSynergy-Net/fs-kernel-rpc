@@ -14,12 +14,12 @@ use crate::typed_support::keys;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::{Actor, KEY_SHOWN_MAX};
-use fs_interfaces::object::{
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::module::{Actor, KEY_SHOWN_MAX};
+use fs_kernel_interfaces::object::{
     Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS, Trail,
 };
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Ports, Run};
 use fs_types::Utc;
 use guarded_support::client::{ALICE, invoke_if, run};
@@ -38,7 +38,7 @@ impl Permits for Lists {
             Budget::of([
                 (STEPS, 100),
                 (SECONDS, 3600),
-                (fs_interfaces::object::DEPTH, 4),
+                (fs_kernel_interfaces::object::DEPTH, 4),
             ]),
         );
         Box::pin(std::future::ready(Ok(permit.expect("a permit"))))

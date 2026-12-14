@@ -7,10 +7,10 @@ use crate::typed_support::keys;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::Actor;
-use fs_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::module::Actor;
+use fs_kernel_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Ports, Run};
 use fs_types::Utc;
 
@@ -25,7 +25,7 @@ impl Permits for FakePermits {
     fn permit<'a>(&'a self, profile: &'a ProfileRef) -> Reply<'a, Permit> {
         let found = self.0.get(profile.name()).cloned();
         Box::pin(std::future::ready(found.ok_or_else(|| {
-            fs_interfaces::module::Refusal::forbidden("unknown-profile")
+            fs_kernel_interfaces::module::Refusal::forbidden("unknown-profile")
         })))
     }
 }

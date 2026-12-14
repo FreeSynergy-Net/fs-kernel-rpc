@@ -4,10 +4,10 @@
 //! Pattern: Test double (Spy + Stub) - split from `mod.rs` (300-line rule).
 #![allow(dead_code, clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::module::kinds;
+use fs_kernel_interfaces::module::kinds;
 use std::cell::{Cell, RefCell};
 
-use fs_interfaces::module::{FeedBreak, FeedLoss, Page, Refusal};
+use fs_kernel_interfaces::module::{FeedBreak, FeedLoss, Page, Refusal};
 
 /// The scopes of the notes module: the ids of its first notes (an alias resolves to an id, anything else is unknown).
 const KNOWN: [&str; 3] = ["note-1", "note-2", "note-3"];

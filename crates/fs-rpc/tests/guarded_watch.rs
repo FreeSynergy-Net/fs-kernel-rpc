@@ -9,10 +9,10 @@ mod guarded_support;
 mod link;
 mod typed_support;
 
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::Actor;
-use fs_interfaces::object::Keyed as _;
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::module::Actor;
+use fs_kernel_interfaces::object::Keyed as _;
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{Caller, Ports, WATCH_COMMAND};
 use fs_types::Utc;
 use guarded_profile_support::{FakePermits, permit, start};

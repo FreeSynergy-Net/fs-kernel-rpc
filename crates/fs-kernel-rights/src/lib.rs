@@ -3,7 +3,7 @@
 //! Pattern: Strategy (`RightsRules`) + Template Method - [`OwnerOnly`] is the parent, [`OwnerExtra`] the difference of a
 //! module. This is only the ANSWER the door asks: `fs_rpc::Guarded` decides when it is asked and enforces it. A handler
 //! never imports this crate.
-//! Extends: `fs_interfaces::module::RightsRules`
+//! Extends: `fs_kernel_interfaces::module::RightsRules`
 
 #![forbid(unsafe_code)]
 

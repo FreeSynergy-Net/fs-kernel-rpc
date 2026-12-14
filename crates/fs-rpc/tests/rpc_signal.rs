@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use capnp_rpc::new_client;
-use fs_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{ServerIdentity, Serving, Shared, bind_socket, run_until_signal_serving};
 use rustix::process::{Signal, getpid, kill_process};
 

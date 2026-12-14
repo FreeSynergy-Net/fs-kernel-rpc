@@ -6,8 +6,8 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use fs_interfaces::module::{ModuleCore, Refusal, Sees, Value};
-use fs_interfaces::object::{Command, ObjectRef, PROVABLE, Proven, Sight, Stamped, not_shown};
+use fs_kernel_interfaces::module::{ModuleCore, Refusal, Sees, Value};
+use fs_kernel_interfaces::object::{Command, ObjectRef, PROVABLE, Proven, Sight, Stamped, not_shown};
 use fs_types::{CheckedName as _, KindName};
 
 use super::super::conn::Conn;

@@ -8,13 +8,13 @@ mod tree_support;
 mod typed_support;
 
 use crate::typed_support::{AllowAll, key, kind, no, sight, yes};
-use fs_interfaces::decision::Decide;
-use fs_interfaces::module::{
+use fs_kernel_interfaces::decision::Decide;
+use fs_kernel_interfaces::module::{
     Allowed, Ask, Context, Denied, HiddenReason, PageQuery, RightsRules, Verdict,
 };
-use fs_interfaces::object::Keyed as _;
-use fs_interfaces::object::{Command, Dispatch, Link, PROVABLE, ProofAsk};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::object::Keyed as _;
+use fs_kernel_interfaces::object::{Command, Dispatch, Link, PROVABLE, ProofAsk};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_rights::{KindSet, OwnerOnly, PublishedRead};
 use fs_rpc::{Caller, Guarded, NeighbourRead, NoPermits, Ports, ProviderName, Reader, ReaderList};
 use fs_types::CheckedName;

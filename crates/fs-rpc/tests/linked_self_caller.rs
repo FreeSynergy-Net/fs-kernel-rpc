@@ -7,8 +7,8 @@ mod guarded_support;
 mod linked_support;
 mod typed_support;
 
-use fs_interfaces::module::Actor;
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::module::Actor;
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{
     ActorOfConnection, AllBots, Caller, FixedPerson, OsUserIsPerson, ServerIdentity, Serving,
     Start, hold_linked, own_user_id,

@@ -4,12 +4,12 @@
 //! from outside: a proof that was not redeemed still lets a good command through afterwards.
 
 use crate::typed_support::{facts, key as typed_key, keys as typed_keys, kind, sight};
-use fs_interfaces::object::Keyed as _;
+use fs_kernel_interfaces::object::Keyed as _;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use fs_interfaces::module::{Actor, CommandFacts, Declaration, Refusal};
-use fs_interfaces::object::{
+use fs_kernel_interfaces::module::{Actor, CommandFacts, Declaration, Refusal};
+use fs_kernel_interfaces::object::{
     Budget, Command, DEPTH, Dispatch, Frame, Permit, Permits, ProfileRef, Proof, ProofAsk, Reply,
     Router, SECONDS, STEPS, not_shown,
 };

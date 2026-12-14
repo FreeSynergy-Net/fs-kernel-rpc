@@ -6,18 +6,18 @@
 #![allow(clippy::unnecessary_literal_bound)]
 
 use crate::typed_support::{no, yes};
-use fs_interfaces::module::kinds;
+use fs_kernel_interfaces::module::kinds;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
-use fs_interfaces::decision::Decide;
-use fs_interfaces::module::{
+use fs_kernel_interfaces::decision::Decide;
+use fs_kernel_interfaces::module::{
     Allowed, Applied, Ask, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context,
     Declaration, Denied, HiddenReason, ModuleCore, ModuleRead, Page, PageQuery, RecordView,
     Refusal, RightsRules, StepRef, Verdict,
 };
-use fs_interfaces::object::{Command, Stamped};
+use fs_kernel_interfaces::object::{Command, Stamped};
 use fs_types::Utc;
 
 pub(super) type Log = Arc<Mutex<Vec<String>>>;

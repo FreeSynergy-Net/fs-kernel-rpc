@@ -71,7 +71,7 @@ fn core_over(spy: &Arc<Spy>) -> SettingsCore<Spy> {
         program,
         catalog(),
         spy.clone(),
-        fs_interfaces::owner::fake::person(module_support::PERSON),
+        fs_kernel_interfaces::owner::fake::person(module_support::PERSON),
     )
 }
 

@@ -14,8 +14,8 @@ mod typed_support;
 
 use guarded_support::held::Held;
 
-use fs_interfaces::module::fake::{CREATE as FAKE_CREATE, OwnerOnlyModule, SET as FAKE_SET};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::module::fake::{CREATE as FAKE_CREATE, OwnerOnlyModule, SET as FAKE_SET};
+use fs_kernel_interfaces::owner::fake::person;
 use guarded_support::client::*;
 use guarded_support::{CREATE, SET};
 

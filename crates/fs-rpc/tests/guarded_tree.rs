@@ -8,9 +8,9 @@ mod tree_support;
 mod typed_support;
 
 use capnp::capability::FromClientHook;
-use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::Value;
-use fs_interfaces::object::{Disclosure, Dispatch};
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::module::Value;
+use fs_kernel_interfaces::object::{Disclosure, Dispatch};
 use fs_kernel_module::conformance::run_conformance;
 use fs_kernel_module::{DeclaredCommand, DeclaredForm, FormSourceFixture, Sample, TreeCase};
 use fs_rpc::{Caller, PerConnection};

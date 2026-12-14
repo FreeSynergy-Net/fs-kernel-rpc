@@ -5,7 +5,7 @@
 
 use std::io;
 
-use fs_interfaces::object::{Keyed as _, Router};
+use fs_kernel_interfaces::object::{Keyed as _, Router};
 use fs_kernel_rights::KindSet;
 use fs_types::CheckedName;
 

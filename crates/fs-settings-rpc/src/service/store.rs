@@ -5,7 +5,7 @@
 use crate::Coded;
 use std::rc::Rc;
 
-use fs_interfaces::common_capnp::subscription;
+use fs_kernel_interfaces::common_capnp::subscription;
 use fs_rpc::{READ_COMMAND, WATCH_COMMAND};
 use fs_settings::{
     InstanceStore, ProfileCode, ProfileSet, Scope, SettingCode, SettingKey, SettingsStore,

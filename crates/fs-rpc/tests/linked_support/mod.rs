@@ -10,8 +10,8 @@ use std::thread::ThreadId;
 use std::time::Duration;
 
 use capnp::capability::Client;
-use fs_interfaces::object::{Keyed, Registry};
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::object::{Keyed, Registry};
+use fs_kernel_interfaces::owner::fake::person;
 use fs_rpc::{
     Caller, CatalogFile, Composition, Guarded, Made, Maker, PerConnection, Redeemable, Start, Stop,
     Underway,

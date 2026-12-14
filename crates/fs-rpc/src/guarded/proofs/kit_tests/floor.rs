@@ -4,8 +4,8 @@
 //! Counter-proofs (mutants, run by hand): no profile step in `door.rs` (`read_door`); no `audience.is_empty()` in `door.rs`;
 //! no `held_by.is_empty()` in `Proofs::redeem`.
 
-use fs_interfaces::module::Actor;
-use fs_interfaces::object::{Dispatch, ProofAsk, Redeem, Sight, not_shown};
+use fs_kernel_interfaces::module::Actor;
+use fs_kernel_interfaces::object::{Dispatch, ProofAsk, Redeem, Sight, not_shown};
 
 use super::super::super::seat::MADE;
 use super::super::table::Asker;

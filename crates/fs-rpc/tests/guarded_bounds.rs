@@ -10,7 +10,7 @@ mod guarded_support;
 mod link;
 mod typed_support;
 
-use fs_interfaces::formsource_capnp::{form_source, value};
+use fs_kernel_interfaces::formsource_capnp::{form_source, value};
 use fs_rpc::Problem;
 use guarded_support::client::{ports, run};
 use guarded_support::held::Held;
