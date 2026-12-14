@@ -6,7 +6,7 @@
 //!
 //! ```toml
 //! # one table per calling module (its provider name); the profile is `seat.<name>`
-//! [groups]
+//! [group]
 //! commands = ["person.facts"]
 //! ```
 

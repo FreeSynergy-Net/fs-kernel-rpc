@@ -22,6 +22,8 @@ mod owner_service;
 mod ports;
 mod proofs;
 mod published;
+#[cfg(test)]
+mod read_link_seat_tests;
 mod read_words;
 mod reader;
 mod reader_list;

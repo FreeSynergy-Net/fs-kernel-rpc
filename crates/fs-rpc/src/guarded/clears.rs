@@ -25,12 +25,14 @@ impl Ports {
             if cx.actor() == Actor::Person {
                 return Ok(());
             }
+            // A read link between modules is held to ITS OWN profile and bound, and decided by it ALONE: a refusal is final,
+            // it never falls through to `seat.<provider>` (no widening). It is a module seat too, so this comes first.
+            if let Some(standing) = &seat.standing {
+                return self.clears_standing(&standing.profile, stamped).await;
+            }
             // A module seat is held to `seat.<provider>`, read at every call: it has no run, so the stamp carries no profile.
             if let Some(module) = cx.module_seat() {
                 return self.clears_module(module, stamped);
-            }
-            if let Some(standing) = &seat.standing {
-                return self.clears_standing(&standing.profile, stamped).await;
             }
             return Err(Permit::empty()
                 .check(stamped, &Used::default())

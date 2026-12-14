@@ -11,6 +11,10 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] L5-P2c: `fs-settings-rpc` hub reads `Context::program()` from the stamp, never the `program` argument (with C4, needs the schema branch `settings-program-from-stamp-r2`).
 - [ ] L5-P4: socket mode proof of a module seat (D1: key via `seatAs`, or pid -> executable); row R8. Until then socket mode gives no module seat (fail closed).
 - [ ] Contract card (fs-kernel-interfaces): `Stamped::profile()` should fall back to `Context::module_seat().profile()`, so `Permit::check` works for a module seat; rpc uses `Permit::lists` in `clears_module` meanwhile.
-- [ ] `neighbour_seat` and the redeemer's `held_by` move onto `Attested` (Strangler Fig); `doors` gate (fs-tool-release) must list `Attested::context_for` as the only caller of `ModuleSeat::verified_by_door` / `Context::as_module_seat` (review MUST-2).
+- [x] 14.12.2026 `neighbour_seat` moved onto `Attested::Module` (L5-Q1: one stamp site, `in_run(neighbour-read)` and standing kept, standing-first in `clears_stamp`, rows K1-K7, mutants N1-N5).
+- [ ] L5-Q2: the redeemer (`redeemer_for` -> `bot_seat`, `linked/maker.rs`) moves onto `Attested::Module(held_by)` with a `redeem`-only standing, as `neighbour_seat` did. Until then the redeem path keeps a bot seat WITHOUT a module identity: name it in the 0.7.0 release note.
+- [ ] L5-Q1b: `doors` gate (fs-tool-release) lists `Attested::context_for` as the only caller of `ModuleSeat::verified_by_door` / `Context::as_module_seat` (review MUST-2); check it still passes now that `neighbour_seat` has no own call.
+- [ ] Card in fs-module-person (`src/neighbours.rs:33 from_neighbour`): a copy of `NeighbourMark::of`; use `fs_rpc::NeighbourMark::of(cx)` (one rule, one place; §7a.8).
+- [ ] Card (fs-settings-rpc `identity.rs:22`, here and in fs-module-setting): the log label `os_user_of_module` reads `system_name`; a read-link seat now carries the connection's own name (not the holder key) there. Log only, no right; to read `Context::module_seat()` for the label when it exists.
 - [ ] Row for the MCP `BotSeat` (fs-mcp) against a seat-only command (R3 part), and a door-level row over the wire in socket mode.
 

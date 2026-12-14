@@ -17,10 +17,10 @@ use fs_interfaces::module::{
     Invocation, Refusal,
 };
 use fs_interfaces::object::{Command, ProfileRef, Stamped};
-use fs_types::{CheckedName, Utc};
+use fs_types::Utc;
 
 use super::WATCH_COMMAND;
-use super::attested::{Attested, nobody};
+use super::attested::Attested;
 use super::exits::leaving;
 use super::neighbour::NEIGHBOUR_READ;
 use super::own_words::own_words;
@@ -44,6 +44,8 @@ pub struct Seat {
     pub(super) run: Option<Rc<Run>>,
     /// The profile and the bound of a link that is no run (a read link between modules).
     pub(super) standing: Option<Standing>,
+    /// Kept alive for the life of the seat: the context ties to it (`Context::link`); dropping the seat ends the connection.
+    #[allow(dead_code)] // held, never read: its drop is the end of the connection
     connection: Connection,
 }
 
@@ -127,25 +129,22 @@ impl Ports {
         self.seat_asking(self.actor.as_ref(), caller, run, attested)
     }
 
-    /// The seat of a read link between modules: a BOT standing for NOBODY (a random reference of its own, so no rule that
-    /// goes by person gives it anybody's view), under the shipped profile `neighbour-read` (stamped here, never named by a
-    /// caller), held to `published`, its caller named by the holder's key. `None`: `caller` has no known person.
+    /// The seat of a read link between modules: the seat of the module `held_by` made by the ONE stamp site
+    /// ([`seat_attested`](Self::seat_attested), `Attested::Module`: a BOT standing for NOBODY), plus what makes it a READ link:
+    /// the reserved run name `neighbour-read` on the context (stamped here, never named by a caller; [`NeighbourMark`](super::neighbour::NeighbourMark)
+    /// reads it) and a standing under that shipped profile, held to `published`. Step (2b) asks the standing FIRST and decides by
+    /// it alone; the module seat `seat.<held_by>` is never asked for it. `None`: `caller` has no known person, or `held_by`
+    /// maps to no profile name.
     pub(super) fn neighbour_seat(
         &self,
         caller: &Caller,
         held_by: &ProviderName,
         published: Published,
     ) -> Option<Seat> {
-        let mut seat = self.bot_seat(caller)?;
         let profile = ProfileRef::named(NEIGHBOUR_READ).ok()?;
-        let who = WhoCaller::Connection {
-            system_id: caller.id().to_owned(),
-            system_name: Some(held_by.as_str().to_owned()),
-        };
-        let nobody = nobody()?;
-        let cx = Context::from_connection(who, Actor::Bot, nobody)
-            .over(&seat.connection)
-            .in_run(profile.clone());
+        let attested = Attested::Module(held_by.clone());
+        let mut seat = self.seat_asking(&AllBots, caller, None, Some(attested))?;
+        let cx = seat.context().in_run(profile.clone());
         seat.cx = RefCell::new(cx);
         seat.standing = Some(Standing { profile, published });
         Some(seat)

@@ -20,9 +20,9 @@ const FACTS: &str = "person.facts";
 const SEAL: &str = "person.seal";
 const PLAIN: &str = "person.plain";
 
-/// The data a called module ships: `groups` may call `person.facts`; `other` something else.
+/// The data a called module ships: `group` may call `person.facts`; `other` something else.
 const SHIPPED: &str =
-    "[groups]\ncommands = [\"person.facts\"]\n[other]\ncommands = [\"person.plain\"]\n";
+    "[group]\ncommands = [\"person.facts\"]\n[other]\ncommands = [\"person.plain\"]\n";
 
 fn declaration() -> Declaration {
     let of = |key| facts(key, "Person", "Read");
@@ -112,7 +112,7 @@ async fn r4_a_module_seat_that_is_not_listed_is_refused() {
 async fn r5_the_right_module_seat_is_answered() {
     let ports = ports();
     let seat = ports
-        .seat_attested(&caller(), None, module("groups"))
+        .seat_attested(&caller(), None, module("group"))
         .expect("a seat");
     let r = asked(&ports, &seat, FACTS).await;
     assert!(r.is_ok(), "{r:?}");
@@ -120,7 +120,7 @@ async fn r5_the_right_module_seat_is_answered() {
     let cx = seat.context();
     assert_eq!(cx.actor(), Actor::Bot);
     assert!(cx.run().is_none() && !cx.in_person());
-    assert_eq!(cx.module_seat().map(|s| s.name().as_str()), Some("groups"));
+    assert_eq!(cx.module_seat().map(|s| s.name().as_str()), Some("group"));
     assert_ne!(cx.person(), &person(ALICE));
     // What the profile does not list stays refused, a listed word of another seat likewise.
     assert_eq!(detail(asked(&ports, &seat, PLAIN).await), "outside-profile");
@@ -130,7 +130,7 @@ async fn r5_the_right_module_seat_is_answered() {
 async fn r6_a_module_seat_on_a_people_only_command_is_refused() {
     let ports = ports();
     let seat = ports
-        .seat_attested(&caller(), None, module("groups"))
+        .seat_attested(&caller(), None, module("group"))
         .expect("a seat");
     assert_eq!(detail(asked(&ports, &seat, SEAL).await), "human-only");
 }
@@ -139,7 +139,7 @@ async fn r6_a_module_seat_on_a_people_only_command_is_refused() {
 async fn r7_no_run_starts_under_a_seat_profile() {
     let ports = ports();
     let by = ports.seat(&caller(), None).expect("a seat");
-    let asked = ProfileRef::named("seat.groups").expect("a name");
+    let asked = ProfileRef::named("seat.group").expect("a name");
     let no = ports
         .start_run(&by, asked, Frame::new("w", "i"), Utc::from_millis(0))
         .await;
@@ -161,7 +161,7 @@ async fn no_seat_for_a_run_or_for_a_name_without_a_profile() {
     // A module seat that belongs to a run: no seat at all.
     assert!(
         ports
-            .seat_attested(&caller(), Some(run), module("groups"))
+            .seat_attested(&caller(), Some(run), module("group"))
             .is_none()
     );
     // A name that maps to no profile name (upper case): no seat at all, fail closed.
@@ -177,7 +177,7 @@ async fn m2_the_module_and_the_program_never_come_from_the_wire() {
     let ports = ports();
     let seat = ports.seat(&caller(), None).expect("a seat");
     // The peer says anything about itself (`introduce`): history only, never a seat and never a program.
-    seat.introduce(Claimed::new("groups", "x", "y"));
+    seat.introduce(Claimed::new("group", "x", "y"));
     assert!(seat.context().module_seat().is_none());
     assert!(seat.context().program().is_none());
     assert_eq!(detail(asked(&ports, &seat, FACTS).await), "seat-only");
@@ -191,7 +191,7 @@ async fn m2_the_module_and_the_program_never_come_from_the_wire() {
     assert!(host.context().module_seat().is_none());
 }
 
-/// A store that grants everything, as a person may have written `seat.groups` into it.
+/// A store that grants everything, as a person may have written `seat.group` into it.
 struct Grants;
 
 impl Permits for Grants {
@@ -215,7 +215,7 @@ async fn k1_a_store_that_grants_a_seat_profile_gets_nothing() {
     .with_permits(Grants)
     .with_seat_profiles(none);
     let seat = ports
-        .seat_attested(&caller(), None, module("groups"))
+        .seat_attested(&caller(), None, module("group"))
         .expect("a seat");
     assert_eq!(detail(asked(&ports, &seat, FACTS).await), "outside-profile");
     // The default ports have no seat data at all: nobody may call anything.
@@ -225,7 +225,7 @@ async fn k1_a_store_that_grants_a_seat_profile_gets_nothing() {
     )
     .with_permits(Grants);
     let seat = bare
-        .seat_attested(&caller(), None, module("groups"))
+        .seat_attested(&caller(), None, module("group"))
         .expect("a seat");
     assert_eq!(detail(asked(&bare, &seat, FACTS).await), "outside-profile");
 }
