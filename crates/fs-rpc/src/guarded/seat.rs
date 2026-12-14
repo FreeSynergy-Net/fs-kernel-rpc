@@ -14,13 +14,13 @@ use std::rc::Rc;
 
 use fs_interfaces::module::{
     Actor, Caller as WhoCaller, Claimed, CommandFacts, Connection, Context, Declaration,
-    Invocation, Refusal, Value,
+    Invocation, Refusal,
 };
-use fs_interfaces::object::{Command, Permit, ProfileRef, Stamped, Used};
-use fs_types::{BasicValue, CheckedName, PersonArt, PersonRef, Reference, Utc};
+use fs_interfaces::object::{Command, ProfileRef, Stamped};
+use fs_types::{CheckedName, Utc};
 
 use super::WATCH_COMMAND;
-use super::conditions::{ABOUT_RUN, ABOUT_SENDER};
+use super::attested::{Attested, nobody};
 use super::exits::leaving;
 use super::neighbour::NEIGHBOUR_READ;
 use super::own_words::own_words;
@@ -41,16 +41,16 @@ thread_local! {
 /// Not `Clone`: one connection, one seat.
 pub struct Seat {
     cx: RefCell<Context>,
-    run: Option<Rc<Run>>,
+    pub(super) run: Option<Rc<Run>>,
     /// The profile and the bound of a link that is no run (a read link between modules).
-    standing: Option<Standing>,
+    pub(super) standing: Option<Standing>,
     connection: Connection,
 }
 
 /// Pattern: Value Object - what a read link is held to: the shipped profile and the records it may be shown.
-struct Standing {
-    profile: ProfileRef,
-    published: Published,
+pub(super) struct Standing {
+    pub(super) profile: ProfileRef,
+    pub(super) published: Published,
 }
 
 impl Seat {
@@ -110,7 +110,21 @@ impl Ports {
     /// stays refused for it. `None`: the connection has no known person, or the run works for somebody else (fail closed).
     #[must_use]
     pub fn seat(&self, caller: &Caller, run: Option<Rc<Run>>) -> Option<Seat> {
-        self.seat_asking(self.actor.as_ref(), caller, run)
+        self.seat_attested(caller, run, None)
+    }
+
+    /// [`seat`](Self::seat) for a connection whose HOST attests what it proved about the peer (`attested`), the ONE entry that
+    /// applies it ([`Attested`]): a program makes the context `of_program`; a module makes a seat of that module, a BOT
+    /// standing for nobody, held to `seat.<provider>`, with NO run (`None` for a run: fail closed). The
+    /// door never reads either from the wire; `None` = the host proved nothing, so there is no program and no module seat.
+    #[must_use]
+    pub fn seat_attested(
+        &self,
+        caller: &Caller,
+        run: Option<Rc<Run>>,
+        attested: Option<Attested>,
+    ) -> Option<Seat> {
+        self.seat_asking(self.actor.as_ref(), caller, run, attested)
     }
 
     /// The seat of a read link between modules: a BOT standing for NOBODY (a random reference of its own, so no rule that
@@ -128,11 +142,7 @@ impl Ports {
             system_id: caller.id().to_owned(),
             system_name: Some(held_by.as_str().to_owned()),
         };
-        let nobody = PersonRef {
-            id: Reference::parse(&format!("urn:uuid:{}", uuid::Uuid::new_v4())).ok()?,
-            art: PersonArt::Person,
-            abzug: None,
-        };
+        let nobody = nobody()?;
         let cx = Context::from_connection(who, Actor::Bot, nobody)
             .over(&seat.connection)
             .in_run(profile.clone());
@@ -143,7 +153,7 @@ impl Ports {
 
     /// A seat without a run that is a BOT whatever the actor source of these ports says: for a link between modules.
     pub(crate) fn bot_seat(&self, caller: &Caller) -> Option<Seat> {
-        self.seat_asking(&AllBots, caller, None)
+        self.seat_asking(&AllBots, caller, None, None)
     }
 
     fn seat_asking(
@@ -151,6 +161,7 @@ impl Ports {
         actors: &dyn ActorOfConnection,
         caller: &Caller,
         run: Option<Rc<Run>>,
+        attested: Option<Attested>,
     ) -> Option<Seat> {
         let person = self.person.person(caller)?;
         if run.as_ref().is_some_and(|r| *r.person() != person) {
@@ -165,7 +176,8 @@ impl Ports {
             None => actors.actor(caller),
         };
         let connection = Connection::new();
-        let mut cx = Context::from_connection(who, actor, person).over(&connection);
+        let mut cx =
+            Attested::context_for(attested, who, (actor, person), &connection, run.as_deref())?;
         if let Some(run) = &run {
             cx = cx.in_run(run.profile().clone());
         }
@@ -226,64 +238,5 @@ impl Ports {
             return Err(Refusal::forbidden("run-seat"));
         }
         self.clears_stamp(seat, &stamped).await
-    }
-
-    /// Step (2b) for `stamped`, made on `seat` ([`Seat::stamp`]). A seat without a run: a person is unchanged, anyone else gets the empty
-    /// permit. A seat of a run: the permits of its lineage (unknown or unreadable = refused), one step charged and checked,
-    /// the conditions asked, and the go-ahead for THIS command ([`Cleared::is_for`](fs_interfaces::object::Cleared::is_for)).
-    ///
-    /// # Errors
-    /// `forbidden`: outside the profile.
-    pub(crate) async fn clears_stamp(&self, seat: &Seat, stamped: &Stamped) -> Result<(), Refusal> {
-        let (cx, at) = (stamped.who(), stamped.at());
-        let Some(run) = seat.run() else {
-            if cx.actor() == Actor::Person {
-                return Ok(());
-            }
-            if let Some(standing) = &seat.standing {
-                return self.clears_standing(&standing.profile, stamped).await;
-            }
-            return Err(Permit::empty()
-                .check(stamped, &Used::default())
-                .err()
-                .unwrap_or_else(|| Refusal::forbidden("no-profile")));
-        };
-        let permits = run.permits(self.permits.as_ref()).await?;
-        let used = run.charge(&permits)?;
-        let Some(permit) = permits.last() else {
-            return Err(Refusal::forbidden("no-profile"));
-        };
-        let asked = permit.check(stamped, &used)?;
-        let answers = match &self.conditions {
-            Some(conditions) => {
-                let facts = [
-                    Value::new(ABOUT_RUN, run.id()),
-                    Value::new(ABOUT_SENDER, &cx.person().id.canonical()),
-                ];
-                conditions.ask(asked.conditions(), &facts, at).await
-            }
-            None => vec![fs_interfaces::object::Answer::Open; asked.conditions().len()],
-        };
-        let cleared = asked.answered(&answers)?;
-        if !cleared.is_for(stamped) {
-            return Err(Refusal::forbidden("outside-profile"));
-        }
-        Ok(())
-    }
-
-    /// Step (2b) for a seat under a standing profile: the permit is read at every call, nothing is charged, and a
-    /// condition (which nobody asks here) refuses.
-    async fn clears_standing(
-        &self,
-        profile: &ProfileRef,
-        stamped: &Stamped,
-    ) -> Result<(), Refusal> {
-        let permit = self.permits.permit(profile).await?;
-        let asked = permit.check(stamped, &Used::default())?;
-        let open = vec![fs_interfaces::object::Answer::Open; asked.conditions().len()];
-        if !asked.answered(&open)?.is_for(stamped) {
-            return Err(Refusal::forbidden("outside-profile"));
-        }
-        Ok(())
     }
 }

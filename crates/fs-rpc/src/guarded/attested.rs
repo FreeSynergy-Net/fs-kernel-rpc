@@ -1,0 +1,65 @@
+//! What the HOST of a connection says it knows about the peer: the program, or the module.
+//!
+//! Pattern: Value Object (a closed value of two kinds) applied at ONE place ([`Attested::context_for`]). Deviation: none.
+//!
+//! The door never takes the program or the module from the wire ([`Claimed::program`](fs_interfaces::module::Claimed) is a
+//! call argument and is no proof). Only the layer that owns the connection - the starter, the composition root - hands one in,
+//! from what IT proved (an installed identity, a key it holds, a link it made). No host hands one: no program, no module seat.
+
+use fs_interfaces::module::{
+    Actor, Caller as WhoCaller, Connection, Context, ModuleSeat, ProgramName,
+};
+use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
+
+use super::run::Run;
+use crate::ProviderName;
+
+/// Pattern: Value Object - what the host attests about the other end of a connection. `#[non_exhaustive]`: a new kind of
+/// proof is a new variant, matched in [`Attested::context_for`] only.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Attested {
+    /// The connection belongs to this program (`Context::of_program`).
+    Program(ProgramName),
+    /// The connection is the seat of this module (`Context::as_module_seat`).
+    Module(ProviderName),
+}
+
+/// A person nobody is: a random reference of its own, so no rule that goes by person gives a module seat anybody's view.
+pub(super) fn nobody() -> Option<PersonRef> {
+    Some(PersonRef {
+        id: Reference::parse(&format!("urn:uuid:{}", uuid::Uuid::new_v4())).ok()?,
+        art: PersonArt::Person,
+        abzug: None,
+    })
+}
+
+impl Attested {
+    /// THE place that applies an attestation to the context of a connection.
+    ///
+    /// - `None`: the context of the connection, nothing more (no program, no module seat).
+    /// - `Program`: the same context, of that program.
+    /// - `Module`: a BOT standing for NOBODY with the seat of that module (held to `seat.<provider>` at step 2b), WITHOUT a run (a seat in a run is
+    ///   refused as `seat-only`; do not copy the shape of the read link, which puts its profile in a run). A name that maps to
+    ///   no profile, or a connection that belongs to a run: no seat at all (`None`, fail closed).
+    pub(super) fn context_for(
+        attested: Option<Self>,
+        who: WhoCaller,
+        (actor, person): (Actor, PersonRef),
+        connection: &Connection,
+        run: Option<&Run>,
+    ) -> Option<Context> {
+        let base = |actor, person| Context::from_connection(who, actor, person).over(connection);
+        match attested {
+            None => Some(base(actor, person)),
+            Some(Self::Program(program)) => Some(base(actor, person).of_program(program)),
+            Some(Self::Module(module)) => {
+                if run.is_some() {
+                    return None;
+                }
+                let seat = ModuleSeat::verified_by_door(module)?;
+                Some(base(Actor::Bot, nobody()?).as_module_seat(seat))
+            }
+        }
+    }
+}

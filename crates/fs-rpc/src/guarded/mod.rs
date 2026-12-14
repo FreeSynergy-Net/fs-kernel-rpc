@@ -1,7 +1,9 @@
 //! Rights in the module (Stufe 4, part 2): the wrapper [`Guarded`] that asks the rules of a module BEFORE every change.
 //! Pattern: Facade (declarations); the pattern of the parts stands in their own files.
 
+mod attested;
 mod blob;
+mod clears;
 mod conditions;
 mod conn;
 mod empty_door;
@@ -23,12 +25,17 @@ mod published;
 mod read_words;
 mod reader;
 mod reader_list;
+mod reserved;
 mod ruled;
 mod run;
 mod run_ids;
 mod screen;
 mod scrub;
 mod seat;
+#[cfg(test)]
+mod seat_only_tests;
+mod seat_profiles;
+mod shipped;
 #[cfg(test)]
 mod stamp_tests;
 mod steps;
@@ -40,6 +47,7 @@ mod wire;
 mod wire_read;
 mod wrapper;
 
+pub use attested::Attested;
 pub use conditions::{ABOUT_RUN, ABOUT_SENDER, Conditions};
 pub use hub::WatchHub;
 pub use neighbour::{NEIGHBOUR_READ, NeighbourMark, NeighbourRead};
@@ -55,6 +63,8 @@ pub use reader_list::ReaderList;
 pub use run::Run;
 pub use run_ids::{RandomRunIds, RunIds};
 pub use seat::Seat;
+pub use seat_profiles::{BadSeatProfiles, SeatProfiles};
+pub use shipped::{Shipped, ShippedProfiles};
 pub use steps::WHERE_MAX_EXAMINED;
 pub use wrapper::{Guarded, RunDoor};
 

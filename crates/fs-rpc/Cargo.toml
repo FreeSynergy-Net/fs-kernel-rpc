@@ -27,6 +27,8 @@ uuid = { version = "1", features = ["v4"] }
 getrandom = "0.4"
 sha2 = "0.11"
 hex = "0.4"
+# The data file of the seat profiles (`seat.<provider>`): TOML, the Rust standard for external configuration.
+toml = { version = "0.8", default-features = false, features = ["parse"] }
 
 [target.'cfg(unix)'.dependencies]
 # Who is on the other end of a Unix socket, and who runs this; the tests send themselves signals.

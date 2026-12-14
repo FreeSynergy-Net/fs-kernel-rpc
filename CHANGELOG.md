@@ -4,6 +4,11 @@ Version = tag.
 
 ## Unreleased
 
+0.7.0 (L5-P2, module-seat identity for `person.facts`; needs fs-interfaces next/0.7.0 at 3db79d4, dev pin, never release with it). Additive.
+- `Attested { Program(ProgramName) | Module(ProviderName) }` (new, `#[non_exhaustive]`): what the HOST proved about the peer. `Ports::seat_attested(caller, run, Option<Attested>)` is the one entry that applies it (`seat` = `None`): `Program` makes the context `of_program`; `Module` makes a BOT standing for nobody with `ModuleSeat::verified_by_door` (no seat when the name maps to no profile or the connection is a run's), WITHOUT `in_run`. `Guarded::with_attested` hands it to every connection of a door that serves one known peer. The door never reads the program or the module from the wire (`Claimed::program` stays a claim).
+- Step (2b): a module seat reads its permit `seat.<provider>` at every call and must list the command (`clears_module`; nothing charged). `Reserved::refuse_run`: nobody starts a run under `seat.*` (as `neighbour-read`).
+- `Shipped<P, S: ShippedProfiles>` (new Decorator over `Permits`, generalised from `NeighbourRead`, which is now one source of it) and `SeatProfiles::from_toml` (the data a called module ships: who may call which seat-only command; one table per calling module; every `seat.*` name is answered by the door, never by the store). New dependency `toml` (parse only).
+- Rows R1-R7 and counter-proofs in `guarded/seat_only_tests.rs`. Not here: a module seat is set only when the host hands `Attested::Module` (starter, P3); the link kind `callers_of`, the settings hub from the stamp and the socket mode are cards in CHECKLIST.md.
 - `fs-settings-rpc` of this repo is `publish = false`: the registry line of that crate (0.7-0.8) follows fs-module-setting, a second copy must not be published from here. No change of source.
 - Written with AI help (Claude Sonnet 5.5).
 

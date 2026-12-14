@@ -22,6 +22,7 @@ use capnp_rpc::new_client;
 use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::{ChangeRef, ModuleCore};
 
+use super::attested::Attested;
 use super::conn::Conn;
 use super::proofs::Proofs;
 use super::published::Published;
@@ -47,6 +48,9 @@ pub struct Guarded<M: ModuleCore> {
     pub(super) published: Published,
     /// The kinds whose read words the door answers; none unless the maker says so.
     pub(super) reads: ReadKinds,
+    /// What the host proved about the peer of EVERY connection this door serves (a door that serves one known peer, a link, or
+    /// a program's own window); never read from a call. Nothing unless the host says so.
+    attested: Option<Attested>,
 }
 
 impl<M: ModuleCore> Guarded<M> {
@@ -80,7 +84,16 @@ impl<M: ModuleCore> Guarded<M> {
             cursors: Rc::default(),
             published: Published::default(),
             reads: ReadKinds::default(),
+            attested: None,
         }
+    }
+
+    /// The same door whose connections the HOST attests (`Guarded::bootstrap` sets `Context::of_program` or the module seat from
+    /// it, never from `Claimed::program` or any argument of a call).
+    #[must_use]
+    pub fn with_attested(mut self, attested: Attested) -> Self {
+        self.attested = Some(attested);
+        self
     }
 
     /// [`new`](Self::new) with `clock` put into the ports ([`Ports::clock`]).
@@ -133,6 +146,7 @@ impl<M: ModuleCore> Guarded<M> {
                 cursors: self.cursors.clone(),
                 published: self.published.clone(),
                 reads: self.reads.clone(),
+                attested: self.attested.clone(),
             },
             run,
         }
@@ -166,7 +180,8 @@ impl<M: ModuleCore> Guarded<M> {
     }
 
     fn open(&self, caller: &Caller, run: Option<Rc<Run>>) -> form_source::Client {
-        self.connect_seat(self.ports.seat(caller, run).map(Rc::new))
+        let seat = self.ports.seat_attested(caller, run, self.attested.clone());
+        self.connect_seat(seat.map(Rc::new))
     }
 }
 

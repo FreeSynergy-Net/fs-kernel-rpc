@@ -18,8 +18,8 @@ use fs_interfaces::object::{
 use fs_types::{PersonRef, Utc};
 
 use super::exits::leaving;
-use super::neighbour::NeighbourMark;
 use super::ports::Ports;
+use super::reserved::Reserved;
 use super::seat::Seat;
 
 /// Pattern: Entity - one run. Made only by [`Ports::start_run`]; there is no way to change its profile or to reset what it used.
@@ -153,7 +153,7 @@ impl Ports {
         frame: Frame,
         at: Utc,
     ) -> Result<Rc<Run>, Refusal> {
-        NeighbourMark::refuse_run(&asked)?;
+        Reserved::refuse_run(&asked)?;
         let cx = by.context();
         let Some(parent) = by.run() else {
             if cx.actor() != Actor::Person {

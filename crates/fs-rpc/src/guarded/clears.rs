@@ -1,0 +1,89 @@
+//! Step (2b), the part that reads the permit of the seat: what the profile of the run (or of the module seat) allows.
+//!
+//! Pattern: Template Method step (one more step in the order of `steps.rs`) over the port `Permits`. Deviation: none.
+
+#![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
+
+use fs_interfaces::module::{Actor, ModuleSeat, Refusal, Value};
+use fs_interfaces::object::{Permit, ProfileRef, Stamped, Used};
+
+use super::conditions::{ABOUT_RUN, ABOUT_SENDER};
+use super::ports::Ports;
+use super::seat::Seat;
+use fs_types::BasicValue as _;
+
+impl Ports {
+    /// Step (2b) for `stamped`, made on `seat` ([`Seat::stamp`]). A seat without a run: a person is unchanged, anyone else gets the empty
+    /// permit. A seat of a run: the permits of its lineage (unknown or unreadable = refused), one step charged and checked,
+    /// the conditions asked, and the go-ahead for THIS command ([`Cleared::is_for`](fs_interfaces::object::Cleared::is_for)).
+    ///
+    /// # Errors
+    /// `forbidden`: outside the profile.
+    pub(crate) async fn clears_stamp(&self, seat: &Seat, stamped: &Stamped) -> Result<(), Refusal> {
+        let (cx, at) = (stamped.who(), stamped.at());
+        let Some(run) = seat.run() else {
+            if cx.actor() == Actor::Person {
+                return Ok(());
+            }
+            // A module seat is held to `seat.<provider>`, read at every call: it has no run, so the stamp carries no profile.
+            if let Some(module) = cx.module_seat() {
+                return self.clears_module(module, stamped).await;
+            }
+            if let Some(standing) = &seat.standing {
+                return self.clears_standing(&standing.profile, stamped).await;
+            }
+            return Err(Permit::empty()
+                .check(stamped, &Used::default())
+                .err()
+                .unwrap_or_else(|| Refusal::forbidden("no-profile")));
+        };
+        let permits = run.permits(self.permits.as_ref()).await?;
+        let used = run.charge(&permits)?;
+        let Some(permit) = permits.last() else {
+            return Err(Refusal::forbidden("no-profile"));
+        };
+        let asked = permit.check(stamped, &used)?;
+        let answers = match &self.conditions {
+            Some(conditions) => {
+                let facts = [
+                    Value::new(ABOUT_RUN, run.id()),
+                    Value::new(ABOUT_SENDER, &cx.person().id.canonical()),
+                ];
+                conditions.ask(asked.conditions(), &facts, at).await
+            }
+            None => vec![fs_interfaces::object::Answer::Open; asked.conditions().len()],
+        };
+        let cleared = asked.answered(&answers)?;
+        if !cleared.is_for(stamped) {
+            return Err(Refusal::forbidden("outside-profile"));
+        }
+        Ok(())
+    }
+
+    /// Step (2b) for a module seat: the permit `seat.<provider>` (shipped data) is read at every call and must list the command.
+    /// Nothing is charged and no condition is asked (a shipped permit has none). Not [`Permit::check`]: that reads the profile
+    /// from the run of the stamp, and a module seat sits in no run (card: the contract's `Stamped::profile` should give the seat's).
+    async fn clears_module(&self, seat: &ModuleSeat, stamped: &Stamped) -> Result<(), Refusal> {
+        let permit = self.permits.permit(seat.profile()).await?;
+        if !permit.lists(&stamped.command().what.command) {
+            return Err(Refusal::forbidden("outside-profile"));
+        }
+        Ok(())
+    }
+
+    /// Step (2b) for a seat under a standing profile: the permit is read at every call, nothing is charged, and a
+    /// condition (which nobody asks here) refuses.
+    async fn clears_standing(
+        &self,
+        profile: &ProfileRef,
+        stamped: &Stamped,
+    ) -> Result<(), Refusal> {
+        let permit = self.permits.permit(profile).await?;
+        let asked = permit.check(stamped, &Used::default())?;
+        let open = vec![fs_interfaces::object::Answer::Open; asked.conditions().len()];
+        if !asked.answered(&open)?.is_for(stamped) {
+            return Err(Refusal::forbidden("outside-profile"));
+        }
+        Ok(())
+    }
+}
