@@ -171,3 +171,76 @@ fn a_list_matches_the_whole_name_only() {
         assert!(!readers.allows(&name), "{other}");
     }
 }
+
+/// The door alone, without the composition root: `Readable::reader_for` asks the door's own list.
+fn bare_door(readers: ReaderList, readers_first: bool) -> Guarded<Notes> {
+    let ports = Ports::new(
+        |_: &Caller| fs_interfaces::module::Actor::Person,
+        FixedPerson(person(ALICE)),
+    )
+    .with_permits(NeighbourRead(NoPermits));
+    let door = Guarded::new(Notes::new(Rules::default()), ports);
+    if readers_first {
+        door.readable_by(readers)
+            .publishes(kinds(&["Note"]), AllNotes)
+    } else {
+        door.publishes(kinds(&["Note"]), AllNotes)
+            .readable_by(readers)
+    }
+}
+
+fn holder(name: &str) -> crate::ProviderName {
+    crate::ProviderName::parse(name).expect("a name")
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn the_door_gives_a_listed_holder_a_reader_and_an_unlisted_one_nothing() {
+    use crate::Readable as _;
+    let door = bare_door(list(&["group"]), false);
+    let caller = Caller::new("1000", None);
+    let listed = door.reader_for(&holder("group"), &kinds(&["Note"]), &caller);
+    assert!(!listed.is_empty());
+    // The listed holder is answered by the module (any refusal it gives is the module's, not the door's `forbidden`).
+    let answered = listed.page(&kind("Note"), PageQuery::default()).await;
+    assert!(answered.is_ok() || answered.is_err_and(|no| !no.is(kinds::FORBIDDEN)));
+    for name in ["intruder", "groups", "notes"] {
+        let reader = door.reader_for(&holder(name), &kinds(&["Note"]), &caller);
+        assert!(reader.is_empty(), "{name}");
+        let page = reader.page(&kind("Note"), PageQuery::default()).await;
+        assert!(page.is_err_and(|no| no.is(kinds::FORBIDDEN)), "{name}");
+        let sent = reader
+            .send(Command::new(kind("Note"), "Create", &key(CREATE)))
+            .await;
+        assert!(sent.is_err(), "{name}");
+    }
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn the_door_with_no_list_gives_nobody_a_reader() {
+    use crate::Readable as _;
+    let door = bare_door(ReaderList::NONE, false);
+    let reader = door.reader_for(
+        &holder("group"),
+        &kinds(&["Note"]),
+        &Caller::new("1000", None),
+    );
+    assert!(reader.is_empty());
+    assert!(
+        reader
+            .page(&kind("Note"), PageQuery::default())
+            .await
+            .is_err()
+    );
+}
+
+#[test]
+fn readable_by_and_publishes_keep_the_list_in_both_orders() {
+    for readers_first in [true, false] {
+        let door = bare_door(list(&["group", "planning"]), readers_first);
+        assert_eq!(
+            *door.reader_list(),
+            list(&["group", "planning"]),
+            "{readers_first}"
+        );
+    }
+}

@@ -39,6 +39,8 @@ pub struct Rules {
     pub unreadable: Arc<Mutex<Vec<String>>>,
     /// Set: every ask is refused with this reason.
     pub refuse_all: Arc<Mutex<Option<String>>>,
+    /// Set: every ask gets exactly this ruling (a nothing, a not-yet ...).
+    pub ruling: Arc<Mutex<Option<Verdict>>>,
 }
 
 impl<'a> Decide<Ask<'a>> for Rules {
@@ -53,6 +55,9 @@ impl<'a> Decide<Ask<'a>> for Rules {
             person: ask.who.person().clone(),
             claimed_program: ask.who.claimed().program.clone(),
         });
+        if let Some(ruling) = self.ruling.lock().unwrap().clone() {
+            return ruling;
+        }
         if let Some(reason) = self.refuse_all.lock().unwrap().as_deref() {
             return no(reason);
         }

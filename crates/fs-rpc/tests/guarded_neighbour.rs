@@ -16,16 +16,23 @@ use fs_interfaces::object::Keyed as _;
 use fs_interfaces::object::{Command, Dispatch, Link, PROVABLE, ProofAsk};
 use fs_interfaces::owner::fake::person;
 use fs_kernel_rights::{KindSet, OwnerOnly, PublishedRead};
-use fs_rpc::{Caller, Guarded, NeighbourRead, NoPermits, Ports, ProviderName, Reader};
+use fs_rpc::{Caller, Guarded, NeighbourRead, NoPermits, Ports, ProviderName, Reader, ReaderList};
 use fs_types::CheckedName;
 use fs_types::KindName;
 use guarded_support::client::run;
 use tree_support::*;
 
+/// The one holder of these tests, the only module the publisher lists.
+fn readers() -> ReaderList {
+    ReaderList::parse(["test.packages"]).expect("a provider")
+}
+
 fn publisher(ports: Ports) -> Guarded<Store> {
     let offers = KindSet::of([kind(OFFER)]);
     let rules = PublishedRead::new(offers.clone(), Kinds, OwnerOnly::new(person(OWNER)));
-    guarded(rules, ports).publishes(offers, Kinds)
+    guarded(rules, ports)
+        .publishes(offers, Kinds)
+        .readable_by(readers())
 }
 
 fn reader(g: &Guarded<Store>, reads: &[&str]) -> Reader {
@@ -107,7 +114,9 @@ impl RightsRules for OwnerByPerson {
 
 fn open_to(rules: impl RightsRules + 'static) -> Guarded<Store> {
     let offers = KindSet::of([kind(OFFER)]);
-    guarded(rules, ports().with_permits(NeighbourRead(NoPermits))).publishes(offers, Kinds)
+    guarded(rules, ports().with_permits(NeighbourRead(NoPermits)))
+        .publishes(offers, Kinds)
+        .readable_by(readers())
 }
 
 /// M1: the door holds the link to the published kinds, whatever the rules, the label and the form say.
