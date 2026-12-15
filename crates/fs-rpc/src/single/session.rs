@@ -4,8 +4,10 @@
 //! mutex of the person's session on Windows, a fake in the tests) + Value object ([`SessionName`]). Two starters of the same
 //! program, of the same person, in the same session meet here: the second waits until the first has started the server (or given
 //! up) and then finds it, so there are never two servers of one program from two launches at the same moment. The lock is
-//! about the START only: it says nothing of who may talk to the server (the pipe's rights do that) and a lock of another
-//! person, or one the system does not let us open, is never "taken over": the call fails (fail closed).
+//! about the START only: it says nothing of who may talk to the server (the pipe's rights do that). A lock the system does not let us
+//! open is never "taken over": the call fails (fail closed). Residual, named: the name is predictable, so another user of the same
+//! session can create it first and block the starts of that program for this person (until the limit of the call, or an error); that is
+//! a denial of the start, never a way to be served (card C1: a squat-proof lock).
 
 use std::io;
 use std::path::Path;

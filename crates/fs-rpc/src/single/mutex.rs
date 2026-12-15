@@ -1,13 +1,16 @@
-//! The gate of one start on Windows: a named mutex in the person's session, open to this user alone.
+//! The gate of one start on Windows: a named mutex in the person's session. It is made with a descriptor of one entry (this user), but
+//! that holds only if THIS process made it first.
 //!
 //! Pattern: Adapter (the system's mutex to [`StartGate`]) + RAII ([`Held`] lets the mutex go when dropped). The name is in the
-//! `Local\` namespace of the logon session, so another session of the same person has its own lock; the rights are one entry (this
-//! user), so a process of another user is refused when it asks for the name (`ERROR_ACCESS_DENIED`, an error here: fail closed,
-//! never "go on without the lock"). A mutex belongs to the thread that took it: the call of `ensure_single` runs on one `LocalSet`
-//! thread from the first look to the last, so it is released where it was taken (the guard is not `Send`, so it cannot leave
-//! the thread). A holder that died leaves the mutex "abandoned": the next starter owns it and goes on, because the lock carries
-//! no data. Residual, named: a process of THIS user (not another) that holds the name for ever only delays a start until the
-//! limit of the call; it gains nothing, because the pipe's own rights decide who is served.
+//! `Local\` namespace of the logon session and it is predictable (the SID and the socket path are public). So another user in the
+//! same session can create the name BEFORE us: then our descriptor is ignored for the object that exists, and our start either waits
+//! until the limit of the call (`TooLong`, a permissive object) or fails with `ERROR_ACCESS_DENIED` (an object that denies us);
+//! both are an error here (fail closed, never "go on without the lock"). That is a denial of the start of that program for this
+//! person, by another local user; it is never a way to be served (the pipe's own rights and the token check decide that), so there
+//! is no gain of rights. Not closed yet: a squat-proof lock is a card (private namespace, C1 in the checklist). A mutex belongs to the
+//! thread that took it: the call of `ensure_single` runs on one `LocalSet` thread from the first look to the last, so it is released
+//! where it was taken (the guard is not `Send`, so it cannot leave the thread). A holder that died leaves the mutex "abandoned":
+//! the next starter owns it and goes on, because the lock carries no data.
 
 use std::io;
 
