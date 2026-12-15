@@ -6,15 +6,5 @@ members = ["crates/fs-trusted-path", "crates/fs-rpc", "crates/fs-kernel-service-
 version = "0.7.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
-rust-version = "1.89"
+rust-version = "1.95"
 repository = "https://github.com/FreeSynergy-Net/fs-rpc"
-
-
-# DEV-ONLY (CLAUDE.md 4b): dev patch (remove before tag). fs-kernel-interfaces next/0.7.0 (d359f375) is not in the registry yet;
-# the patch points at the landed head by git rev. Drop this block and take the registry version once 0.7.0 is published. Never release with it.
-[patch.freesynergy]
-fs-kernel-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "d359f37504c56894bf0e54241e384e6fde135d94" }
-fs-kernel-decision = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "d359f37504c56894bf0e54241e384e6fde135d94" }
-fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "d359f37504c56894bf0e54241e384e6fde135d94" }
-fs-kernel-formats = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "d359f37504c56894bf0e54241e384e6fde135d94" }
-fs-kernel-module = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "d359f37504c56894bf0e54241e384e6fde135d94" }
