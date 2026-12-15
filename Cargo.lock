@@ -748,7 +748,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-providers"
-version = "0.6.7"
+version = "0.7.0"
 dependencies = [
  "capnp",
  "fs-trusted-path",
@@ -763,7 +763,7 @@ source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=d359f3
 
 [[package]]
 name = "fs-kernel-rights"
-version = "0.6.7"
+version = "0.7.0"
 dependencies = [
  "fs-kernel-interfaces",
  "fs-types",
@@ -771,7 +771,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-kit"
-version = "0.6.7"
+version = "0.7.0"
 dependencies = [
  "capnp",
  "fs-kernel-interfaces",
@@ -785,7 +785,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-shell"
-version = "0.6.7"
+version = "0.7.0"
 dependencies = [
  "capnp",
  "fs-kernel-interfaces",
@@ -834,7 +834,7 @@ dependencies = [
 
 [[package]]
 name = "fs-rpc"
-version = "0.6.7"
+version = "0.7.0"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -860,7 +860,7 @@ dependencies = [
 
 [[package]]
 name = "fs-trusted-path"
-version = "0.6.7"
+version = "0.7.0"
 dependencies = [
  "fs-trusted-path",
  "rustix 1.1.6",
