@@ -20,6 +20,7 @@
 mod ask;
 #[cfg(test)]
 mod ask_tests;
+// The lock of one start belongs to Windows; its rules (the name, the wait) are tested here too, with a made-up gate.
 #[cfg(target_os = "linux")]
 mod ending;
 #[cfg(all(test, target_os = "linux"))]
@@ -35,6 +36,8 @@ mod procfs_tests;
 mod rule;
 #[cfg(all(test, target_os = "linux"))]
 mod rule_tests;
+#[cfg(test)]
+mod session;
 mod stuck;
 #[cfg(test)]
 mod stuck_tests;

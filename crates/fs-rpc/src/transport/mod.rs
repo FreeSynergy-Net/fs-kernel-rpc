@@ -1,6 +1,10 @@
 //! Where a program listens and how it is reached: one implementation per system behind [`Endpoint`].
 //! Pattern: Facade (declarations).
 
+#[cfg(any(windows, test))]
+mod admit;
+#[cfg(any(windows, test))]
+pub(crate) mod encode;
 mod endpoint;
 mod peer;
 #[cfg(unix)]
@@ -15,6 +19,8 @@ mod windows;
 #[cfg(windows)]
 pub(crate) use windows::beat;
 
+#[cfg(any(windows, test))]
+pub(crate) use admit::Owner;
 pub(super) use endpoint::{Accepted, Endpoint};
 pub(super) use peer::bootstrap_for;
 pub use peer::{Caller, CallerError, CallerSource, PerConnection, Shared, own_user_id};

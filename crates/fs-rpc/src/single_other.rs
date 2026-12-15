@@ -1,8 +1,12 @@
-//! `ensure_single` where there is no `/proc` and no heartbeat socket (Windows): the handshake only; a server that holds the socket and
-//! does not answer is reported (`server-unresponsive`, `why` = `unsupported`), nothing is ended.
+//! `ensure_single` where there is no `/proc` (Windows): ONE START AT A TIME under a named mutex of the person's session, then the
+//! handshake. A server that holds the pipe and does not answer is reported (`server-unresponsive`, `why` = `unsupported`),
+//! nothing is ended yet.
 //!
-//! Pattern: Null object — the same names as the Unix `single` module, so a program compiles everywhere. The types of the error are the
-//! Unix ones (`error.rs`, shared by path); only the limits are fewer.
+//! Pattern: Template method (take the start lock -> handshake, which starts the server through the program's `ServerStarter`) +
+//! Guard (`session::take`, the Windows gate is `mutex::NamedMutex`). The same names as the Unix `single` module, so a program
+//! compiles everywhere. The types of the error are the Unix ones (`error.rs`, shared by path). Not there yet, and said so: ending
+//! a hanging server on Windows (the Unix side looks at the process through `/proc` and a `pidfd`; Windows needs its own proof of
+//! "this program, this user, the same process" before any end): a card in the repo's checklist.
 
 #[path = "single/ask.rs"]
 mod ask;
@@ -11,12 +15,17 @@ mod ask;
 mod ask_tests;
 #[path = "single/error.rs"]
 mod error;
+#[path = "single/mutex.rs"]
+mod mutex;
+#[path = "single/session.rs"]
+mod session;
 #[path = "single/stuck.rs"]
 mod stuck;
 #[cfg(test)]
 #[path = "single/stuck_tests.rs"]
 mod stuck_tests;
 
+use std::io;
 use std::path::Path;
 use std::time::Duration;
 
@@ -25,7 +34,12 @@ use capnp::capability::FromClientHook;
 pub use ask::{AskPolicy, SingleOptions, has_surface, surface_from};
 pub use error::{CHOICE_TOKENS, Choices, SingleError, Stuck, TakenOver, WHY_TOKENS};
 
-use crate::{Connection, Expected, RestartTimes, ServerStarter, connect_matching_with};
+use crate::transport::Owner;
+use crate::{
+    Connection, Expected, HandshakeError, RestartTimes, ServerStarter, connect_matching_with,
+};
+use mutex::NamedMutex;
+use session::{SessionName, take};
 
 /// The limits of `ensure_single` (here: the handshake and the whole call).
 #[derive(Clone, Copy, Debug)]
@@ -92,17 +106,33 @@ pub async fn ensure_single_with<C: FromClientHook>(
     _exe: Option<&Path>,
     _options: &SingleOptions,
 ) -> Result<Single<C>, SingleError> {
-    let work = connect_matching_with::<C>(socket, expected, starter, times.handshake);
+    let work = async {
+        // One start at a time: whoever comes second waits here, then finds the server the first one started. A lock that cannot be
+        // taken for any reason but waiting (not this user's, refused by the system) fails the call; it never goes on without it.
+        let _start = start_lock(socket).await?;
+        Ok(connect_matching_with::<C>(socket, expected, starter, times.handshake).await)
+    };
     match tokio::time::timeout(times.overall, work).await {
-        Ok(Ok(connection)) => Ok(Single {
+        Ok(Ok(Ok(connection))) => Ok(Single {
             connection,
             taken_over: None,
         }),
-        Ok(Err(e)) if error::is_silent(&e) => Err(SingleError::Unresponsive(Stuck::new(
+        Ok(Ok(Err(e))) if error::is_silent(&e) => Err(SingleError::Unresponsive(Stuck::new(
             "unsupported",
             times.overall,
         ))),
-        Ok(Err(e)) => Err(SingleError::Handshake(e)),
+        Ok(Ok(Err(e))) => Err(SingleError::Handshake(e)),
+        Ok(Err(e)) => Err(e),
         Err(_) => Err(SingleError::TooLong(times.overall)),
     }
+}
+
+/// The start lock of the program that listens on `socket`, for the user of this process.
+async fn start_lock(socket: &Path) -> Result<mutex::Held, SingleError> {
+    let io = |e: io::Error| SingleError::Handshake(HandshakeError::Io(e));
+    let owner = Owner::of_this_process()
+        .ok_or_else(|| io(io::Error::other("the user of this process is not known")))?;
+    take(&NamedMutex, &SessionName::of(&owner, socket))
+        .await
+        .map_err(io)
 }

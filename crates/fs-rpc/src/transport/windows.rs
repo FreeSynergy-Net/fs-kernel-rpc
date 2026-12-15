@@ -21,6 +21,7 @@ use std::time::Duration;
 use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient, NamedPipeServer};
 use tokio::sync::Mutex;
 
+use super::admit::{Owner, admit};
 use super::endpoint::{Accepted, Endpoint};
 use super::peer::{Caller, CallerError, CallerSource};
 use crate::datadir::DataDirError;
@@ -129,8 +130,8 @@ pub struct Windows;
 
 impl CallerSource for NamedPipeServer {
     fn caller(&self) -> Result<Caller, CallerError> {
-        let (id, name) = sid::client_caller(self).map_err(CallerError::Credentials)?;
-        Ok(Caller::new(id, name))
+        let peer = sid::client_peer(self).map_err(CallerError::Credentials)?;
+        Ok(Caller::new(peer.sid, peer.name).with_pid(Some(peer.pid)))
     }
 }
 
@@ -191,7 +192,11 @@ impl Endpoint for Windows {
         let Some(served) = std::mem::replace(&mut *slot, next) else {
             return Ok(Accepted::Pause);
         };
-        if sid::client_is_me(&served) {
+        // The system says who is on the connection (its token), and only this user is served; a caller it cannot describe is dropped.
+        let Some(owner) = Owner::of_this_process() else {
+            return Ok(Accepted::Skip);
+        };
+        if admit(&served, &owner).is_ok() {
             Ok(Accepted::Peer(served))
         } else {
             Ok(Accepted::Skip)

@@ -84,12 +84,25 @@ pub fn my_account_name() -> Option<String> {
     me().ok().and_then(|m| account_name(&m.user))
 }
 
-/// Who runs the client process of this pipe instance, from the process token (the SID, and the account name if the system has
-/// one); asked again for every connection.
+/// Who is on the client end of a pipe instance, as the system measured it on THIS connection. Pattern: Value object (read once, never
+/// set from outside).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ClientPeer {
+    /// The SID of the user the client process runs as (`S-1-5-21-...`), from the process token.
+    pub sid: String,
+    /// The account name of that user, if the system has one.
+    pub name: Option<String>,
+    /// The client's process id (`GetNamedPipeClientProcessId`).
+    pub pid: u32,
+}
+
+/// Who runs the client process of this pipe instance, from the process token: the SID, the account name if the system has one, and
+/// the process id; asked again for every connection. A process that cannot be looked at (gone, or of somebody else) is an error:
+/// the caller must refuse then.
 ///
 /// # Errors
 /// The pipe or the process cannot be looked at.
-pub fn client_caller(pipe: &impl AsRawHandle) -> io::Result<(String, Option<String>)> {
+pub fn client_peer(pipe: &impl AsRawHandle) -> io::Result<ClientPeer> {
     let mut pid = 0_u32;
     if unsafe { GetNamedPipeClientProcessId(pipe.as_raw_handle(), &raw mut pid) } == 0 {
         return Err(io::Error::last_os_error());
@@ -100,5 +113,17 @@ pub fn client_caller(pipe: &impl AsRawHandle) -> io::Result<(String, Option<Stri
     }
     let process = Handle(process);
     let who = who_of(&token_of(process.0)?)?;
-    Ok((who.user.text()?, account_name(&who.user)))
+    Ok(ClientPeer {
+        sid: who.user.text()?,
+        name: account_name(&who.user),
+        pid,
+    })
+}
+
+/// [`client_peer`] without the process id: the SID and the account name.
+///
+/// # Errors
+/// The pipe or the process cannot be looked at.
+pub fn client_caller(pipe: &impl AsRawHandle) -> io::Result<(String, Option<String>)> {
+    client_peer(pipe).map(|p| (p.sid, p.name))
 }
