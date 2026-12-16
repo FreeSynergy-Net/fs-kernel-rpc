@@ -2,8 +2,11 @@
 
 Version = tag.
 
-## Unreleased
+## 0.8.0
 
+- Working version, only lightly tested, may change (written with AI help, Claude Sonnet 5.5, worker). Minor step because two behaviours change on Windows (below); the rest is additive.
+- Changed (behaviour): on Windows, `fs-rpc` `ensure_single` now ENDS a silent server of this user that runs `exe` (the process is ended through its one handle, WITHOUT a save: whatever that server had not written is lost) and connects again; it used to report `Unsupported`. A server of another user or another program is still refused.
+- Changed (behaviour): on Windows, `Caller::pid()` is now `Some` (the pipe client's pid). Information only, never an identity; it used to be `None`.
 - Added: WIN-HOST G1 + G12 (Windows). `fs-trusted-path` `PeerProcess::terminate(self, &PeerExpectation) -> Result<Ended, EndRefused>`: ends the process of the other end of a pipe through the ONE handle it was read from (opened once with the rights to query and end); owner SID and program file are compared with the expectation on that handle, a different owner or program file (or the calling process itself) is refused and nothing is ended; never by a bare pid. New: `PeerExpectation`, `Ended`, `EndRefused` (non-exhaustive), portable `ImagePath::from_path` and `is_same_file_as` (case-insensitive on Windows). `fs-rpc` on Windows: `ensure_single` ends a silent server that is this user's process running `exe` and connects again (`TakenOver::how` = `terminate`); a refusal is `server-unresponsive` with `why` = `foreign-user`, `other-program`, `itself`, `not-ending`; `Caller::pid()` now carries the pipe client's pid on Windows (information only). Endpoint `terminate(pid)` on Windows still refuses (`Unsupported`) and `server_pid` stays `None`: no number ends a process. Additive. Working version, only lightly tested (written with AI help, Claude Sonnet 5.5, worker).
 - Added: `fs-trusted-path` `PeerProcess` (Windows): the process on the other end of a named pipe (`of_client`, `of_server`) as ONE object read from ONE opened process handle: `pid()` (a new `ProcessId`, information only), `image()` (a new `ImagePath`, from `QueryFullProcessImageNameW` on that handle) and `owner()` / `runs_as()` (the token SID of the same handle). The handle stays inside, so a later terminate or judgement acts on the same process (card G1, not here). Fails closed. Additive; portable values `ProcessId` and `ImagePath` are exported on every platform. Working version, only lightly tested (written with AI help, Claude Sonnet 5.5, worker).
 
