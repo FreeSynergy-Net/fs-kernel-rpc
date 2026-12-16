@@ -223,8 +223,11 @@ async fn the_server_is_never_ended_when_it_is_this_process_or_another_program() 
 
     use super::end_server_holding;
 
-    let path = unique("end");
+    // One pipe per try: a pipe instance that a client has used and left is not offered to the next client.
+    let (path, other_path, empty_path) = (unique("end"), unique("end-other"), unique("end-none"));
     let _bound = bind_socket(&path).await.unwrap();
+    let _bound_other = bind_socket(&other_path).await.unwrap();
+    let _bound_none = bind_socket(&empty_path).await.unwrap();
     let me = std::env::current_exe().unwrap();
     // The server of the pipe is this very process: even with the right owner and program file it is not ended.
     assert!(matches!(
@@ -234,12 +237,12 @@ async fn the_server_is_never_ended_when_it_is_this_process_or_another_program() 
     // Another program file than the server runs: refused before anything else (and this test is still here to see it).
     let other = std::path::Path::new(r"C:\Windows\System32\ping.exe");
     assert!(matches!(
-        end_server_holding(&path, other).await,
+        end_server_holding(&other_path, other).await,
         Err(EndRefused::OtherImage)
     ));
     // Nothing named: no program to expect.
     assert!(matches!(
-        end_server_holding(&path, std::path::Path::new("")).await,
+        end_server_holding(&empty_path, std::path::Path::new("")).await,
         Err(EndRefused::System(_))
     ));
 }
