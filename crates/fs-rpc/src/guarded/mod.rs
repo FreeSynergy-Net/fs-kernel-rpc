@@ -40,6 +40,7 @@ mod seat_profiles;
 #[cfg(test)]
 mod seat_vault_tests;
 mod shipped;
+mod socket;
 #[cfg(test)]
 mod stamp_tests;
 mod steps;
@@ -69,6 +70,7 @@ pub use run_ids::{RandomRunIds, RunIds};
 pub use seat::Seat;
 pub use seat_profiles::{BadSeatProfiles, SeatProfiles};
 pub use shipped::{Shipped, ShippedProfiles};
+pub use socket::{ReadsAt, socket_neighbours};
 pub use steps::WHERE_MAX_EXAMINED;
 pub use wrapper::{Guarded, RunDoor};
 

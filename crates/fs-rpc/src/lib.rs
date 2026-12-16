@@ -97,6 +97,7 @@ pub use guarded::{
 pub use guarded::{Attested, BadSeatProfiles, SeatProfiles, Shipped, ShippedProfiles};
 pub use guarded::{
     NEIGHBOUR_READ, NeighbourMark, NeighbourRead, NotSetUpYet, Reader, ReaderList, Readiness,
+    ReadsAt, socket_neighbours,
 };
 pub use handshake::{connect_matching, connect_matching_with};
 pub use heartbeat::{

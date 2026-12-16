@@ -2,6 +2,12 @@
 
 Version = tag.
 
+## Unreleased
+
+- Working version, only lightly tested, may change (written with AI help, Claude Sonnet 5.5, worker). Additive only.
+- Added: a module that runs as its own process can read a module it needs. `DoorStart::reads_at()` (default: nothing) declares `ReadsAt { module, kinds }`; `fs-kernel-service-shell` puts one read link per declared pair into `Start::neighbours()`, in `serve` and `serve_late` alike; `--sample` gets none. New in `fs-rpc`: `ReadsAt`, `socket_neighbours`. A link offers `page` and `tree` of the declared and listed kinds, refuses the rest as the linked `Reader` does, dials at the first ask (limit in `data/socket_links.toml`), dials again after a lost connection and never starts the neighbour.
+- Security: until step 2 such a link reads on the PERSON's seat (a socket shows the neighbour the same OS user). So only the pairs of `data/socket_links.toml` get one (today `packages` reads `SoftwareOffer` of `catalog`); any other pair stops the start. A page must say it is of the kind asked.
+
 ## 0.9.1
 
 - Working version, only lightly tested, may change (written with AI help, Claude Sonnet 5.5, worker).

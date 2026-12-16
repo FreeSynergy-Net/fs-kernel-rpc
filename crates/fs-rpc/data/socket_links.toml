@@ -1,0 +1,11 @@
+# The read links over a socket (a module that runs as its own process). Until step 2 (CHECKLIST.md) such a link reads on the
+# PERSON's seat, so every pair is listed here; a pair that is not listed is refused. A second row needs step 2 first.
+
+# The most one ask takes, dialling included, in milliseconds.
+answer_ms = 5000
+
+# `kinds`: what the neighbour publishes for this reader (the catalog's `data/readers.toml` names the same reader).
+[[pair]]
+reader = "packages"
+neighbour = "catalog"
+kinds = ["SoftwareOffer"]

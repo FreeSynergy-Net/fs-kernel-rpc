@@ -6,7 +6,7 @@
 use std::io;
 
 use fs_rpc::handled::Handled;
-use fs_rpc::{OwnerService, PerConnection, Start};
+use fs_rpc::{OwnerService, PerConnection, ReadsAt, Start};
 use fs_types::PersonRef;
 
 use crate::{DeclarationFile, ModuleService, ServiceStart};
@@ -34,6 +34,13 @@ pub trait DoorStart: ModuleService {
     /// owner is required.
     fn declaration(&self) -> DeclarationFile {
         DeclarationFile::default()
+    }
+
+    /// What the module reads at modules that run as their own processes: the shell then puts a read link of each into
+    /// the start value (`Start::neighbours`), dialled at the first ask. The default: nothing, and nothing is dialled.
+    /// State it from the SAME constant as `fs_rpc::Maker::reads`. A pair that is not listed in `fs-rpc` stops the start.
+    fn reads_at(&self) -> Vec<ReadsAt> {
+        Vec::new()
     }
 
     /// The doors over a fixed sample. The default: there is none.

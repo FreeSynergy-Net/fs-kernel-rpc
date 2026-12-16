@@ -19,6 +19,7 @@ mod owner_watch;
 mod serve;
 mod serve_late;
 mod start;
+mod started;
 mod switch;
 mod words;
 

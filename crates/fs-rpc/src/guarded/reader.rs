@@ -21,7 +21,7 @@ use super::ReaderList;
 use crate::ProviderName;
 use crate::transport::Caller;
 
-fn refused<'a, T: 'a>(why: &str) -> Reply<'a, T> {
+pub(super) fn refused<'a, T: 'a>(why: &str) -> Reply<'a, T> {
     Box::pin(std::future::ready(Err(Refusal::forbidden(why))))
 }
 

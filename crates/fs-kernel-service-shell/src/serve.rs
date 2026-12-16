@@ -9,9 +9,10 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use fs_kernel_interfaces::owner::LocalOwner;
-use fs_rpc::{OsUserIsPerson, Serving, Start, run_until_signal_serving};
+use fs_rpc::{Serving, run_until_signal_serving};
 
 use crate::owner::OwnerNeed;
+use crate::started::start_value;
 use crate::words::Asked;
 use crate::{DataDir, DoorStart, Words};
 
@@ -66,10 +67,7 @@ pub fn serve<S: DoorStart>(
             return start.sample_doors();
         }
         let data = DataDir::prepare(&data)?;
-        let mut value = Start::new(data.path(), OsUserIsPerson).with_serving(&ending);
-        if let Some(me) = me {
-            value = value.with_owner(me);
-        }
+        let value = start_value(start, &data, &ending, me)?;
         start.doors(&value).await
     });
     exit_of(served, &name, err)

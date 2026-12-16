@@ -9,11 +9,12 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
-use fs_rpc::{NotSetUpYet, OsUserIsPerson, Serving, Start};
+use fs_rpc::{NotSetUpYet, Serving};
 use fs_types::PersonRef;
 
 use crate::kept_me::KeptMe;
 use crate::log::Log;
+use crate::started::start_value;
 use crate::{AskEvery, DataDir, DoorStart};
 
 /// How the watch ended the service, read after the serving (a two-value object, not a `bool`).
@@ -75,10 +76,16 @@ impl<S: DoorStart + 'static> OwnerWatch<S> {
 
     /// Open the module for `me` exactly as `serve` does and hand its doors over. Failure: one line, the service stops.
     async fn hand_over(&self, me: &PersonRef) -> HandedOver {
-        let value = Start::new(self.data.path(), OsUserIsPerson)
-            .with_serving(&self.serving)
-            .with_owner(me.clone());
-        match self.start.doors(&value).await {
+        let opened = match start_value(
+            self.start.as_ref(),
+            &self.data,
+            &self.serving,
+            Some(me.clone()),
+        ) {
+            Ok(value) => self.start.doors(&value).await,
+            Err(e) => Err(e),
+        };
+        match opened {
             Ok(doors) => {
                 self.late.hand_over(doors);
                 HandedOver::Yes
