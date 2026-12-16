@@ -8,4 +8,9 @@ mod form;
 #[cfg(test)]
 mod form_tests;
 mod peer;
+mod peer_process;
+#[cfg(test)]
+mod peer_process_tests;
 pub mod sid;
+
+pub use peer_process::PeerProcess;

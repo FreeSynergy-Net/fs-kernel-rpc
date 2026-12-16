@@ -2,6 +2,10 @@
 
 Version = tag.
 
+## Unreleased
+
+- Added: `fs-trusted-path` `PeerProcess` (Windows): the process on the other end of a named pipe (`of_client`, `of_server`) as ONE object read from ONE opened process handle: `pid()` (a new `ProcessId`, information only), `image()` (a new `ImagePath`, from `QueryFullProcessImageNameW` on that handle) and `owner()` / `runs_as()` (the token SID of the same handle). The handle stays inside, so a later terminate or judgement acts on the same process (card G1, not here). Fails closed. Additive; portable values `ProcessId` and `ImagePath` are exported on every platform. Working version, only lightly tested (written with AI help, Claude Sonnet 5.5, worker).
+
 ## 0.7.1
 
 - Working version, only lightly tested, may change. Additive only (written with AI help, Claude Sonnet 5.5, worker).
