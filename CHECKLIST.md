@@ -3,6 +3,9 @@
 These are the open items for this repo, moved here from the program checklist.
 
 - [ ] Vault door V6 (C3 + C1, FULL security review bundle): `Composition` names a real door per module (a `HostVaultAccess` made from the verified catalog data, `introduce` once) and `hold_linked` hands it with `Start::with_vault_door`; until then every module holds `NoVaultAccess` (V0-b done 16.12.2026 here; the central line `Vault access V0-a ... V0-b` is ticked by the controller). Open there: a run with a permit-profile line may lease through a real door; never for an AI or MCP seat.
+- [ ] Vault door V0-b advisor N1 (16.12.2026, with V0-d): `seat_vault_tests` (`crates/fs-rpc/src/guarded/seat_vault_tests.rs`) only tests `NoVaultAccess` itself; write a real seat test together with V0-d (a seat started through the root cannot receive a real door), or rename the tests honestly.
+- [ ] Vault door V0-b advisor N2 (16.12.2026): `Start::with_vault_door` is `pub`; it is bounded only by the V0-d gate row (root-only callers: the starter host).
+- [ ] Vault door V0-b advisor N3 (16.12.2026): `Start::vault_door()` hands out the `Rc`, so a module could pass its door on (harmless today, because a real door checks the stamp per call); the V0-d gate row must check that no seat or run path can receive it.
 - [ ] Link and bot seats are minted only after the make decision (today links and bot seats are minted for a module that is then not made).
 - [ ] Linked hold re-opened after the first `me.create` (starter): after the first start creates the owner `me`, owner-needing modules keep refusing until the linked hold is opened again.
 - [ ] FormSource watch for the board module and host subscription over hold_with: one approach, agreed with the forms side.
