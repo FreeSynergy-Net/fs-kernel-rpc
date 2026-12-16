@@ -28,8 +28,8 @@ fn the_facts_come_from_the_handle_not_from_the_number() {
         peer.image()
             .as_path()
             .file_name()
-            .map(|n| n.to_ascii_lowercase()),
-        exe.file_name().map(|n| n.to_ascii_lowercase())
+            .map(std::ffi::OsStr::to_ascii_lowercase),
+        exe.file_name().map(std::ffi::OsStr::to_ascii_lowercase)
     );
     assert_eq!(peer.pid(), shown);
 }
