@@ -39,9 +39,9 @@ use crate::proof::{Moment, Sighting};
 const STILL_ACTIVE_CODE: u32 = 259;
 
 /// The rights to look at a process and to end it.
-const LOOK_AND_END: u32 = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE;
+pub(super) const LOOK_AND_END: u32 = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE;
 /// The right to look at a process, nothing more.
-const LOOK_ONLY: u32 = PROCESS_QUERY_LIMITED_INFORMATION;
+pub(super) const LOOK_ONLY: u32 = PROCESS_QUERY_LIMITED_INFORMATION;
 
 /// The process on the other end of a pipe: id (information), program file and owner, from one process handle.
 pub struct PeerProcess {
