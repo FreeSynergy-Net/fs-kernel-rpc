@@ -24,7 +24,9 @@ use tokio::sync::Mutex;
 use super::endpoint::{Accepted, Endpoint};
 use super::peer::{Caller, CallerError, CallerSource};
 use crate::datadir::DataDirError;
+use fs_trusted_path::ImagePath;
 use fs_trusted_path::windows::sid;
+use fs_trusted_path::windows::{EndRefused, Ended, PeerExpectation, PeerProcess};
 use name::{companion_stem, default_name, pipe_name};
 use pipe::create_pipe;
 
@@ -124,13 +126,40 @@ fn plain(path: PathBuf) -> PathBuf {
     }
 }
 
+/// Ends the server that holds `path`, if it is a process of this user running `exe`. The process is the one on the other end
+/// of the connection made here: its owner and program file are checked and it is ended through ONE handle (no pid lookup).
+///
+/// # Errors
+/// [`EndRefused`]: nothing connects (no server, or every instance of the pipe is busy), another user, another program file,
+/// this very process, or the system's refusal. In every case nothing was ended.
+pub(crate) async fn end_server_holding(path: &Path, exe: &Path) -> Result<Ended, EndRefused> {
+    let client = Windows::connect(path).await.map_err(EndRefused::System)?;
+    end_peer_of(&client, exe)
+}
+
+/// The synchronous part (no `.await` while the process handle is held).
+fn end_peer_of(
+    server_end: &impl std::os::windows::io::AsRawHandle,
+    exe: &Path,
+) -> Result<Ended, EndRefused> {
+    let image = ImagePath::from_path(&plain(exe.to_owned())).map_err(EndRefused::System)?;
+    let expected = PeerExpectation::of_me(image).map_err(EndRefused::System)?;
+    PeerProcess::of_server(server_end)
+        .map_err(EndRefused::System)?
+        .terminate(&expected)
+}
+
 /// The Windows transport.
 pub struct Windows;
 
 impl CallerSource for NamedPipeServer {
     fn caller(&self) -> Result<Caller, CallerError> {
         let (id, name) = sid::client_caller(self).map_err(CallerError::Credentials)?;
-        Ok(Caller::new(id, name))
+        // Information only (a log line, a message): the pid is read from the same pipe, and `None` if it cannot be.
+        let pid = PeerProcess::of_client(self)
+            .ok()
+            .map(|peer| peer.pid().number());
+        Ok(Caller::new(id, name).with_pid(pid))
     }
 }
 
@@ -198,6 +227,8 @@ impl Endpoint for Windows {
         }
     }
 
+    // A bare number can never end a process here (it may belong to another process by now): the number is not given out,
+    // and ending goes through `end_server_holding`, which acts on the process handle itself.
     #[allow(clippy::unused_async_trait_impl)] // the trait says async; a pipe has nothing to ask
     async fn server_pid(_path: &Path) -> io::Result<Option<u32>> {
         Ok(None)
@@ -206,7 +237,7 @@ impl Endpoint for Windows {
     fn terminate(_pid: u32) -> io::Result<()> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
-            "Windows has no signal to end another program",
+            "Windows does not end a process by its number; see end_server_holding",
         ))
     }
 

@@ -51,7 +51,7 @@ impl Caller {
 
     /// The same caller with the process id the system measured on the connection. Only the transport of this crate calls
     /// it (not public): a caller, a program or a client cannot say its own pid.
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     #[must_use]
     pub(crate) fn with_pid(mut self, pid: Option<u32>) -> Self {
         self.pid = pid;
@@ -72,9 +72,10 @@ impl Caller {
 
     /// The process id of the peer, as the operating system measured it on THIS connection (`SO_PEERCRED` on Unix); never
     /// what the peer says. Pattern: Value object - the pid is a fact of the connection, read once, never set from outside.
+    /// On Windows it is the id of the named pipe client's process (`GetNamedPipeClientProcessId`); it is information only and
+    /// never a way to find or end the process again (see `fs_trusted_path::windows::PeerProcess`).
     ///
-    /// `None` where the system does not say it: always on Windows (until the named pipe client's process id is read there)
-    /// and when the kernel reports none or 0 (a peer in a pid namespace this process cannot see). `None` means "unknown", so whoever decides by the pid (the vault looks at the
+    /// `None` where the system does not say it: when the process cannot be looked at on Windows, and when the kernel reports none or 0 (a peer in a pid namespace this process cannot see). `None` means "unknown", so whoever decides by the pid (the vault looks at the
     /// program on the other end) must refuse: fail closed. The pid is true at `connect`; a pid can be reused later.
     #[must_use]
     pub const fn pid(&self) -> Option<u32> {
