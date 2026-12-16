@@ -2,8 +2,10 @@
 
 Version = tag.
 
-## Unreleased
+## 0.7.1
 
+- Working version, only lightly tested, may change. Additive only (written with AI help, Claude Sonnet 5.5, worker).
+- Added: vault access contract part V0-b: `Start::with_vault_door(Rc<dyn VaultAccess>)` and `Start::vault_door()`, default `NoVaultAccess`; the root passes `NoVaultAccess` to every module it makes (behind interfaces 0.7.3, no behaviour change for existing callers).
 - Vault door, package V0-b (additive; no vault service code; written with AI help, Claude Sonnet 5.5, worker; spec: CUT-vault-door-V0, row V0-b). `Start::with_vault_door(Rc<dyn VaultAccess>)` and `Start::vault_door()` (a third kind of link beside owners and neighbours, made by the composition root alone). The default is `NoVaultAccess`, so a start without a door fails closed. The linked root (`hold_linked`) passes `NoVaultAccess` to every module it makes; a seat (AI front, MCP front, run) is made from `Ports`, which holds no door at all. Tests: `tests/linked_vault_door.rs` (default, `with_vault_door`, every module of a linked root) and `guarded/seat_vault_tests.rs` (the stamps of an AI seat, an MCP seat and a run seat get `no-access` from all thirteen methods). The contract crates are now taken as `fs-kernel-interfaces` 0.7.3 (registry `freesynergy`; no `[patch]`). No consumer yet: the RISK hold on the vault stands (no vault tag before the FULL security review). Written with AI help, Claude Sonnet 5.5.
 
 ## 0.7.0
