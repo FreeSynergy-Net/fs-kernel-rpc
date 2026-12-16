@@ -87,7 +87,9 @@ impl CallerSource for ServedPipe {
         // The image comes from the SAME proven handle (one `OpenProcess`): never from a second look at the number.
         let peer = PeerProcess::of_client_to_judge_since(&self.pipe, self.connected_at).ok();
         let pid = peer.as_ref().map(|peer| peer.pid().number());
-        let image = PeerProcess::of_client_to_judge(&self.pipe).ok().map(|p| p.image().clone());
+        let image = PeerProcess::of_client_to_judge(&self.pipe)
+            .ok()
+            .map(|p| p.image().clone());
         Ok(Caller::new(id, name)
             .with_pid(pid)
             .with_peer_image(image)
