@@ -125,9 +125,10 @@ impl PeerProcess {
         let named = ProcessId::new(ask(pipe)?)
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "the pipe names no process"))?;
         let process = open_process_with(named, rights)?;
+        let again = ask(pipe).ok().and_then(ProcessId::new);
         let sighting = Sighting {
-            named,
-            named_again: ask(pipe).ok().and_then(ProcessId::new),
+            named: again.unwrap_or(named),
+            named_again: again,
             began: began_of(process.0)?,
             asked_at,
             running: is_running(process.0)?,
