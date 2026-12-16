@@ -10,6 +10,8 @@
 //! 2. the pipe, asked AGAIN after the open, still names the same number (the peer is still connected and is still that one);
 //! 3. the opened process is still running (a peer that has gone is not the peer to judge).
 //!
+//! The clock is the system's precise clock; process start times are only as fine as the system keeps them (a tick, about 16 ms),
+//! so a number reused within a tick of the question can still pass rule 1; rules 2 and 3 and the owner/program checks stand.
 //! What remains: a number reused BEFORE the first question (the pipe keeps naming the dead peer's number) is not caught by 1;
 //! 2 and 3 make it unlikely, not impossible. That rest is bounded by the checks every caller makes on the same handle (owner
 //! SID, program file): a stranger must also run as the expected user from the expected file.

@@ -25,7 +25,7 @@ use std::os::windows::io::AsRawHandle;
 
 use windows_sys::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, FILETIME, HANDLE};
 use windows_sys::Win32::System::Pipes::{GetNamedPipeClientProcessId, GetNamedPipeServerProcessId};
-use windows_sys::Win32::System::SystemInformation::GetSystemTimeAsFileTime;
+use windows_sys::Win32::System::SystemInformation::GetSystemTimePreciseAsFileTime;
 use windows_sys::Win32::System::Threading::{
     GetExitCodeProcess, GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
     PROCESS_TERMINATE, QueryFullProcessImageNameW,
@@ -165,13 +165,14 @@ fn server_pid(pipe: HANDLE) -> io::Result<u32> {
     Ok(raw)
 }
 
-/// The system clock now, in the unit process start times use.
+/// The system clock now, in the unit process start times use. The PRECISE clock: the plain one lags up to a tick (about 16 ms)
+/// behind the real time, so a peer that began just before the question could look younger than the question.
 fn now() -> Moment {
     let mut time = FILETIME {
         dwLowDateTime: 0,
         dwHighDateTime: 0,
     };
-    unsafe { GetSystemTimeAsFileTime(&raw mut time) };
+    unsafe { GetSystemTimePreciseAsFileTime(&raw mut time) };
     Moment::from_halves(time.dwHighDateTime, time.dwLowDateTime)
 }
 

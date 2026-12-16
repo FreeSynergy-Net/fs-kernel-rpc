@@ -90,6 +90,8 @@ fn a_number_taken_over_after_the_question_is_refused() {
     let result = PeerProcess::identify(
         null_mut(),
         |_| {
+            // Let the clock of the question move on, so the new process surely begins after it.
+            std::thread::sleep(std::time::Duration::from_millis(100));
             let started = sleeper();
             let id = started.id();
             child.set(Some(started));
