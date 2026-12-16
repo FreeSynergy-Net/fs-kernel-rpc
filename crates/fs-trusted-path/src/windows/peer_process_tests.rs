@@ -49,3 +49,118 @@ fn a_process_that_cannot_be_opened_gives_no_object() {
     let none = open_process(ProcessId::new(u32::MAX - 3).unwrap());
     assert!(none.is_err());
 }
+
+// ---- N1: the proof that the opened process is the peer the pipe named. The pipe is asked through a closure, so a test can
+// ---- play a pipe whose answer changes, or whose first answer is a process that began only after the question.
+
+use std::cell::Cell;
+use std::ptr::null_mut;
+
+use super::peer_process::{LOOK_AND_END, LOOK_ONLY};
+use crate::proof::PeerNotProven;
+
+fn refusal(result: std::io::Result<PeerProcess>) -> Option<PeerNotProven> {
+    PeerNotProven::in_error(&result.err()?).copied()
+}
+
+fn sleeper() -> std::process::Child {
+    Command::new("ping")
+        .args(["-n", "30", "127.0.0.1"])
+        .stdout(Stdio::null())
+        .spawn()
+        .unwrap()
+}
+
+fn end(mut child: std::process::Child) {
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+#[test]
+fn a_peer_that_the_pipe_names_twice_is_proven() {
+    let pid = std::process::id();
+    let peer = PeerProcess::identify(null_mut(), |_| Ok(pid), LOOK_AND_END).unwrap();
+    assert_eq!(peer.pid().number(), pid);
+}
+
+#[test]
+fn a_number_taken_over_after_the_question_is_refused() {
+    // The first answer is a process that begins only AFTER the clock was read for the question: a reused number.
+    let child = Cell::new(None);
+    let result = PeerProcess::identify(
+        null_mut(),
+        |_| {
+            let started = sleeper();
+            let id = started.id();
+            child.set(Some(started));
+            Ok(id)
+        },
+        LOOK_AND_END,
+    );
+    assert_eq!(refusal(result), Some(PeerNotProven::BeganLater));
+    end(child.take().unwrap());
+}
+
+#[test]
+fn a_pipe_that_names_another_number_the_second_time_is_refused() {
+    let child = sleeper();
+    let (first, second) = (child.id(), std::process::id());
+    let asked = Cell::new(0_u32);
+    let result = PeerProcess::identify(
+        null_mut(),
+        |_| {
+            asked.set(asked.get() + 1);
+            Ok(if asked.get() == 1 { first } else { second })
+        },
+        LOOK_AND_END,
+    );
+    assert_eq!(refusal(result), Some(PeerNotProven::PipeChanged));
+    end(child);
+}
+
+#[test]
+fn a_pipe_that_cannot_be_asked_the_second_time_is_refused() {
+    let pid = std::process::id();
+    let asked = Cell::new(0_u32);
+    let result = PeerProcess::identify(
+        null_mut(),
+        |_| {
+            asked.set(asked.get() + 1);
+            if asked.get() == 1 {
+                Ok(pid)
+            } else {
+                Err(std::io::Error::from(std::io::ErrorKind::BrokenPipe))
+            }
+        },
+        LOOK_AND_END,
+    );
+    assert_eq!(refusal(result), Some(PeerNotProven::PipeChanged));
+}
+
+#[test]
+fn a_process_that_has_ended_but_is_still_held_is_refused() {
+    // Its handle is still ours, so the number can still be opened; the process is gone.
+    let mut child = Command::new("cmd")
+        .args(["/c", "exit", "0"])
+        .spawn()
+        .unwrap();
+    let id = child.id();
+    child.wait().unwrap();
+    let result = PeerProcess::identify(null_mut(), |_| Ok(id), LOOK_AND_END);
+    assert_eq!(refusal(result), Some(PeerNotProven::Ended));
+}
+
+#[test]
+fn a_judge_only_object_reads_the_facts_but_cannot_end_the_process() {
+    use super::peer_end::PeerExpectation;
+    let child = sleeper();
+    let id = child.id();
+    let peer = PeerProcess::identify(null_mut(), |_| Ok(id), LOOK_ONLY).unwrap();
+    assert!(peer.runs_as(&me().unwrap().user));
+    let expected = PeerExpectation::new(me().unwrap().user.clone(), peer.image().clone());
+    // The system refuses: the handle has no right to end the process. It is still running.
+    assert!(peer.terminate(&expected).is_err());
+    let mut child = child;
+    assert!(child.try_wait().unwrap().is_none());
+    end(child);
+}

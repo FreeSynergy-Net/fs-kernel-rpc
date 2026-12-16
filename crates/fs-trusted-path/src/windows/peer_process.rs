@@ -8,20 +8,40 @@
 //! The pid is INFORMATION only (a log line, a message), never identity: use the object, not the number.
 //! Fails closed: if the process cannot be opened, or one of its facts cannot be read, there is no object.
 //!
+//! The pid race (advisor review N1): the pipe names its peer by number, and between that answer and the one `OpenProcess`
+//! another process may have taken the number. So after the open the object PROVES that the opened process is the peer
+//! (a `Sighting`, rule in `proof.rs`): it began before the first question to the pipe, the pipe asked again still names the
+//! same number, and the process still runs. A failed proof is `PeerNotProven` inside the `io::Error` (kind
+//! `PermissionDenied`) and there is no object. Documented residual risk: a number reused BEFORE the first question is not
+//! caught by the creation time; it is bounded by the owner SID and program file every caller compares on the same handle.
+//!
 //! Ending the process (`terminate`, card G1) lives in `peer_end.rs` and acts on this same handle, after the owner and the
-//! program file have been compared with what the caller expects. The handle is opened ONCE, with the rights to query and to end.
+//! program file have been compared with what the caller expects. The handle is opened ONCE. `of_client` / `of_server` open it
+//! with the rights to query and to end; `of_client_to_judge` / `of_server_to_judge` (card N2) open it with the right to query
+//! ONLY, for a caller that only judges: the system itself then refuses `terminate` on that object.
 
 use std::io;
 use std::os::windows::io::AsRawHandle;
 
-use windows_sys::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, HANDLE};
+use windows_sys::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, FILETIME, HANDLE};
 use windows_sys::Win32::System::Pipes::{GetNamedPipeClientProcessId, GetNamedPipeServerProcessId};
+use windows_sys::Win32::System::SystemInformation::GetSystemTimeAsFileTime;
 use windows_sys::Win32::System::Threading::{
-    OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE, QueryFullProcessImageNameW,
+    GetExitCodeProcess, GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+    PROCESS_TERMINATE, QueryFullProcessImageNameW,
 };
 
 use super::sid::{Handle, Sid, token_of, who_of};
 use crate::process::{Fill, ImagePath, ProcessId, fill_growing};
+use crate::proof::{Moment, Sighting};
+
+/// What `GetExitCodeProcess` reports for a process that has not ended (`STILL_ACTIVE`).
+const STILL_ACTIVE_CODE: u32 = 259;
+
+/// The rights to look at a process and to end it.
+const LOOK_AND_END: u32 = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE;
+/// The right to look at a process, nothing more.
+const LOOK_ONLY: u32 = PROCESS_QUERY_LIMITED_INFORMATION;
 
 /// The process on the other end of a pipe: id (information), program file and owner, from one process handle.
 pub struct PeerProcess {
@@ -33,16 +53,14 @@ pub struct PeerProcess {
 }
 
 impl PeerProcess {
-    /// The process of the CLIENT of this pipe instance (asked again for every connection).
+    /// The process of the CLIENT of this pipe instance (asked again for every connection), opened with the rights to look at
+    /// it and to end it.
     ///
     /// # Errors
-    /// The pipe names no process, or the process cannot be looked at (gone, or of somebody else): no object, fail closed.
+    /// The pipe names no process, the process cannot be looked at (gone, or of somebody else), or it is not PROVEN to be the
+    /// peer ([`PeerNotProven`](crate::PeerNotProven) in the error, see the type's doc): no object, fail closed.
     pub fn of_client(pipe: &impl AsRawHandle) -> io::Result<Self> {
-        let mut raw = 0_u32;
-        if unsafe { GetNamedPipeClientProcessId(pipe.as_raw_handle(), &raw mut raw) } == 0 {
-            return Err(io::Error::last_os_error());
-        }
-        Self::open(raw)
+        Self::identify(pipe.as_raw_handle(), client_pid, LOOK_AND_END)
     }
 
     /// The process of the SERVER of this pipe instance.
@@ -50,11 +68,25 @@ impl PeerProcess {
     /// # Errors
     /// As [`PeerProcess::of_client`].
     pub fn of_server(pipe: &impl AsRawHandle) -> io::Result<Self> {
-        let mut raw = 0_u32;
-        if unsafe { GetNamedPipeServerProcessId(pipe.as_raw_handle(), &raw mut raw) } == 0 {
-            return Err(io::Error::last_os_error());
-        }
-        Self::open(raw)
+        Self::identify(pipe.as_raw_handle(), server_pid, LOOK_AND_END)
+    }
+
+    /// As [`PeerProcess::of_client`], for a caller that only JUDGES the peer: the handle is opened with the right to query
+    /// only, so a bug or a hijack of the judging path can never end the process (`terminate` on this object is refused by
+    /// the system).
+    ///
+    /// # Errors
+    /// As [`PeerProcess::of_client`].
+    pub fn of_client_to_judge(pipe: &impl AsRawHandle) -> io::Result<Self> {
+        Self::identify(pipe.as_raw_handle(), client_pid, LOOK_ONLY)
+    }
+
+    /// As [`PeerProcess::of_server`], for a caller that only judges (see [`PeerProcess::of_client_to_judge`]).
+    ///
+    /// # Errors
+    /// As [`PeerProcess::of_client`].
+    pub fn of_server_to_judge(pipe: &impl AsRawHandle) -> io::Result<Self> {
+        Self::identify(pipe.as_raw_handle(), server_pid, LOOK_ONLY)
     }
 
     /// The id the system measured on the connection. Information only: it may belong to another process by now.
@@ -81,12 +113,27 @@ impl PeerProcess {
         self.owner.equals(who)
     }
 
-    /// The ONE place that opens the process by its number: once, here.
-    fn open(raw: u32) -> io::Result<Self> {
-        let pid = ProcessId::new(raw)
+    /// The ONE place that opens the process by its number: once, here, and then the proof that it is the peer.
+    /// `ask` is how the pipe is asked for its peer's number (twice: before the open and after it).
+    pub(super) fn identify(
+        pipe: HANDLE,
+        mut ask: impl FnMut(HANDLE) -> io::Result<u32>,
+        rights: u32,
+    ) -> io::Result<Self> {
+        // The clock BEFORE the first question: a process that began after it cannot be the peer the pipe named.
+        let asked_at = now();
+        let named = ProcessId::new(ask(pipe)?)
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "the pipe names no process"))?;
-        let process = open_process(pid)?;
-        Self::from_handle(pid, process)
+        let process = open_process_with(named, rights)?;
+        let sighting = Sighting {
+            named,
+            named_again: ask(pipe).ok().and_then(ProcessId::new),
+            began: began_of(process.0)?,
+            asked_at,
+            running: is_running(process.0)?,
+        };
+        sighting.prove()?;
+        Self::from_handle(named, process)
     }
 
     /// Read the facts from `process` and from nothing else; `pid` is only what is shown.
@@ -102,14 +149,73 @@ impl PeerProcess {
     }
 }
 
-pub(super) fn open_process(pid: ProcessId) -> io::Result<Handle> {
-    let process = unsafe {
-        OpenProcess(
-            PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE,
-            0,
-            pid.number(),
+fn client_pid(pipe: HANDLE) -> io::Result<u32> {
+    let mut raw = 0_u32;
+    if unsafe { GetNamedPipeClientProcessId(pipe, &raw mut raw) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(raw)
+}
+
+fn server_pid(pipe: HANDLE) -> io::Result<u32> {
+    let mut raw = 0_u32;
+    if unsafe { GetNamedPipeServerProcessId(pipe, &raw mut raw) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(raw)
+}
+
+/// The system clock now, in the unit process start times use.
+fn now() -> Moment {
+    let mut time = FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    unsafe { GetSystemTimeAsFileTime(&raw mut time) };
+    Moment::from_halves(time.dwHighDateTime, time.dwLowDateTime)
+}
+
+/// When the process began, from the process handle.
+fn began_of(process: HANDLE) -> io::Result<Moment> {
+    let zero = FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    let (mut created, mut ended, mut kernel, mut user) = (zero, zero, zero, zero);
+    let read = unsafe {
+        GetProcessTimes(
+            process,
+            &raw mut created,
+            &raw mut ended,
+            &raw mut kernel,
+            &raw mut user,
         )
     };
+    if read == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(Moment::from_halves(
+        created.dwHighDateTime,
+        created.dwLowDateTime,
+    ))
+}
+
+/// Has the process not ended? (A process that ended with the code 259 looks running; the other two facts still stand.)
+fn is_running(process: HANDLE) -> io::Result<bool> {
+    let mut code = 0_u32;
+    if unsafe { GetExitCodeProcess(process, &raw mut code) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(code == STILL_ACTIVE_CODE)
+}
+
+/// Opens the process with the rights of the terminate path (look and end): the form the tests and `terminate` use.
+pub(super) fn open_process(pid: ProcessId) -> io::Result<Handle> {
+    open_process_with(pid, LOOK_AND_END)
+}
+
+fn open_process_with(pid: ProcessId, rights: u32) -> io::Result<Handle> {
+    let process = unsafe { OpenProcess(rights, 0, pid.number()) };
     if process.is_null() {
         return Err(io::Error::last_os_error());
     }

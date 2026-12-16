@@ -90,3 +90,23 @@ fn a_handle_that_is_no_pipe_gives_no_peer() {
     assert!(PeerProcess::of_client(&file).is_err());
     assert!(PeerProcess::of_server(&file).is_err());
 }
+
+#[test]
+fn the_judge_only_variants_know_the_peer_too() {
+    let (server, client) = pipe_pair("judge");
+    let of_client = PeerProcess::of_client_to_judge(&server).unwrap();
+    let of_server = PeerProcess::of_server_to_judge(&client).unwrap();
+    assert_eq!(of_client.pid().number(), std::process::id());
+    assert_eq!(of_server.pid().number(), std::process::id());
+    assert!(of_client.runs_as(&my_owners().unwrap().remove(0)));
+}
+
+#[test]
+fn a_real_pipe_peer_passes_the_proof_and_a_closed_pipe_does_not() {
+    let (server, client) = pipe_pair("proof");
+    assert!(PeerProcess::of_client(&server).is_ok());
+    drop(client);
+    // The peer end is closed: the pipe names nobody any more, so the second question fails and nothing is proven (or the
+    // first one already fails): in no case is there an object.
+    assert!(PeerProcess::of_client(&server).is_err());
+}

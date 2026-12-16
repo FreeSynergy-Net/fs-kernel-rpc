@@ -2,6 +2,12 @@
 
 Version = tag.
 
+## Unreleased
+
+- Working version, only lightly tested, may change (written with AI help, Claude Sonnet 5.5, worker).
+- Changed (behaviour): on Windows, `PeerProcess::of_client` and `of_server` (`fs-trusted-path`) now PROVE that the process they opened by the pipe's number is the peer (advisor review N1, the pid race between the pipe's answer and `OpenProcess`): it began before the first question to the pipe, the pipe asked again after the open still names the same number, and the process still runs. A peer that fails the proof (for example one that exits at once, or whose number was reused) was accepted before and is now refused with the new `PeerNotProven` (portable, `#[non_exhaustive]`, inside the `io::Error` of kind `PermissionDenied`, found again with `PeerNotProven::in_error`). Still ONE `OpenProcess`, the handle stays inside the object. Residual risk (documented on the type): a number reused before the first question is bounded by the owner SID and program file the callers compare on the same handle.
+- Added: `PeerProcess::of_client_to_judge` and `of_server_to_judge` (card N2): the same object opened with the right to query ONLY, for callers that only judge; `terminate` on such an object is refused by the system. The existing `of_client` / `of_server` keep the rights to query and to end (one `OpenProcess` either way). Windows feature `Win32_System_SystemInformation` added to `windows-sys` for the clock.
+
 ## 0.8.0
 
 - Working version, only lightly tested, may change (written with AI help, Claude Sonnet 5.5, worker). Minor step because two behaviours change on Windows (below); the rest is additive.
