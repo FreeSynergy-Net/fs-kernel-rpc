@@ -209,7 +209,8 @@ fn is_running(process: HANDLE) -> io::Result<bool> {
     Ok(code == STILL_ACTIVE_CODE)
 }
 
-/// Opens the process with the rights of the terminate path (look and end): the form the tests and `terminate` use.
+/// Opens the process with the rights to look and to end (the tests build objects from a handle they choose).
+#[cfg(test)]
 pub(super) fn open_process(pid: ProcessId) -> io::Result<Handle> {
     open_process_with(pid, LOOK_AND_END)
 }
