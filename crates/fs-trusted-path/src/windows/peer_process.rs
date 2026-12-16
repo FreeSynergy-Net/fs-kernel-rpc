@@ -164,7 +164,7 @@ impl PeerProcess {
             named_again: ask(pipe).ok().and_then(ProcessId::new),
             began: began_of(process.0)?,
             asked_at,
-            connected_at: None,
+            connected_at: connected_at.and(None::<ConnectedAt>),
             running: is_running(process.0)?,
         };
         sighting.prove()?;
