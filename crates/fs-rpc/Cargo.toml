@@ -11,13 +11,13 @@ publish = ["freesynergy"]
 [dependencies]
 # The Windows identity and rights basics (moved out of this crate into fs-trusted-path); on every system the moment of an accept
 # (`ConnectedAt`) is a type of it.
-fs-trusted-path = { path = "../fs-trusted-path", version = "0.9.1", registry = "freesynergy" }
+fs-trusted-path = { path = "../fs-trusted-path", version = "0.9.2", registry = "freesynergy" }
 # Versions from the registry `freesynergy` (ADR 0093, workflow bibliothek-fassung): taken by a range `0.N`, no `git`, no `rev`.
 # `ProviderName` (re-exported): from 0.1.6.
 fs-types = { version = "0.1.6", registry = "freesynergy" }
 fs-kernel-interfaces = { version = "0.7.3", registry = "freesynergy" }
 # `KindSet`: which kinds a door publishes and a neighbour reads.
-fs-kernel-rights = { path = "../fs-kernel-rights", version = "0.9.1", registry = "freesynergy" }
+fs-kernel-rights = { path = "../fs-kernel-rights", version = "0.9.2", registry = "freesynergy" }
 fs-objects = { version = "0.2", registry = "freesynergy" }
 capnp = "0.27"
 capnp-rpc = "0.27"
