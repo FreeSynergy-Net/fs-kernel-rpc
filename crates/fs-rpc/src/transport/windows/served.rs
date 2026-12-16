@@ -31,6 +31,13 @@ impl ServedPipe {
         Self { pipe, connected_at }
     }
 
+    /// The same connection judged against another accept moment (tests: a moment before the peer began).
+    #[cfg(test)]
+    pub(super) fn accepted_at(mut self, at: ConnectedAt) -> Self {
+        self.connected_at = at;
+        self
+    }
+
     /// When the connection was accepted.
     #[must_use]
     pub fn connected_at(&self) -> ConnectedAt {
@@ -77,11 +84,13 @@ impl CallerSource for ServedPipe {
         let (id, name) = sid::client_caller(&self.pipe).map_err(CallerError::Credentials)?;
         // Information only (a log line, a message): the pid is read from the same pipe, proven against the ACCEPT moment, and
         // `None` if it cannot be.
-        let pid = PeerProcess::of_client_to_judge_since(&self.pipe, self.connected_at)
-            .ok()
-            .map(|peer| peer.pid().number());
+        // The image comes from the SAME proven handle (one `OpenProcess`): never from a second look at the number.
+        let peer = PeerProcess::of_client_to_judge_since(&self.pipe, self.connected_at).ok();
+        let pid = peer.as_ref().map(|peer| peer.pid().number());
+        let image = peer.as_ref().map(|peer| peer.image().clone());
         Ok(Caller::new(id, name)
             .with_pid(pid)
+            .with_peer_image(image)
             .with_connected_at(self.connected_at))
     }
 }
