@@ -27,29 +27,29 @@ jobs:
         uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@67b2f7efef4404967abd21e4616185fa18dcae6b
         with:
           package: fs-trusted-path
-          version: "0.8.0"
+          version: "0.9.0"
       - name: semver fs-rpc
         uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@67b2f7efef4404967abd21e4616185fa18dcae6b
         with:
           package: fs-rpc
-          version: "0.8.0"
+          version: "0.9.0"
       - name: semver fs-kernel-service-kit
         uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@67b2f7efef4404967abd21e4616185fa18dcae6b
         with:
           package: fs-kernel-service-kit
-          version: "0.8.0"
+          version: "0.9.0"
       - name: semver fs-kernel-providers
         uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@67b2f7efef4404967abd21e4616185fa18dcae6b
         with:
           package: fs-kernel-providers
-          version: "0.8.0"
+          version: "0.9.0"
       - name: semver fs-kernel-rights
         uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@67b2f7efef4404967abd21e4616185fa18dcae6b
         with:
           package: fs-kernel-rights
-          version: "0.8.0"
+          version: "0.9.0"
       - name: semver fs-kernel-service-shell
         uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@67b2f7efef4404967abd21e4616185fa18dcae6b
         with:
           package: fs-kernel-service-shell
-          version: "0.8.0"
+          version: "0.9.0"
