@@ -1,0 +1,87 @@
+//! One accepted connection of the pipe server: the pipe instance plus the MOMENT it was accepted.
+//!
+//! Pattern: Decorator - the stream behaves exactly like the pipe instance it wraps (read, write, raw handle) and carries one
+//! more fact of the connection, read from the system clock right at the accept: [`ConnectedAt`]. The [`Caller`](super::Caller)
+//! of the connection carries it on, so a server that judges the client (the vault) can say "a process that began after the
+//! accept is not my client".
+
+use std::io;
+use std::os::windows::io::{AsRawHandle, RawHandle};
+use std::pin::Pin;
+use std::task::{Context, Poll};
+
+use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
+use tokio::net::windows::named_pipe::NamedPipeServer;
+
+use fs_trusted_path::ConnectedAt;
+use fs_trusted_path::windows::{PeerProcess, sid};
+
+use super::super::peer::{Caller, CallerError, CallerSource};
+
+/// The server end of one accepted connection.
+#[derive(Debug)]
+pub struct ServedPipe {
+    pipe: NamedPipeServer,
+    connected_at: ConnectedAt,
+}
+
+impl ServedPipe {
+    /// The instance that was just connected; `connected_at` was read right at the accept.
+    pub(super) fn new(pipe: NamedPipeServer, connected_at: ConnectedAt) -> Self {
+        Self { pipe, connected_at }
+    }
+
+    /// When the connection was accepted.
+    #[must_use]
+    pub fn connected_at(&self) -> ConnectedAt {
+        self.connected_at
+    }
+}
+
+impl AsRawHandle for ServedPipe {
+    fn as_raw_handle(&self) -> RawHandle {
+        self.pipe.as_raw_handle()
+    }
+}
+
+impl AsyncRead for ServedPipe {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.pipe).poll_read(cx, buf)
+    }
+}
+
+impl AsyncWrite for ServedPipe {
+    fn poll_write(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        Pin::new(&mut self.pipe).poll_write(cx, buf)
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.pipe).poll_flush(cx)
+    }
+
+    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.pipe).poll_shutdown(cx)
+    }
+}
+
+impl CallerSource for ServedPipe {
+    fn caller(&self) -> Result<Caller, CallerError> {
+        let (id, name) = sid::client_caller(&self.pipe).map_err(CallerError::Credentials)?;
+        // Information only (a log line, a message): the pid is read from the same pipe, proven against the ACCEPT moment, and
+        // `None` if it cannot be.
+        let pid = PeerProcess::of_client_to_judge_since(&self.pipe, self.connected_at)
+            .ok()
+            .map(|peer| peer.pid().number());
+        Ok(Caller::new(id, name)
+            .with_pid(pid)
+            .with_connected_at(self.connected_at))
+    }
+}

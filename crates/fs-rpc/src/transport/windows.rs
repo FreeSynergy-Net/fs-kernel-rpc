@@ -10,6 +10,7 @@
 pub(crate) mod beat;
 mod name;
 mod pipe;
+mod served;
 #[cfg(test)]
 mod tests;
 
@@ -22,13 +23,13 @@ use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient, NamedPipeS
 use tokio::sync::Mutex;
 
 use super::endpoint::{Accepted, Endpoint};
-use super::peer::{Caller, CallerError, CallerSource};
 use crate::datadir::DataDirError;
-use fs_trusted_path::ImagePath;
 use fs_trusted_path::windows::sid;
 use fs_trusted_path::windows::{EndRefused, Ended, PeerExpectation, PeerProcess};
+use fs_trusted_path::{ConnectedAt, ImagePath};
 use name::{companion_stem, default_name, pipe_name};
 use pipe::create_pipe;
+pub use served::ServedPipe;
 
 /// `ERROR_PIPE_BUSY`: every instance is in use at this moment; try again shortly.
 const PIPE_BUSY: i32 = 231;
@@ -152,19 +153,8 @@ fn end_peer_of(
 /// The Windows transport.
 pub struct Windows;
 
-impl CallerSource for NamedPipeServer {
-    fn caller(&self) -> Result<Caller, CallerError> {
-        let (id, name) = sid::client_caller(self).map_err(CallerError::Credentials)?;
-        // Information only (a log line, a message): the pid is read from the same pipe, and `None` if it cannot be.
-        let pid = PeerProcess::of_client(self)
-            .ok()
-            .map(|peer| peer.pid().number());
-        Ok(Caller::new(id, name).with_pid(pid))
-    }
-}
-
 impl Endpoint for Windows {
-    type ServerStream = NamedPipeServer;
+    type ServerStream = ServedPipe;
     type ClientStream = NamedPipeClient;
     type Bound = BoundSocket;
 
@@ -194,7 +184,7 @@ impl Endpoint for Windows {
         bind_socket(path).await
     }
 
-    async fn accept(bound: &BoundSocket) -> io::Result<Accepted<NamedPipeServer>> {
+    async fn accept(bound: &BoundSocket) -> io::Result<Accepted<ServedPipe>> {
         let mut slot = bound.next.lock().await;
         if slot.is_none() {
             match create_pipe(&bound.name, false) {
@@ -205,15 +195,16 @@ impl Endpoint for Windows {
         let Some(instance) = slot.as_ref() else {
             return Ok(Accepted::Pause);
         };
-        match instance.connect().await {
-            Ok(()) => {}
+        // The moment of the accept, read from the precise clock as soon as the client is connected.
+        let connected_at = match instance.connect().await {
+            Ok(()) => ConnectedAt::now(),
             Err(e) if caller_gone(&e) => {
                 // This instance is spent: a new one takes its place.
                 *slot = None;
                 return Ok(Accepted::Skip);
             }
             Err(e) => return Err(e),
-        }
+        };
         // The next instance exists before this one is handed over, so the name is never without one for longer than this;
         // if the system cannot make it now, the next `accept` pauses and tries again.
         let next = create_pipe(&bound.name, false).ok();
@@ -221,7 +212,7 @@ impl Endpoint for Windows {
             return Ok(Accepted::Pause);
         };
         if sid::client_is_me(&served) {
-            Ok(Accepted::Peer(served))
+            Ok(Accepted::Peer(ServedPipe::new(served, connected_at)))
         } else {
             Ok(Accepted::Skip)
         }

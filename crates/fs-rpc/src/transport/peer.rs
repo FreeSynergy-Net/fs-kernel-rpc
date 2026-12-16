@@ -10,6 +10,7 @@ use std::fmt;
 use std::io;
 
 use capnp::capability::Client;
+use fs_trusted_path::ConnectedAt;
 
 /// Who is on the other end: what the system says about the process that opened the connection.
 /// The system's id of the user THIS process runs as, in the form of [`Caller::id`]: what a service compares a caller with to
@@ -36,6 +37,7 @@ pub struct Caller {
     id: String,
     name: Option<String>,
     pid: Option<u32>,
+    connected_at: Option<ConnectedAt>,
 }
 
 impl Caller {
@@ -46,6 +48,7 @@ impl Caller {
             id: id.into(),
             name,
             pid: None,
+            connected_at: None,
         }
     }
 
@@ -56,6 +59,23 @@ impl Caller {
     pub(crate) fn with_pid(mut self, pid: Option<u32>) -> Self {
         self.pid = pid;
         self
+    }
+
+    /// The same caller with the moment the server accepted the connection (read from the clock right at the accept). Only the
+    /// transport of this crate calls it (not public).
+    #[cfg(windows)]
+    #[must_use]
+    pub(crate) fn with_connected_at(mut self, at: ConnectedAt) -> Self {
+        self.connected_at = Some(at);
+        self
+    }
+
+    /// The moment the server accepted THIS connection, from the system clock; `None` where the transport does not read it (Unix:
+    /// the kernel measures the peer at connect). A server that judges the process of the client passes it to
+    /// `fs_trusted_path::windows::PeerProcess::of_client_to_judge_since`: a process that began after it is not the client.
+    #[must_use]
+    pub const fn connected_at(&self) -> Option<ConnectedAt> {
+        self.connected_at
     }
 
     /// The system's id of the user: the decimal user id (`1000`) on Unix, the SID (`S-1-5-21-...`) on Windows.

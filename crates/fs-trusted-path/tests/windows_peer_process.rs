@@ -6,6 +6,7 @@ use std::fs::{File, OpenOptions};
 use std::os::windows::io::{AsRawHandle, FromRawHandle};
 use std::ptr::null;
 
+use fs_trusted_path::ConnectedAt;
 use fs_trusted_path::windows::PeerProcess;
 use fs_trusted_path::windows::sid::{Sid, my_owners};
 use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
@@ -105,4 +106,14 @@ fn the_judge_only_variants_know_the_peer_too() {
 fn a_real_pipe_peer_passes_the_proof() {
     let (server, _client) = pipe_pair("proof");
     assert!(PeerProcess::of_client(&server).is_ok());
+}
+
+#[test]
+fn a_server_that_names_the_accept_moment_still_proves_a_real_client() {
+    // The accept moment is taken when the connection is made; this process began long before it.
+    let (server, _client) = pipe_pair("since");
+    let accepted = ConnectedAt::now();
+    let judged = PeerProcess::of_client_to_judge_since(&server, accepted).unwrap();
+    assert_eq!(judged.pid().number(), std::process::id());
+    assert!(PeerProcess::of_client_since(&server, accepted).is_ok());
 }

@@ -79,7 +79,7 @@ fn end(mut child: std::process::Child) {
 #[test]
 fn a_peer_that_the_pipe_names_twice_is_proven() {
     let pid = std::process::id();
-    let peer = PeerProcess::identify(null_mut(), |_| Ok(pid), LOOK_AND_END).unwrap();
+    let peer = PeerProcess::identify(null_mut(), |_| Ok(pid), LOOK_AND_END, None).unwrap();
     assert_eq!(peer.pid().number(), pid);
 }
 
@@ -103,6 +103,7 @@ fn a_number_taken_over_after_the_question_is_refused() {
             Ok(id)
         },
         LOOK_AND_END,
+        None,
     );
     assert_eq!(refusal(result), Some(PeerNotProven::BeganLater));
     end(child.take().unwrap());
@@ -120,6 +121,7 @@ fn a_pipe_that_names_another_number_the_second_time_is_refused() {
             Ok(if asked.get() == 1 { first } else { second })
         },
         LOOK_AND_END,
+        None,
     );
     assert_eq!(refusal(result), Some(PeerNotProven::PipeChanged));
     end(child);
@@ -140,6 +142,7 @@ fn a_pipe_that_cannot_be_asked_the_second_time_is_refused() {
             }
         },
         LOOK_AND_END,
+        None,
     );
     assert_eq!(refusal(result), Some(PeerNotProven::PipeChanged));
 }
@@ -153,7 +156,7 @@ fn a_process_that_has_ended_but_is_still_held_is_refused() {
         .unwrap();
     let id = child.id();
     child.wait().unwrap();
-    let result = PeerProcess::identify(null_mut(), |_| Ok(id), LOOK_AND_END);
+    let result = PeerProcess::identify(null_mut(), |_| Ok(id), LOOK_AND_END, None);
     assert_eq!(refusal(result), Some(PeerNotProven::Ended));
 }
 
@@ -162,12 +165,49 @@ fn a_judge_only_object_reads_the_facts_but_cannot_end_the_process() {
     use super::peer_end::PeerExpectation;
     let child = sleeper();
     let id = child.id();
-    let peer = PeerProcess::identify(null_mut(), |_| Ok(id), LOOK_ONLY).unwrap();
+    let peer = PeerProcess::identify(null_mut(), |_| Ok(id), LOOK_ONLY, None).unwrap();
     assert!(peer.runs_as(&me().unwrap().user));
     let expected = PeerExpectation::new(me().unwrap().user.clone(), peer.image().clone());
     // The system refuses: the handle has no right to end the process. It is still running.
     assert!(peer.terminate(&expected).is_err());
     let mut child = child;
     assert!(child.try_wait().unwrap().is_none());
+    end(child);
+}
+
+// ---- The accept moment of a server (vault G3): a process that began after the accept cannot be the client.
+
+use crate::proof::ConnectedAt;
+
+fn pause() {
+    // More than the system's tick, so the clocks and the start times are told apart.
+    std::thread::sleep(std::time::Duration::from_millis(100));
+}
+
+#[test]
+fn a_process_that_began_after_the_accept_is_refused_though_before_the_question() {
+    let accepted = ConnectedAt::now();
+    pause();
+    // Takes the number only after the accept, but well BEFORE the first question below.
+    let child = sleeper();
+    let id = child.id();
+    pause();
+    let result = PeerProcess::identify(null_mut(), |_| Ok(id), LOOK_AND_END, Some(accepted));
+    assert_eq!(refusal(result), Some(PeerNotProven::BeganLater));
+    // Without the accept moment the same peer is proven, as before.
+    let result = PeerProcess::identify(null_mut(), |_| Ok(id), LOOK_AND_END, None);
+    assert_eq!(result.map(|p| p.pid().number()).ok(), Some(id));
+    end(child);
+}
+
+#[test]
+fn a_process_that_began_before_the_accept_is_proven() {
+    let child = sleeper();
+    let id = child.id();
+    pause();
+    let accepted = ConnectedAt::now();
+    pause();
+    let peer = PeerProcess::identify(null_mut(), |_| Ok(id), LOOK_ONLY, Some(accepted)).unwrap();
+    assert_eq!(peer.pid().number(), id);
     end(child);
 }

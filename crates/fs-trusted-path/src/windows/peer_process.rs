@@ -33,7 +33,7 @@ use windows_sys::Win32::System::Threading::{
 
 use super::sid::{Handle, Sid, token_of, who_of};
 use crate::process::{Fill, ImagePath, ProcessId, fill_growing};
-use crate::proof::{Moment, Sighting};
+use crate::proof::{ConnectedAt, Moment, Sighting};
 
 /// What `GetExitCodeProcess` reports for a process that has not ended (`STILL_ACTIVE`).
 const STILL_ACTIVE_CODE: u32 = 259;
@@ -60,7 +60,7 @@ impl PeerProcess {
     /// The pipe names no process, the process cannot be looked at (gone, or of somebody else), or it is not PROVEN to be the
     /// peer ([`PeerNotProven`](crate::PeerNotProven) in the error, see the type's doc): no object, fail closed.
     pub fn of_client(pipe: &impl AsRawHandle) -> io::Result<Self> {
-        Self::identify(pipe.as_raw_handle(), client_pid, LOOK_AND_END)
+        Self::identify(pipe.as_raw_handle(), client_pid, LOOK_AND_END, None)
     }
 
     /// The process of the SERVER of this pipe instance.
@@ -68,7 +68,7 @@ impl PeerProcess {
     /// # Errors
     /// As [`PeerProcess::of_client`].
     pub fn of_server(pipe: &impl AsRawHandle) -> io::Result<Self> {
-        Self::identify(pipe.as_raw_handle(), server_pid, LOOK_AND_END)
+        Self::identify(pipe.as_raw_handle(), server_pid, LOOK_AND_END, None)
     }
 
     /// As [`PeerProcess::of_client`], for a caller that only JUDGES the peer: the handle is opened with the right to query
@@ -78,7 +78,7 @@ impl PeerProcess {
     /// # Errors
     /// As [`PeerProcess::of_client`].
     pub fn of_client_to_judge(pipe: &impl AsRawHandle) -> io::Result<Self> {
-        Self::identify(pipe.as_raw_handle(), client_pid, LOOK_ONLY)
+        Self::identify(pipe.as_raw_handle(), client_pid, LOOK_ONLY, None)
     }
 
     /// As [`PeerProcess::of_server`], for a caller that only judges (see [`PeerProcess::of_client_to_judge`]).
@@ -86,7 +86,39 @@ impl PeerProcess {
     /// # Errors
     /// As [`PeerProcess::of_client`].
     pub fn of_server_to_judge(pipe: &impl AsRawHandle) -> io::Result<Self> {
-        Self::identify(pipe.as_raw_handle(), server_pid, LOOK_ONLY)
+        Self::identify(pipe.as_raw_handle(), server_pid, LOOK_ONLY, None)
+    }
+
+    /// As [`PeerProcess::of_client`], for the SERVER that ACCEPTED the connection at `connected_at` (it names the client's process): a process that began
+    /// after that moment cannot be the client, so it is refused ([`PeerNotProven::BeganLater`](crate::PeerNotProven)) even if
+    /// the number was reused before the first question to the pipe. Take the moment with [`ConnectedAt::now`] right at the accept.
+    ///
+    /// # Errors
+    /// As [`PeerProcess::of_client`].
+    pub fn of_client_since(pipe: &impl AsRawHandle, connected_at: ConnectedAt) -> io::Result<Self> {
+        Self::identify(
+            pipe.as_raw_handle(),
+            client_pid,
+            LOOK_AND_END,
+            Some(connected_at),
+        )
+    }
+
+    /// As [`PeerProcess::of_client_since`], for a caller that only judges (see [`PeerProcess::of_client_to_judge`]): the vault
+    /// that accepted a client uses this.
+    ///
+    /// # Errors
+    /// As [`PeerProcess::of_client`].
+    pub fn of_client_to_judge_since(
+        pipe: &impl AsRawHandle,
+        connected_at: ConnectedAt,
+    ) -> io::Result<Self> {
+        Self::identify(
+            pipe.as_raw_handle(),
+            client_pid,
+            LOOK_ONLY,
+            Some(connected_at),
+        )
     }
 
     /// The id the system measured on the connection. Information only: it may belong to another process by now.
@@ -114,11 +146,13 @@ impl PeerProcess {
     }
 
     /// The ONE place that opens the process by its number: once, here, and then the proof that it is the peer.
+    /// `connected_at` is when the server accepted the connection, if the caller knows it (the bound of the proof, see `proof.rs`).
     /// `ask` is how the pipe is asked for its peer's number (twice: before the open and after it).
     pub(super) fn identify(
         pipe: HANDLE,
         mut ask: impl FnMut(HANDLE) -> io::Result<u32>,
         rights: u32,
+        connected_at: Option<ConnectedAt>,
     ) -> io::Result<Self> {
         // The clock BEFORE the first question: a process that began after it cannot be the peer the pipe named.
         let asked_at = now();
@@ -130,6 +164,7 @@ impl PeerProcess {
             named_again: ask(pipe).ok().and_then(ProcessId::new),
             began: began_of(process.0)?,
             asked_at,
+            connected_at,
             running: is_running(process.0)?,
         };
         sighting.prove()?;
@@ -163,6 +198,15 @@ fn server_pid(pipe: HANDLE) -> io::Result<u32> {
         return Err(io::Error::last_os_error());
     }
     Ok(raw)
+}
+
+impl ConnectedAt {
+    /// The moment now, on the precise system clock. A server takes it right when it accepts a connection and later gives it to
+    /// `PeerProcess::of_client_since` / `of_client_to_judge_since`.
+    #[must_use]
+    pub fn now() -> Self {
+        Self(now())
+    }
 }
 
 /// The system clock now, in the unit process start times use. The PRECISE clock: the plain one lags up to a tick (about 16 ms)

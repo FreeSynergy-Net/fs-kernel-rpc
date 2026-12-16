@@ -46,7 +46,7 @@ pub use module::{Choice, ModulePlaces, ModuleRefusal, module_service};
 pub use places::{SystemPlaces, SystemRefusal};
 pub use process::{ImagePath, ProcessId};
 pub use program::{ProgramPlaces, ProgramRefusal};
-pub use proof::PeerNotProven;
+pub use proof::{ConnectedAt, PeerNotProven};
 pub use read::{FileRefusal, open_plain, plain_file, read_bounded};
 pub use refusal::{Level, PlaceRefusal};
 pub use trust::{Trust, system_owned};
