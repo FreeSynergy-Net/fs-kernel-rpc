@@ -13,7 +13,7 @@ mod unix_dir;
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
-pub(crate) use windows::beat;
+pub(crate) use windows::{beat, end_server_holding};
 
 pub(super) use endpoint::{Accepted, Endpoint};
 pub(super) use peer::bootstrap_for;

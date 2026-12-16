@@ -1,5 +1,7 @@
-//! `ensure_single` where there is no `/proc` and no heartbeat socket (Windows): the handshake only; a server that holds the socket and
-//! does not answer is reported (`server-unresponsive`, `why` = `unsupported`), nothing is ended.
+//! `ensure_single` where there is no `/proc` and no heartbeat socket (Windows): the handshake; a server that holds the socket and
+//! does not answer is, on Windows, ended through the process handle of the pipe's other end if it is a process of this user running
+//! the program file `exe` (no save before the end: there is no heartbeat channel); otherwise it is reported (`server-unresponsive`,
+//! `why` = `foreign-user`, `other-program`, `itself`, `not-ending`, or `unsupported` where nothing can be looked at).
 //!
 //! Pattern: Null object — the same names as the Unix `single` module, so a program compiles everywhere. The types of the error are the
 //! Unix ones (`error.rs`, shared by path); only the limits are fewer.
@@ -89,7 +91,7 @@ pub async fn ensure_single_with<C: FromClientHook>(
     expected: &Expected,
     starter: &dyn ServerStarter,
     times: &SingleTimes,
-    _exe: Option<&Path>,
+    exe: Option<&Path>,
     _options: &SingleOptions,
 ) -> Result<Single<C>, SingleError> {
     let work = connect_matching_with::<C>(socket, expected, starter, times.handshake);
@@ -98,11 +100,79 @@ pub async fn ensure_single_with<C: FromClientHook>(
             connection,
             taken_over: None,
         }),
-        Ok(Err(e)) if error::is_silent(&e) => Err(SingleError::Unresponsive(Stuck::new(
-            "unsupported",
-            times.overall,
-        ))),
+        Ok(Err(e)) if error::is_silent(&e) => silent(socket, expected, starter, times, exe).await,
         Ok(Err(e)) => Err(SingleError::Handshake(e)),
         Err(_) => Err(SingleError::TooLong(times.overall)),
+    }
+}
+
+/// The server holds the socket and does not answer. Nothing can end it here (no system call for it): reported.
+#[cfg(not(windows))]
+async fn silent<C: FromClientHook>(
+    _socket: &Path,
+    _expected: &Expected,
+    _starter: &dyn ServerStarter,
+    times: &SingleTimes,
+    _exe: Option<&Path>,
+) -> Result<Single<C>, SingleError> {
+    Err(SingleError::Unresponsive(Stuck::new(
+        "unsupported",
+        times.overall,
+    )))
+}
+
+/// How long to wait between two looks while the ended server lets go of the pipe.
+#[cfg(windows)]
+const LOOK_AGAIN: Duration = Duration::from_millis(200);
+
+/// The server holds the socket and does not answer: if it is this user's process running `exe`, end it (through the handle of
+/// the pipe's other end, see `transport::windows::end_server_holding`) and connect again, starting a new one.
+#[cfg(windows)]
+async fn silent<C: FromClientHook>(
+    socket: &Path,
+    expected: &Expected,
+    starter: &dyn ServerStarter,
+    times: &SingleTimes,
+    exe: Option<&Path>,
+) -> Result<Single<C>, SingleError> {
+    use crate::transport::end_server_holding;
+    use fs_trusted_path::windows::EndRefused;
+
+    let Some(exe) = exe else {
+        return Err(SingleError::Unresponsive(Stuck::new(
+            "unsupported",
+            times.overall,
+        )));
+    };
+    let ended = match end_server_holding(socket, exe).await {
+        Ok(ended) => ended,
+        Err(refused) => {
+            let why = match refused {
+                EndRefused::OtherOwner => "foreign-user",
+                EndRefused::OtherImage => "other-program",
+                EndRefused::ThisProcess => "itself",
+                _ => "not-ending",
+            };
+            return Err(SingleError::Unresponsive(Stuck::new(why, times.overall)));
+        }
+    };
+    let began = std::time::Instant::now();
+    loop {
+        let work = connect_matching_with::<C>(socket, expected, starter, times.handshake);
+        match tokio::time::timeout(times.handshake.start.max(times.handshake.call), work).await {
+            Ok(Ok(connection)) => {
+                return Ok(Single {
+                    connection,
+                    taken_over: Some(TakenOver {
+                        pid: ended.pid().number(),
+                        saved: crate::Saved::Nothing,
+                        how: "terminate",
+                    }),
+                });
+            }
+            _ if began.elapsed() < times.handshake.stop => tokio::time::sleep(LOOK_AGAIN).await,
+            Ok(Err(e)) => return Err(SingleError::Handshake(e)),
+            Err(_) => return Err(SingleError::TooLong(times.overall)),
+        }
     }
 }

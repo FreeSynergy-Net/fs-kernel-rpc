@@ -54,6 +54,34 @@ impl ImagePath {
         Ok(Self(from_wide_path(text)))
     }
 
+    /// The path as the caller names it (a program file it expects). The same rule as for the system's text: not empty.
+    ///
+    /// # Errors
+    /// The path is empty: it names no program file.
+    pub fn from_path(path: &Path) -> io::Result<Self> {
+        if path.as_os_str().is_empty() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "no program file named",
+            ));
+        }
+        Ok(Self(path.to_owned()))
+    }
+
+    /// Is this the same program file? Windows file names do not tell upper from lower case, so there the text is compared
+    /// without regard to case; elsewhere exactly. (Only the text is compared; the system reported both, nobody typed them.)
+    #[must_use]
+    pub fn is_same_file_as(&self, other: &ImagePath) -> bool {
+        #[cfg(windows)]
+        {
+            self.0.to_string_lossy().to_lowercase() == other.0.to_string_lossy().to_lowercase()
+        }
+        #[cfg(not(windows))]
+        {
+            self.0 == other.0
+        }
+    }
+
     /// The path.
     #[must_use]
     pub fn as_path(&self) -> &Path {
@@ -121,6 +149,16 @@ pub(crate) fn fill_growing(mut fill: impl FnMut(&mut [u16]) -> Fill) -> io::Resu
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_named_program_file_is_never_empty_and_is_compared_by_its_text() {
+        use super::ImagePath;
+        use std::path::Path;
+        assert!(ImagePath::from_path(Path::new("")).is_err());
+        let a = ImagePath::from_path(Path::new("/opt/fs/service")).unwrap();
+        assert!(a.is_same_file_as(&ImagePath::from_path(Path::new("/opt/fs/service")).unwrap()));
+        assert!(!a.is_same_file_as(&ImagePath::from_path(Path::new("/opt/fs/other")).unwrap()));
+    }
+
     use super::*;
 
     #[test]

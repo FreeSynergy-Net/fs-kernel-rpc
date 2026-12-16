@@ -216,3 +216,43 @@ fn the_checks_of_the_heartbeat_say_no_for_a_handle_that_is_no_pipe() {
     assert!(!super::beat::CLIENT_IS_ME(INVALID_HANDLE_VALUE));
     assert!(!super::beat::SERVER_IS_ME(INVALID_HANDLE_VALUE));
 }
+
+#[tokio::test]
+async fn the_server_is_never_ended_when_it_is_this_process_or_another_program() {
+    use fs_trusted_path::windows::EndRefused;
+
+    use super::end_server_holding;
+
+    let path = unique("end");
+    let _bound = bind_socket(&path).await.unwrap();
+    let me = std::env::current_exe().unwrap();
+    // The server of the pipe is this very process: even with the right owner and program file it is not ended.
+    assert!(matches!(
+        end_server_holding(&path, &me).await,
+        Err(EndRefused::ThisProcess)
+    ));
+    // Another program file than the server runs: refused before anything else (and this test is still here to see it).
+    let other = std::path::Path::new(r"C:\Windows\System32\ping.exe");
+    assert!(matches!(
+        end_server_holding(&path, other).await,
+        Err(EndRefused::OtherImage)
+    ));
+    // Nothing named: no program to expect.
+    assert!(matches!(
+        end_server_holding(&path, std::path::Path::new("")).await,
+        Err(EndRefused::System(_))
+    ));
+}
+
+#[tokio::test]
+async fn the_caller_of_a_pipe_carries_the_pid_of_its_process_as_information() {
+    let path = unique("pid");
+    let bound = bind_socket(&path).await.unwrap();
+    let client = Windows::connect(&path).await.unwrap();
+    let Accepted::Peer(served) = Windows::accept(&bound).await.unwrap() else {
+        panic!("the client is this user");
+    };
+    let caller = served.caller().unwrap();
+    assert_eq!(caller.pid(), Some(std::process::id()));
+    drop(client);
+}

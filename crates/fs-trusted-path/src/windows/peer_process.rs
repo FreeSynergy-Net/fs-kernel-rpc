@@ -8,8 +8,8 @@
 //! The pid is INFORMATION only (a log line, a message), never identity: use the object, not the number.
 //! Fails closed: if the process cannot be opened, or one of its facts cannot be read, there is no object.
 //!
-//! Not here yet (card G1): `terminate(self)`. It will act on the same handle; today the handle is opened with the
-//! query-only right, which is why nothing can end the process through this object.
+//! Ending the process (`terminate`, card G1) lives in `peer_end.rs` and acts on this same handle, after the owner and the
+//! program file have been compared with what the caller expects. The handle is opened ONCE, with the rights to query and to end.
 
 use std::io;
 use std::os::windows::io::AsRawHandle;
@@ -17,7 +17,7 @@ use std::os::windows::io::AsRawHandle;
 use windows_sys::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, HANDLE};
 use windows_sys::Win32::System::Pipes::{GetNamedPipeClientProcessId, GetNamedPipeServerProcessId};
 use windows_sys::Win32::System::Threading::{
-    OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+    OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE, QueryFullProcessImageNameW,
 };
 
 use super::sid::{Handle, Sid, token_of, who_of};
@@ -25,12 +25,11 @@ use crate::process::{Fill, ImagePath, ProcessId, fill_growing};
 
 /// The process on the other end of a pipe: id (information), program file and owner, from one process handle.
 pub struct PeerProcess {
-    // Kept so that a later `terminate(self)` or judgement uses THIS process, not a pid (card G1).
-    #[allow(dead_code)]
-    process: Handle,
+    // THE process: `terminate(self)` acts on this handle, never on a pid.
+    pub(super) process: Handle,
     pid: ProcessId,
-    image: ImagePath,
-    owner: Sid,
+    pub(super) image: ImagePath,
+    pub(super) owner: Sid,
 }
 
 impl PeerProcess {
@@ -104,7 +103,13 @@ impl PeerProcess {
 }
 
 pub(super) fn open_process(pid: ProcessId) -> io::Result<Handle> {
-    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid.number()) };
+    let process = unsafe {
+        OpenProcess(
+            PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE,
+            0,
+            pid.number(),
+        )
+    };
     if process.is_null() {
         return Err(io::Error::last_os_error());
     }

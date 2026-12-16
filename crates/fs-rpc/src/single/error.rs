@@ -18,7 +18,7 @@ pub struct TakenOver {
     pub pid: u32,
     /// What its save before the end came to.
     pub saved: crate::Saved,
-    /// How it ended: `gone` (it was gone already), `sigterm`, `sigkill`.
+    /// How it ended: `gone` (it was gone already), `sigterm`, `sigkill`, `terminate` (Windows: ended through the process handle).
     pub how: &'static str,
 }
 
