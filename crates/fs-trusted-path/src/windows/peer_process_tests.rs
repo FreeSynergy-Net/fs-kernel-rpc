@@ -87,13 +87,18 @@ fn a_peer_that_the_pipe_names_twice_is_proven() {
 fn a_number_taken_over_after_the_question_is_refused() {
     // The first answer is a process that begins only AFTER the clock was read for the question: a reused number.
     let child = Cell::new(None);
+    let given = Cell::new(0_u32);
     let result = PeerProcess::identify(
         null_mut(),
         |_| {
+            if given.get() != 0 {
+                return Ok(given.get());
+            }
             // Let the clock of the question move on, so the new process surely begins after it.
             std::thread::sleep(std::time::Duration::from_millis(100));
             let started = sleeper();
             let id = started.id();
+            given.set(id);
             child.set(Some(started));
             Ok(id)
         },

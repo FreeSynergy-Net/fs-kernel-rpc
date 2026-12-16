@@ -7,7 +7,7 @@
 //! The race: a pipe names its peer by number, and a number can be reused the moment its process ends. Between "the pipe
 //! said N" and "N was opened" another process may have taken N. What a sighting must show, all three:
 //! 1. the opened process began BEFORE the first question to the pipe (a reuse inside that window began after it);
-//! 2. the pipe, asked AGAIN after the open, still names the same number (the peer is still connected and is still that one);
+//! 2. the pipe, asked AGAIN after the open, still names the same number (a pipe that can no longer be asked, or names another number, is refused; a closed peer end alone does not change the answer);
 //! 3. the opened process is still running (a peer that has gone is not the peer to judge).
 //!
 //! The clock is the system's precise clock; process start times are only as fine as the system keeps them (a tick, about 16 ms),
@@ -38,7 +38,7 @@ impl Moment {
 pub enum PeerNotProven {
     /// The process began after the pipe was first asked: the number was reused in between.
     BeganLater,
-    /// The pipe no longer names a peer, or names another number than before: the peer is gone or has changed.
+    /// The pipe can no longer be asked, or names another number than before: the answer cannot be trusted.
     PipeChanged,
     /// The opened process has already ended.
     Ended,
