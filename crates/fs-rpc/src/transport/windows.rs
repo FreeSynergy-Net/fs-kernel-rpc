@@ -9,6 +9,8 @@
 
 pub(crate) mod beat;
 mod name;
+#[cfg(test)]
+mod peer_image_tests;
 mod pipe;
 mod served;
 #[cfg(test)]

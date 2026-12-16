@@ -113,3 +113,10 @@ fn a_made_up_caller_has_no_pid() {
     assert_eq!(Caller::new("1000", None).pid(), None);
     assert_eq!(user("1000").caller().unwrap().pid(), None);
 }
+
+/// No image is proven for a caller made by hand, nor for one read from a Unix socket: "unknown" (fail closed), never a guess.
+#[test]
+fn a_made_up_caller_has_no_proven_peer_image() {
+    assert_eq!(Caller::new("1000", None).peer_image(), None);
+    assert_eq!(user("1000").caller().unwrap().peer_image(), None);
+}

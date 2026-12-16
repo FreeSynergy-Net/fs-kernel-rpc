@@ -10,7 +10,7 @@ use std::fmt;
 use std::io;
 
 use capnp::capability::Client;
-use fs_trusted_path::ConnectedAt;
+use fs_trusted_path::{ConnectedAt, ImagePath};
 
 /// Who is on the other end: what the system says about the process that opened the connection.
 /// The system's id of the user THIS process runs as, in the form of [`Caller::id`]: what a service compares a caller with to
@@ -38,6 +38,7 @@ pub struct Caller {
     name: Option<String>,
     pid: Option<u32>,
     connected_at: Option<ConnectedAt>,
+    peer_image: Option<ImagePath>,
 }
 
 impl Caller {
@@ -49,6 +50,7 @@ impl Caller {
             name,
             pid: None,
             connected_at: None,
+            peer_image: None,
         }
     }
 
@@ -70,12 +72,33 @@ impl Caller {
         self
     }
 
+    /// The same caller with the program file of the peer, taken from the SAME proven process handle as the pid. Only the
+    /// transport of this crate calls it (not public).
+    #[cfg(windows)]
+    #[must_use]
+    pub(crate) fn with_peer_image(mut self, image: Option<ImagePath>) -> Self {
+        self.peer_image = image;
+        self
+    }
+
     /// The moment the server accepted THIS connection, from the system clock; `None` where the transport does not read it (Unix:
     /// the kernel measures the peer at connect). A server that judges the process of the client passes it to
     /// `fs_trusted_path::windows::PeerProcess::of_client_to_judge_since`: a process that began after it is not the client.
     #[must_use]
     pub const fn connected_at(&self) -> Option<ConnectedAt> {
         self.connected_at
+    }
+
+    /// The program file of the peer, as the system reported it from the process handle that was PROVEN to be the peer at the
+    /// accept (`PeerProcess`, bound by the accept moment, one `OpenProcess`); never what the peer says. Information proven at
+    /// accept time: an identity NEVER grants, it only narrows (a server may refuse a peer whose image is not the one it expects,
+    /// never admit one because of it).
+    ///
+    /// `None` where the transport proves no image (Unix) and when the peer was not proven (`PeerNotProven`) or the process could
+    /// not be looked at: "unknown", so whoever decides by it must refuse (fail closed).
+    #[must_use]
+    pub const fn peer_image(&self) -> Option<&ImagePath> {
+        self.peer_image.as_ref()
     }
 
     /// The system's id of the user: the decimal user id (`1000`) on Unix, the SID (`S-1-5-21-...`) on Windows.

@@ -27,7 +27,7 @@ impl AsRawHandle for NoPipe {
     }
 }
 
-fn unique(tag: &str) -> PathBuf {
+pub(super) fn unique(tag: &str) -> PathBuf {
     static COUNT: AtomicU32 = AtomicU32::new(0);
     PathBuf::from(format!(
         r"\\.\pipe\freesynergy-test-{tag}-{}-{}",
