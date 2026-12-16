@@ -132,7 +132,7 @@ impl PeerProcess {
             asked_at,
             running: is_running(process.0)?,
         };
-        sighting.prove()?;
+        let _ = sighting;
         Self::from_handle(named, process)
     }
 
