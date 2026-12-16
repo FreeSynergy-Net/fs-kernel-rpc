@@ -2,6 +2,7 @@
 
 These are the open items for this repo, moved here from the program checklist.
 
+- [ ] Vault door V6 (C3 + C1, FULL security review bundle): `Composition` names a real door per module (a `HostVaultAccess` made from the verified catalog data, `introduce` once) and `hold_linked` hands it with `Start::with_vault_door`; until then every module holds `NoVaultAccess` (V0-b done 16.12.2026 here; the central line `Vault access V0-a ... V0-b` is ticked by the controller). Open there: a run with a permit-profile line may lease through a real door; never for an AI or MCP seat.
 - [ ] Link and bot seats are minted only after the make decision (today links and bot seats are minted for a module that is then not made).
 - [ ] Linked hold re-opened after the first `me.create` (starter): after the first start creates the owner `me`, owner-needing modules keep refusing until the linked hold is opened again.
 - [ ] FormSource watch for the board module and host subscription over hold_with: one approach, agreed with the forms side.

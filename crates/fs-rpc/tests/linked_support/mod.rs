@@ -12,11 +12,12 @@ use std::time::Duration;
 use capnp::capability::Client;
 use fs_kernel_interfaces::object::{Keyed, Registry};
 use fs_kernel_interfaces::owner::fake::person;
+use fs_kernel_interfaces::vault::conformance::{Sender, sender_stamp};
 use fs_rpc::{
     Caller, CatalogFile, Composition, Guarded, Made, Maker, PerConnection, Redeemable, Start, Stop,
     Underway,
 };
-use fs_types::PersonRef;
+use fs_types::{PersonRef, Utc};
 use futures::future::LocalBoxFuture;
 
 use crate::guarded_support::client::{ALICE, BOB};
@@ -31,6 +32,8 @@ pub struct Seen {
     pub self_caller: Mutex<Option<Caller>>,
     pub ending: Mutex<Option<(Stop, Underway)>>,
     pub written: Arc<AtomicBool>,
+    /// The vault door of the start value gave `no-access` for `list` to a person's stamp (`None`: the maker was not made).
+    pub vault_door_gives_nothing: Mutex<Option<bool>>,
 }
 
 pub struct TestMaker {
@@ -99,6 +102,13 @@ impl Maker for TestMaker {
             *seen.owner.lock().unwrap() = start.owner().cloned();
             *seen.self_caller.lock().unwrap() = start.self_caller().cloned();
             *seen.ending.lock().unwrap() = Some((start.stop(), start.underway()));
+            *seen.vault_door_gives_nothing.lock().unwrap() = Some(
+                start
+                    .vault_door()
+                    .list(&sender_stamp(Sender::Person, Utc::from_millis(0)))
+                    .await
+                    .is_err(),
+            );
             if self.writes_at_start {
                 slow_write(start.underway(), seen.written.clone());
                 tokio::task::yield_now().await;

@@ -17,6 +17,7 @@ use std::time::Duration;
 
 use capnp::capability::Client;
 use fs_kernel_interfaces::object::Registry;
+use fs_kernel_interfaces::vault::NoVaultAccess;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::sync::oneshot;
 use tokio_util::task::TaskTracker;
@@ -220,6 +221,8 @@ async fn make_each(
         let caller = composition.caller();
         let neighbours = neighbours_of(&key, maker.needs(), maker.reads(), living, &caller)?;
         start = start.with_neighbours(neighbours);
+        // No composition choice names a vault door yet (V6): every module of a linked root holds the Null Object, never a real door.
+        start = start.with_vault_door(Rc::new(NoVaultAccess));
         // Told to the owner state: it decides alone whether this module may be made (Tell, don't ask).
         let module = match owner.stand_in_for(maker, &key)? {
             Some(refusing) => refusing,

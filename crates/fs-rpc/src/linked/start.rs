@@ -7,6 +7,10 @@
 //! SECURITY: a start value is made by a composition root and by nobody a module serves: nothing a caller sends is in it.
 //! It holds no seat and no profile. Without an owner and an actor source it fails closed (no ports, every caller a bot).
 //!
+//! The vault door ([`Start::with_vault_door`]) is a capability of the same kind: made by the root, never asked for by a module, and
+//! without the root's word it is [`NoVaultAccess`], so a start without it fails closed. A seat of an AI front, an MCP front or a run is
+//! never given one: a seat is made from [`Ports`], which has no door, and the linked root passes [`NoVaultAccess`] to every module.
+//!
 //! The self caller is READ by whoever holds the start value: the root that built it and the maker it is handed to (every
 //! module of a linked root that names its user). It goes into no [`Ports`], no seat and no door, so no connection reaches it.
 
@@ -15,6 +19,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use fs_kernel_interfaces::object::Router;
+use fs_kernel_interfaces::vault::{NoVaultAccess, VaultAccess};
 use fs_types::PersonRef;
 
 use crate::clock::{Clock, system_clock};
@@ -33,6 +38,7 @@ pub struct Start {
     owners: Rc<Router>,
     neighbours: Rc<Router>,
     self_caller: Option<Caller>,
+    vault_door: Rc<dyn VaultAccess>,
 }
 
 impl Start {
@@ -49,6 +55,7 @@ impl Start {
             owners: Rc::default(),
             neighbours: Rc::default(),
             self_caller: None,
+            vault_door: Rc::new(NoVaultAccess),
         }
     }
 
@@ -58,6 +65,24 @@ impl Start {
     pub fn with_self_caller(mut self, caller: Caller) -> Self {
         self.self_caller = Some(caller);
         self
+    }
+
+    /// The vault door of this module: the `VaultAccess` of the ONE connection the host introduced for it (`Vault.introduce`).
+    /// Handed in by the composition root alone (Factory Method, a third kind of link beside owners and neighbours); a module
+    /// never connects to the vault itself. Without this call the door is [`NoVaultAccess`].
+    ///
+    /// SECURITY: the door is for the module of a program a person runs. The root never hands one to a seat of an AI front, an
+    /// MCP front or a run, and never to a workflow step or a description: they hold [`NoVaultAccess`]. Even a real door asks the
+    /// stamp of every call (`HostVaultAccess`), so a bot or run stamp is refused where only a person may act.
+    pub fn with_vault_door(mut self, door: Rc<dyn VaultAccess>) -> Self {
+        self.vault_door = door;
+        self
+    }
+
+    /// The vault door of [`with_vault_door`](Self::with_vault_door); [`NoVaultAccess`] when the root gave none.
+    #[must_use]
+    pub fn vault_door(&self) -> Rc<dyn VaultAccess> {
+        self.vault_door.clone()
     }
 
     /// The owner of the device, ready: a core never waits for another module to learn it.

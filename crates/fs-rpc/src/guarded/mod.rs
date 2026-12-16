@@ -37,6 +37,8 @@ mod seat;
 #[cfg(test)]
 mod seat_only_tests;
 mod seat_profiles;
+#[cfg(test)]
+mod seat_vault_tests;
 mod shipped;
 #[cfg(test)]
 mod stamp_tests;
