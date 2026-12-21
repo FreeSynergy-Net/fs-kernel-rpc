@@ -43,7 +43,7 @@ impl Attested {
     ///
     /// - `None`: the context of the connection, nothing more (no program, no module seat).
     /// - `Program`: the same context, of that program.
-    /// - `Ai`: a BOT standing for NOBODY with no module seat and no run, never in person (the standing profile `seat.ai.reader` is put
+    /// - `Ai`: a BOT standing for the PERSON of the connection (never more than that person's own seat sees) with no module seat and no run, never in person (the standing profile `seat.ai.reader` is put
     ///   on the seat by [`Ports`](super::Ports), from data). `ai_open` is false (the switch is off or STOP KI is pulled): no seat at
     ///   all (`None`, fail closed); a connection that belongs to a run: none either.
     /// - `Module`: a BOT standing for NOBODY with the seat of that module (held to `seat.<provider>` at step 2b), WITHOUT a run (a seat in a run is
@@ -73,7 +73,8 @@ impl Attested {
                 if run.is_some() || !ai_open {
                     return None;
                 }
-                Some(base(Actor::Bot, nobody()?))
+                // The person of the connection the narrowing came from: an AI never sees more than that person's own seat.
+                Some(base(Actor::Bot, person))
             }
         }
     }

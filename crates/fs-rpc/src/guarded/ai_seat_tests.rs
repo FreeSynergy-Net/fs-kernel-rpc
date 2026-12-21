@@ -110,13 +110,13 @@ async fn ai_seat(host: &Host) -> (Ports, Seat) {
 }
 
 #[test]
-fn a1_a_narrowed_connection_is_a_bot_of_nobody_in_no_run() {
+fn a1_a_narrowed_connection_is_a_bot_of_the_connections_person_in_no_run() {
     run(async {
         let (_, seat) = ai_seat(&Host::on()).await;
         let cx = seat.context();
         assert_eq!(cx.actor(), Actor::Bot);
         assert!(!cx.in_person());
-        assert_ne!(cx.person(), &person(ALICE));
+        assert_eq!(cx.person(), &person(ALICE));
         // The stamp carries the standing profile (the reserved name, which no run of a caller can carry); no module seat.
         assert_eq!(cx.run().map(ProfileRef::name), Some(super::AI_READER));
         assert!(cx.module_seat().is_none());
@@ -348,5 +348,52 @@ fn a12_a_write_over_the_wire_door_never_reaches_the_module() {
         let changed = invoke_if(&client, "note.set", "note-1", &[("text", "x")], "").await;
         assert!(changed.failed, "{changed:?}");
         assert_eq!(g.core().applied.borrow().len(), before);
+    });
+}
+
+#[test]
+fn a13_for_the_same_person_an_ai_seat_sees_what_the_persons_own_seat_sees() {
+    use super::guarded_support::client::BOB;
+    run(async {
+        let host = Host::on();
+        // No field is secret here: only the rules of the module decide what is hidden.
+        let g = notes(host.ports().with_secret_marks(|_: &str, _: &str| false)).await;
+        // `note-2` belongs to somebody else: its secret is hidden from the person, so from the AI seat too.
+        g.core()
+            .rules
+            .owners
+            .lock()
+            .unwrap()
+            .insert("note-2".to_owned(), person(BOB));
+        g.core().rules.unreadable.lock().unwrap().clear();
+        let shown = |page: fs_kernel_interfaces::module::Page| -> Vec<(String, Vec<String>)> {
+            page.records
+                .iter()
+                .map(|r| {
+                    (
+                        r.id.clone(),
+                        r.values.iter().map(|v| v.path.clone()).collect(),
+                    )
+                })
+                .collect()
+        };
+        let own = g.ports().seat(&caller(), None).expect("a person seat");
+        let mine = shown(
+            g.conn(Some(Rc::new(own)))
+                .read_page(query())
+                .await
+                .expect("page"),
+        );
+        let seat = narrowed(&g).await;
+        let ai = shown(
+            g.conn(Some(Rc::new(seat)))
+                .read_page(query())
+                .await
+                .expect("page"),
+        );
+        assert_eq!(ai, mine);
+        // The person's own note shows its secret, the other one does not: the test sees both sides.
+        assert!(mine[0].1.iter().any(|p| p == "secret"), "{mine:?}");
+        assert!(mine[1].1.iter().all(|p| p != "secret"), "{mine:?}");
     });
 }
