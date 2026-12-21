@@ -204,3 +204,15 @@ fn a_kind_may_tighten_unarchive_but_never_loosen_it() {
     let bot = run(&loose, &unit, &ask("note.unarchive").on(SRC).by(Actor::Bot));
     assert_eq!(code(bot), 403);
 }
+
+#[test]
+fn all_five_shared_words_bar_an_ai_and_no_sheet_can_lift_it() {
+    use fs_kernel_interfaces::module::AiAccess;
+    let words = fs_record_words::record_words::<MemoryUnit>();
+    for key in ["clone", "link", "unlink", "archive", "unarchive"] {
+        let word = words.iter().find(|w| w.key() == key).expect("a word");
+        assert_eq!(word.ai_access(), AiAccess::Barred, "{key} is not_for_ai");
+    }
+    // the sheet (ResolvedKind) has no builder that lifts it: the answer does not depend on the kind at all
+    let _ = shared();
+}

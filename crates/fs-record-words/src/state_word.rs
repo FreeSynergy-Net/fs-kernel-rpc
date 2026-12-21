@@ -7,7 +7,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
-use fs_kernel_interfaces::module::{Applied, Refusal, kinds};
+use fs_kernel_interfaces::module::{AiAccess, Applied, Refusal, kinds};
 use fs_kernel_interfaces::object::{Keyed, Reply, Stamped};
 
 use crate::ask::ask;
@@ -23,6 +23,10 @@ impl Keyed for Archive {
 }
 
 impl<U: RecordUnit + ?Sized> RecordWord<U> for Archive {
+    fn ai_access(&self) -> AiAccess {
+        AiAccess::Barred
+    }
+
     fn run<'a>(
         &'a self,
         kind: &'a ResolvedKind,

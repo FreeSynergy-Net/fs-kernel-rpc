@@ -7,7 +7,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
-use fs_kernel_interfaces::module::{Applied, Refusal};
+use fs_kernel_interfaces::module::{AiAccess, Applied, Refusal};
 use fs_kernel_interfaces::object::{CheckedName as _, Keyed, Reply, Stamped};
 use fs_types::{BasicType, BasicValue, Reference};
 
@@ -88,6 +88,10 @@ impl Keyed for Link {
 }
 
 impl<U: RecordUnit + ?Sized> RecordWord<U> for Link {
+    fn ai_access(&self) -> AiAccess {
+        AiAccess::Barred
+    }
+
     fn run<'a>(
         &'a self,
         kind: &'a ResolvedKind,
@@ -135,6 +139,10 @@ impl Keyed for Unlink {
 }
 
 impl<U: RecordUnit + ?Sized> RecordWord<U> for Unlink {
+    fn ai_access(&self) -> AiAccess {
+        AiAccess::Barred
+    }
+
     fn run<'a>(
         &'a self,
         kind: &'a ResolvedKind,
