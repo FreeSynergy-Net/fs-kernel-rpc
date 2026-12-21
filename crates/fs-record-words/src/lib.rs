@@ -1,6 +1,6 @@
 //! The shared write words of every record kind, once.
 //!
-//! Pattern: Strategy - one object per write word of the function sets (`create`, `update`, `delete`, `restore`, `purge`), found by
+//! Pattern: Strategy - one object per write word of the function sets (`create`, `update`, `delete`, `restore`, `purge`, and `clone`, `link`, `unlink`, `archive`, `unarchive`), found by
 //! its key and written once for every kind; a kind is DATA ([`ResolvedKind`]), the store is a PORT ([`RecordUnit`]). Deviation: the
 //! trait carries the unit as a TYPE PARAMETER (`RecordWord<U>`), so `dyn RecordWord<HostUnit>` stays object-safe.
 //!
@@ -13,10 +13,14 @@ mod anchor;
 mod ask;
 mod basic;
 mod bus;
+mod clone_word;
+mod copy;
 mod edit;
 mod flow;
 mod kind;
+mod link_word;
 mod problem;
+mod state_word;
 mod unit;
 mod word;
 mod words;
@@ -24,6 +28,7 @@ mod words;
 #[cfg(any(test, feature = "fake"))]
 mod memory;
 
+pub use self::copy::{CopyOf, Derived, PartCopy, Source, Target};
 pub use self::kind::{ResolvedKind, Rule};
 pub use self::problem::KindProblem;
 pub use self::unit::{Fields, RecordUnit, Stored, Write, WriteKind};

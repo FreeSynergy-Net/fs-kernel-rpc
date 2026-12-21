@@ -1,4 +1,4 @@
-//! The five write words.
+//! The write words.
 //!
 //! Pattern: Strategy - one small object per word; see [`RecordWord`]. Which `delete` runs (into the trash, or for good) is the set
 //! the kind joined: a kind that joined `restore` trashes. Owned parts go in the SAME batch as their owner.
@@ -13,7 +13,7 @@ use crate::edit::{changes, merged};
 use crate::flow::{applied, bad, owned_parts, read, refuse_faked, unknown};
 use crate::{Fields, RecordUnit, RecordWord, ResolvedKind, Stored, Write, WriteKind};
 
-/// The five words, for one unit type; the host registers one handler per word and kind.
+/// The words (the five of life and the five shared ones of the second wave), for one unit type; the host registers one handler per word and kind.
 #[must_use]
 pub fn record_words<U: RecordUnit + ?Sized + 'static>() -> Vec<Box<dyn RecordWord<U>>> {
     vec![
@@ -22,6 +22,11 @@ pub fn record_words<U: RecordUnit + ?Sized + 'static>() -> Vec<Box<dyn RecordWor
         Box::new(Delete),
         Box::new(Restore),
         Box::new(Purge),
+        Box::new(crate::clone_word::Clone),
+        Box::new(crate::link_word::Link),
+        Box::new(crate::link_word::Unlink),
+        Box::new(crate::state_word::Archive(true)),
+        Box::new(crate::state_word::Archive(false)),
     ]
 }
 

@@ -1,0 +1,117 @@
+//! The word `clone`: a hard copy of one record, with the parts it owns, as ONE new record of the asker's.
+//!
+//! Pattern: Strategy (one `RecordWord`) + Composite (`get` of the source and its parts, then ONE copy batch; one undo unit). Floors, all
+//! fail closed: nothing of the source's rights, audience, secrets, history, trash state or anchor flag travels; a field the asker may
+//! not read refuses the WHOLE copy; the new record is made by the unit as the asker's own and as ONE own-layer record.
+
+#![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
+
+use fs_kernel_interfaces::module::{Applied, Refusal, kinds};
+use fs_kernel_interfaces::object::{Keyed, Reply, Stamped};
+
+use crate::ask::ask;
+use crate::copy::{CopyOf, PartCopy, Source};
+use crate::edit::merged;
+use crate::flow::{applied, bad, owned_parts, read, refuse_faked, unknown};
+use crate::{Fields, RecordUnit, RecordWord, ResolvedKind, Stored, Write};
+
+pub(crate) struct Clone;
+
+/// The values that may be copied: never a field the program sets itself, a secret, a right or audience, or an owned part (the new
+/// parts fill that one). The second answer says whether a secret had a value (the notice).
+fn copyable(kind: &ResolvedKind, fields: &Fields, with_parts: bool) -> (Fields, bool) {
+    let mut kept = Fields::new();
+    let mut secret = false;
+    for (name, values) in fields {
+        let read_only = kind
+            .description()
+            .find_field(name)
+            .is_none_or(|f| f.read_only);
+        if kind.secret().contains(name) {
+            secret |= values.iter().any(|v| !v.is_empty());
+        } else if !read_only
+            && !kind.rederived().contains(name)
+            && (with_parts || !kind.owned().contains(name))
+        {
+            kept.insert(name.clone(), values.clone());
+        }
+    }
+    (kept, secret)
+}
+
+fn source(stored: &Stored) -> Result<Source, Refusal> {
+    Source::new(&stored.id).ok_or_else(unknown)
+}
+
+impl Keyed for Clone {
+    fn key(&self) -> &'static str {
+        "clone"
+    }
+}
+
+impl<U: RecordUnit + ?Sized> RecordWord<U> for Clone {
+    fn run<'a>(
+        &'a self,
+        kind: &'a ResolvedKind,
+        unit: &'a U,
+        sent: &'a Stamped,
+    ) -> Reply<'a, Applied> {
+        Box::pin(async move {
+            refuse_faked(sent)?;
+            if !kind.joins("clone") {
+                return Err(unknown());
+            }
+            if !sent.command().what.args.is_empty() {
+                return Err(bad("a clone takes no values"));
+            }
+            let stored = read(unit, sent).await?;
+            if stored.trashed {
+                return Err(unknown());
+            }
+            if stored.anchor {
+                return Err(Refusal::saying(&kinds::FORBIDDEN, "clone-anchor"));
+            }
+            let parts: Vec<Stored> = owned_parts(unit, kind, &stored)
+                .await?
+                .into_iter()
+                .filter(|p| !p.trashed)
+                .collect();
+            // the whole record and every part must be fully readable: one hidden field refuses all, nothing is copied without it
+            for one in std::iter::once(&stored).chain(&parts) {
+                if !unit.readable(&one.id).await? {
+                    return Err(Refusal::saying(&kinds::FORBIDDEN, "clone-unreadable-field"));
+                }
+            }
+            let (fields, mut secret) = copyable(kind, &stored.fields, false);
+            let mut copies = Vec::new();
+            for field in kind.owned() {
+                let target = kind.description().find_field(field).map(|f| f.target.as_str());
+                for part in stored.fields.get(field).into_iter().flatten() {
+                    let Some(part) = parts.iter().find(|p| &p.id == part) else {
+                        continue;
+                    };
+                    // a part of another kind has another sheet (its own secrets and rights): not copied with this one's rules
+                    if target != Some(kind.description().name.as_str()) {
+                        return Err(Refusal::saying(&kinds::FORBIDDEN, "clone-foreign-part"));
+                    }
+                    let (own, hid) = copyable(kind, &part.fields, false);
+                    secret |= hid;
+                    copies.push(PartCopy::new(field, source(part)?, own));
+                }
+            }
+            // the rules and the required fields are asked of the state the copy would have (parts' ids are the unit's to make)
+            let (proposed, _) = copyable(kind, &stored.fields, true);
+            let proposed = merged(kind, &Fields::new(), &proposed)?;
+            ask(kind, "clone", Some(&stored), Some(&proposed), sent).await?;
+            let change = unit
+                .write(vec![Write::copy(CopyOf::new(source(&stored)?, fields, copies))])
+                .await?;
+            let made = change.object.clone();
+            let mut done = applied(sent, &made, change);
+            if secret {
+                done.text = "clone-done-secret-empty".into();
+            }
+            Ok(done)
+        })
+    }
+}

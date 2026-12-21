@@ -9,6 +9,8 @@ use fs_kernel_interfaces::module::ChangeRef;
 use fs_kernel_interfaces::object::Reply;
 use fs_types::Reference;
 
+use crate::copy::{CopyOf, Derived, Target};
+
 /// The values of a record by field name; a field that takes several values has several texts (canonical texts of the basic type).
 pub type Fields = BTreeMap<String, Vec<String>>;
 
@@ -30,6 +32,12 @@ pub struct Stored {
     /// cannot tell or its text did not parse (then no fact about a reference to the anchor is built, the rule answers open and
     /// refuses). Default `None`; set it with [`Stored::with_anchor`].
     pub anchor_id: Option<Reference>,
+    /// The record is archived (the index field `archived`): out of the default lists, still readable and linkable; not the trash.
+    pub archived: bool,
+    /// The record comes from a shipped layer (a package): a clone of it is ONE own record with the merged values.
+    pub shipped: bool,
+    /// Where the record was copied from, as far as the asker may know.
+    pub derived: Derived,
 }
 
 impl Stored {
@@ -64,6 +72,10 @@ pub enum WriteKind {
     Trash(bool),
     /// The record is removed from the store (its old image stays for the history).
     Remove,
+    /// The index field `archived` is set (`true`) or cleared (`false`); one undoable write.
+    Archive(bool),
+    /// A new record that is a copy of another, with its new parts (one batch, the unit gives every id).
+    Copy(Box<CopyOf>),
 }
 
 /// One write of a batch.
@@ -98,6 +110,16 @@ impl Write {
             kind: WriteKind::Create(fields),
         }
     }
+
+    /// A copy: the unit makes the new record and its parts.
+    #[must_use]
+    pub fn copy(of: CopyOf) -> Self {
+        Self {
+            id: None,
+            expect: None,
+            kind: WriteKind::Copy(Box::new(of)),
+        }
+    }
 }
 
 /// Pattern: Ports and Adapters - the unit of work of ONE request over the store of the module (the port the words write through).
@@ -111,4 +133,16 @@ pub trait RecordUnit {
 
     /// Forget the old images of `id` for good (after it was removed).
     fn purge<'a>(&'a self, id: &'a str) -> Reply<'a, ()>;
+
+    /// Whether the asker may read EVERY field of the record `id` (a copy of a record with one hidden field is refused whole). A
+    /// unit that cannot tell answers `false`: the default fails closed, so no copy is ever made on a guess.
+    fn readable<'a>(&'a self, _id: &'a str) -> Reply<'a, bool> {
+        Box::pin(async { Ok(false) })
+    }
+
+    /// The existing object `to`, only if the asker may read it and it is not in the trash. Hidden, deleted and never there are the
+    /// SAME answer (`None`: no oracle). The default fails closed: nothing can be linked.
+    fn target<'a>(&'a self, _to: &'a Reference) -> Reply<'a, Option<Target>> {
+        Box::pin(async { Ok(None) })
+    }
 }

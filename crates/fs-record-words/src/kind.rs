@@ -14,6 +14,10 @@ use fs_types::{BasicRules, CheckedName as _, PartName, TypeDescription};
 use crate::basic;
 use crate::problem::{KindProblem, check_dimensions};
 
+/// The words a kind with an own door (person with its anchor, vault entries, accounts) can never join: a copy, a link or an archive
+/// of such a record would walk around its door. [`ResolvedKind::reserved_for_its_door`] strikes them, whatever order the kind joins in.
+const NOT_FOR_RESERVED: [&str; 5] = ["clone", "link", "unlink", "archive", "unarchive"];
+
 /// One rule of a word: a condition over the facts, and the NAME of the text object that says why it refused.
 #[derive(Clone, Debug)]
 pub struct Rule {
@@ -28,6 +32,10 @@ pub struct ResolvedKind {
     words: BTreeSet<String>,
     rules: BTreeMap<String, Vec<Rule>>,
     owned: Vec<String>,
+    secret: Vec<String>,
+    rederived: Vec<String>,
+    linking: Vec<String>,
+    reserved: bool,
     names: Option<PartName>,
     makers: Arc<Registry<dyn ConditionMaker>>,
     basic: Arc<BasicRules>,
@@ -83,6 +91,10 @@ impl ResolvedKind {
             words: BTreeSet::new(),
             rules: BTreeMap::new(),
             owned: Vec::new(),
+            secret: Vec::new(),
+            rederived: Vec::new(),
+            linking: Vec::new(),
+            reserved: false,
             names: None,
             makers: Arc::new(makers),
             basic,
@@ -113,6 +125,36 @@ impl ResolvedKind {
         self
     }
 
+    /// The field `field` holds a secret: a clone leaves it empty (and says so); the vault entry belongs to its door.
+    #[must_use]
+    pub fn keeping_secret(mut self, field: &str) -> Self {
+        self.secret.push(field.into());
+        self
+    }
+
+    /// The field `field` holds rights, audience or a share: a clone never copies it (the place the copy lands in derives it again).
+    #[must_use]
+    pub fn rederiving(mut self, field: &str) -> Self {
+        self.rederived.push(field.into());
+        self
+    }
+
+    /// The reference field `field` may hold LINKS to existing objects (its `target` says which kind; empty: any). A field of the
+    /// sheet that is not listed here is never linked into.
+    #[must_use]
+    pub fn linking(mut self, field: &str) -> Self {
+        self.linking.push(field.into());
+        self
+    }
+
+    /// The kind has an own door (an anchor, a secret nature, an account): `clone`, `link`, `unlink`, `archive` and `unarchive` are
+    /// absent on it for good, even when the kind joins them.
+    #[must_use]
+    pub fn reserved_for_its_door(mut self) -> Self {
+        self.reserved = true;
+        self
+    }
+
     /// The resolved description.
     #[must_use]
     pub fn description(&self) -> &TypeDescription {
@@ -122,7 +164,7 @@ impl ResolvedKind {
     /// Whether the kind joined `word`.
     #[must_use]
     pub fn joins(&self, word: &str) -> bool {
-        self.words.contains(word)
+        self.words.contains(word) && !(self.reserved && NOT_FOR_RESERVED.contains(&word))
     }
 
     /// The type field that names a record of this kind (the sheet's `names`).
@@ -151,7 +193,10 @@ impl ResolvedKind {
 
     /// The function words the kind joined, in order.
     pub fn words(&self) -> impl Iterator<Item = &str> {
-        self.words.iter().map(String::as_str)
+        self.words
+            .iter()
+            .map(String::as_str)
+            .filter(|w| self.joins(w))
     }
 
     /// The condition kinds its rules use (nested parts included) that no maker of the kind knows. A host that finds one does not
@@ -175,6 +220,18 @@ impl ResolvedKind {
 
     pub(crate) fn rules_for(&self, word: &str) -> &[Rule] {
         self.rules.get(word).map_or(&[], Vec::as_slice)
+    }
+
+    pub(crate) fn secret(&self) -> &[String] {
+        &self.secret
+    }
+
+    pub(crate) fn rederived(&self) -> &[String] {
+        &self.rederived
+    }
+
+    pub(crate) fn links_into(&self, field: &str) -> bool {
+        self.linking.iter().any(|f| f == field)
     }
 
     pub(crate) fn owned(&self) -> &[String] {
