@@ -286,7 +286,10 @@ fn a_trashed_part_is_skipped_and_the_answer_names_it() {
     run(&kind, &unit, &ask("note.delete").on("urn:memory:p2")).expect("a delete of a part");
     let made = clone_of(&kind, &unit).expect("a clone");
     assert_eq!(made.text, "clone-done-skipped-trashed");
-    assert_eq!(stored(&unit, &made.record).unwrap().fields["steps"].len(), 1);
+    assert_eq!(
+        stored(&unit, &made.record).unwrap().fields["steps"].len(),
+        1
+    );
 }
 
 #[test]
@@ -298,4 +301,52 @@ fn both_notices_are_named_together_and_a_plain_clone_says_only_done() {
     let unit = MemoryUnit::new();
     unit.seed(SRC, f(&[("title", &["Soup"])]));
     assert_eq!(clone_of(&kind, &unit).unwrap().text, "note-clone-done");
+}
+
+#[test]
+fn the_words_are_absent_by_nature_even_when_the_sheet_forgets_to_strike_them() {
+    use fs_record_words::Nature;
+    let unit = unit_with_source();
+    for nature in [
+        Nature::Anchor,
+        Nature::Account,
+        Nature::Vault,
+        Nature::Secret,
+    ] {
+        // joined AFTER the nature, and the sheet never calls `reserved_for_its_door`
+        let kind = shared().being(nature);
+        for word in ["clone", "link", "unlink", "archive", "unarchive"] {
+            assert!(!kind.joins(word), "{word} present on {nature:?}");
+            assert!(
+                !kind.clone().joining(word).joins(word),
+                "joining brings it back on {nature:?}"
+            );
+        }
+        assert!(
+            kind.words()
+                .all(|w| !["clone", "link", "unlink", "archive", "unarchive"].contains(&w))
+        );
+        assert!(kind.joins("update"), "only the five are struck");
+        assert_eq!(
+            clone_of(&kind, &unit).expect_err("absent").status().code(),
+            404
+        );
+        for word in ["link", "archive"] {
+            assert_eq!(
+                run(
+                    &kind,
+                    &unit,
+                    &ask(&format!("note.{word}"))
+                        .on(SRC)
+                        .arg("related", "urn:memory:x")
+                )
+                .expect_err("absent")
+                .status()
+                .code(),
+                404
+            );
+        }
+        // a sheet may add the explicit strike on top; it never removes the derived one
+        assert!(!kind.reserved_for_its_door().joins("clone"));
+    }
 }

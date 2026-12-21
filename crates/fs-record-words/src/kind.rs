@@ -12,10 +12,12 @@ use fs_kernel_interfaces::object::{
 use fs_types::{BasicRules, CheckedName as _, PartName, TypeDescription};
 
 use crate::basic;
+use crate::nature::Nature;
 use crate::problem::{KindProblem, check_dimensions};
 
 /// The words a kind with an own door (person with its anchor, vault entries, accounts) can never join: a copy, a link or an archive
-/// of such a record would walk around its door. [`ResolvedKind::reserved_for_its_door`] strikes them, whatever order the kind joins in.
+/// of such a record would walk around its door. A [`Nature`] of the kind (derived) or [`ResolvedKind::reserved_for_its_door`] (added by
+/// the sheet) strikes them, whatever order the kind joins in; nothing brings them back.
 const NOT_FOR_RESERVED: [&str; 5] = ["clone", "link", "unlink", "archive", "unarchive"];
 
 /// One rule of a word: a condition over the facts, and the NAME of the text object that says why it refused.
@@ -36,6 +38,7 @@ pub struct ResolvedKind {
     rederived: Vec<String>,
     linking: Vec<String>,
     reserved: bool,
+    natures: BTreeSet<Nature>,
     names: Option<PartName>,
     makers: Arc<Registry<dyn ConditionMaker>>,
     basic: Arc<BasicRules>,
@@ -95,6 +98,7 @@ impl ResolvedKind {
             rederived: Vec::new(),
             linking: Vec::new(),
             reserved: false,
+            natures: BTreeSet::new(),
             names: None,
             makers: Arc::new(makers),
             basic,
@@ -155,6 +159,19 @@ impl ResolvedKind {
         self
     }
 
+    /// The kind IS `nature` (anchor, account, vault, secret holder): the five shared words are absent on it BY NATURE, derived here,
+    /// so a sheet that forgets [`Self::reserved_for_its_door`] still has them absent. A nature is only ever added (tighten-only).
+    #[must_use]
+    pub fn being(mut self, nature: Nature) -> Self {
+        self.natures.insert(nature);
+        self
+    }
+
+    /// The natures the kind has.
+    pub fn natures(&self) -> impl Iterator<Item = Nature> + '_ {
+        self.natures.iter().copied()
+    }
+
     /// The resolved description.
     #[must_use]
     pub fn description(&self) -> &TypeDescription {
@@ -164,7 +181,8 @@ impl ResolvedKind {
     /// Whether the kind joined `word`.
     #[must_use]
     pub fn joins(&self, word: &str) -> bool {
-        self.words.contains(word) && !(self.reserved && NOT_FOR_RESERVED.contains(&word))
+        self.words.contains(word)
+            && !((self.reserved || !self.natures.is_empty()) && NOT_FOR_RESERVED.contains(&word))
     }
 
     /// The type field that names a record of this kind (the sheet's `names`).

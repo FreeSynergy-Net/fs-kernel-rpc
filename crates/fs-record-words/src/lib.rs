@@ -19,6 +19,7 @@ mod edit;
 mod flow;
 mod kind;
 mod link_word;
+mod nature;
 mod problem;
 mod state_word;
 mod unit;
@@ -30,6 +31,7 @@ mod memory;
 
 pub use self::copy::{CopyOf, Derived, Layer, PartCopy, Source, Target};
 pub use self::kind::{ResolvedKind, Rule};
+pub use self::nature::Nature;
 pub use self::problem::KindProblem;
 pub use self::unit::{Fields, RecordUnit, Stored, Write, WriteKind};
 pub use self::word::RecordWord;
