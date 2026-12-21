@@ -36,8 +36,8 @@ pub(crate) async fn ask(
     proposed: Option<&Fields>,
     sent: &Stamped,
 ) -> Result<(), Refusal> {
-    let rules = kind.rules_for(word);
-    if rules.is_empty() {
+    let mut rules = kind.rules_for(word).peekable();
+    if rules.peek().is_none() {
         return Ok(());
     }
     let mut facts = Vec::new();

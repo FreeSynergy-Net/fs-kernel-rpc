@@ -161,3 +161,46 @@ fn a_unit_that_cannot_tell_refuses_a_clone_and_a_link_fail_closed() {
         .run_on(&kind, &plain)
         .expect("an archive needs nothing of the new methods");
 }
+
+fn persons() -> fs_kernel_interfaces::object::ConditionSpec {
+    spec("sender.is-person", &[], vec![])
+}
+
+#[test]
+fn an_unarchive_without_its_own_rule_needs_the_same_right_as_archive() {
+    use fs_kernel_interfaces::module::Actor;
+    let kind = shared().ruling("archive", persons(), "note.rule.persons");
+    let unit = world();
+    run(&kind, &unit, &ask("note.archive").on(SRC)).expect("a person archives");
+    let bot = run(&kind, &unit, &ask("note.unarchive").on(SRC).by(Actor::Bot));
+    assert_eq!(code(bot), 403, "never left open: archive's rule holds");
+    assert!(stored(&unit, SRC).unwrap().archived);
+    run(&kind, &unit, &ask("note.unarchive").on(SRC)).expect("a person unarchives");
+}
+
+#[test]
+fn a_kind_may_tighten_unarchive_but_never_loosen_it() {
+    use fs_kernel_interfaces::module::Actor;
+    // tighter: an extra rule only the anchor passes (nothing here is one), so even a person is refused
+    let tight = shared()
+        .ruling("archive", persons(), "note.rule.persons")
+        .ruling(
+            "unarchive",
+            spec("record.is-anchor", &[("field", "title")], vec![]),
+            "note.rule.anchor-only",
+        );
+    let unit = world();
+    run(&tight, &unit, &ask("note.archive").on(SRC)).expect("an archive");
+    assert_eq!(
+        code(run(&tight, &unit, &ask("note.unarchive").on(SRC))),
+        403
+    );
+    // looser is not possible: an own rule that a bot passes does not lift archive's rule
+    let loose = shared()
+        .ruling("archive", persons(), "note.rule.persons")
+        .ruling("unarchive", persons(), "note.rule.persons-again");
+    let unit = world();
+    run(&loose, &unit, &ask("note.archive").on(SRC)).expect("an archive");
+    let bot = run(&loose, &unit, &ask("note.unarchive").on(SRC).by(Actor::Bot));
+    assert_eq!(code(bot), 403);
+}

@@ -236,8 +236,14 @@ impl ResolvedKind {
         out
     }
 
-    pub(crate) fn rules_for(&self, word: &str) -> &[Rule] {
-        self.rules.get(word).map_or(&[], Vec::as_slice)
+    /// The rules a word must pass: its own, and for `unarchive` FIRST those of `archive` (the same right by default; a kind may
+    /// tighten `unarchive` with rules of its own, never loosen it below `archive`; never left open).
+    pub(crate) fn rules_for(&self, word: &str) -> impl Iterator<Item = &Rule> {
+        let shared = if word == "unarchive" { "archive" } else { "" };
+        [shared, word]
+            .into_iter()
+            .filter(|w| !w.is_empty())
+            .flat_map(|w| self.rules.get(w).into_iter().flatten())
     }
 
     pub(crate) fn secret(&self) -> &[String] {
