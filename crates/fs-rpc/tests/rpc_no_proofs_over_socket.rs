@@ -19,7 +19,7 @@ use guarded_support::client::{ports, run};
 use guarded_support::{Notes, Rules};
 
 /// The first method id the wire does not have.
-const PAST_THE_LAST: u16 = 11;
+const PAST_THE_LAST: u16 = 12;
 
 #[test]
 fn a_socket_connection_has_no_method_for_a_proof() {
