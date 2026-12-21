@@ -14,9 +14,27 @@ use crate::owner::OwnerOnly;
 /// The name of the first rule: only the owner, on a living connection, as a person.
 pub const OWNER_ONLY: &str = "owner-only";
 
-/// The name a sheet gave is no rule of this catalog.
+/// The name a sheet gave is no rule of this catalog (the name is kept for the message of the host that does not start).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct UnknownRights;
+pub struct UnknownRights {
+    name: String,
+}
+
+impl UnknownRights {
+    /// The name that was asked.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+}
+
+impl std::fmt::Display for UnknownRights {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "no rights rule is named `{}`", self.name)
+    }
+}
+
+impl std::error::Error for UnknownRights {}
 
 /// Pattern: Factory Method - builds the rule of ONE name for the installation owner. Written once per rule; the key is its name.
 pub trait RightsMaker: Keyed + Send + Sync {
@@ -58,7 +76,8 @@ impl RightsCatalog {
         Self { makers }
     }
 
-    /// Add a rule of another name (a module package that brings its own, later).
+    /// Add a rule of another name. ONLY the composition root of a host calls this; a rule a package brings needs its own review (a
+    /// permissive maker here would widen every sheet that names it).
     ///
     /// # Errors
     /// [`Refused`]: the name is taken.
@@ -79,6 +98,6 @@ impl RightsCatalog {
         self.makers
             .get(name)
             .map(|maker| maker.make(owner))
-            .ok_or(UnknownRights)
+            .ok_or_else(|| UnknownRights { name: name.into() })
     }
 }

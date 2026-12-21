@@ -2,7 +2,7 @@
 
 use fs_kernel_interfaces::module::{Actor, Caller, Context};
 use fs_kernel_interfaces::owner::fake::person;
-use fs_kernel_rights::{OWNER_ONLY, RightsCatalog, UnknownRights};
+use fs_kernel_rights::{OWNER_ONLY, RightsCatalog};
 
 fn connection(who: fs_types::PersonRef) -> Context {
     let caller = Caller::Connection {
@@ -13,7 +13,7 @@ fn connection(who: fs_types::PersonRef) -> Context {
 }
 
 #[test]
-fn owner_only_hides_everything_from_a_stranger_and_from_a_dead_link() {
+fn owner_only_hides_everything_from_a_stranger() {
     let owner = person("https://example.net/people/ada");
     let stranger = person("https://example.net/people/bob");
     let rules = RightsCatalog::standard()
@@ -29,5 +29,7 @@ fn owner_only_hides_everything_from_a_stranger_and_from_a_dead_link() {
 fn an_unknown_name_is_refused_so_a_host_would_not_start() {
     let owner = person("https://example.net/people/ada");
     let found = RightsCatalog::standard().rules("everyone", &owner);
-    assert_eq!(found.err(), Some(UnknownRights));
+    let no = found.err().expect("refused");
+    assert_eq!(no.name(), "everyone");
+    assert!(no.to_string().contains("everyone"));
 }
