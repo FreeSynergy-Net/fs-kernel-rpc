@@ -255,3 +255,18 @@ fn a_required_field_the_program_sets_blocks_the_clone() {
         400
     );
 }
+
+#[test]
+fn a_part_that_has_parts_refuses_the_whole_clone_with_clone_deep_part() {
+    let (kind, unit) = (shared(), unit_with_source());
+    unit.seed("urn:memory:deep", f(&[("title", &["Detail"])]));
+    unit.seed(
+        "urn:memory:p1",
+        f(&[("title", &["Step one"]), ("steps", &["urn:memory:deep"])]),
+    );
+    let before = unit.live();
+    let err = clone_of(&kind, &unit).expect_err("refused, not a partial copy");
+    assert_eq!(err.status().code(), 403);
+    assert!(format!("{err:?}").contains("clone-deep-part"));
+    assert_eq!(unit.live(), before, "nothing is copied");
+}

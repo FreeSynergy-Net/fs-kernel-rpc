@@ -97,6 +97,14 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Clone {
                     if target != Some(kind.description().name.as_str()) {
                         return Err(Refusal::saying(&kinds::FORBIDDEN, "clone-foreign-part"));
                     }
+                    // parts of parts: refused, never a silent partial copy
+                    if kind
+                        .owned()
+                        .iter()
+                        .any(|f| part.fields.get(f).is_some_and(|v| !v.is_empty()))
+                    {
+                        return Err(Refusal::saying(&kinds::FORBIDDEN, "clone-deep-part"));
+                    }
                     let (own, hid) = copyable(kind, &part.fields, false);
                     secret |= hid;
                     copies.push(PartCopy::new(field, source(part)?, own));

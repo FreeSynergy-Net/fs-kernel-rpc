@@ -56,7 +56,7 @@ pub(crate) async fn read<U: RecordUnit + ?Sized>(
     Ok(stored)
 }
 
-/// The parts `stored` owns, ONE level deep (a part's own parts are not followed), as stored now (a part that is gone is skipped).
+/// The parts `stored` owns, ONE level deep (a part's own parts are not followed here; a clone refuses `clone-deep-part` when there are any), as stored now (a part that is gone is skipped).
 pub(crate) async fn owned_parts<U: RecordUnit + ?Sized>(
     unit: &U,
     kind: &ResolvedKind,
