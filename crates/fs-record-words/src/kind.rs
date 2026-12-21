@@ -9,7 +9,7 @@ use std::sync::Arc;
 use fs_kernel_interfaces::object::{
     ConditionMaker, ConditionSpec, Registry, register_combinators, register_record_leaves,
 };
-use fs_types::{BasicRules, TypeDescription};
+use fs_types::{BasicRules, CheckedName as _, PartName, TypeDescription};
 
 /// One rule of a word: a condition over the facts, and the NAME of the text object that says why it refused.
 #[derive(Clone, Debug)]
@@ -25,6 +25,7 @@ pub struct ResolvedKind {
     words: BTreeSet<String>,
     rules: BTreeMap<String, Vec<Rule>>,
     owned: Vec<String>,
+    names: Option<PartName>,
     makers: Arc<Registry<dyn ConditionMaker>>,
     basic: Arc<BasicRules>,
 }
@@ -44,6 +45,7 @@ impl ResolvedKind {
             words: BTreeSet::new(),
             rules: BTreeMap::new(),
             owned: Vec::new(),
+            names: None,
             makers: Arc::new(makers),
             basic: Arc::new(BasicRules::standard()),
         }
@@ -83,6 +85,54 @@ impl ResolvedKind {
     #[must_use]
     pub fn joins(&self, word: &str) -> bool {
         self.words.contains(word)
+    }
+
+    /// The type field that names a record of this kind (the sheet's `names`).
+    ///
+    /// # Errors
+    /// The description has no such field: the kind is not built (fail closed, at build).
+    pub fn naming(mut self, field: PartName) -> Result<Self, PartName> {
+        if self.description.find_field(field.as_str()).is_none() {
+            return Err(field);
+        }
+        self.names = Some(field);
+        Ok(self)
+    }
+
+    /// The field that names a record, if the sheet said one.
+    #[must_use]
+    pub fn names(&self) -> Option<&PartName> {
+        self.names.as_ref()
+    }
+
+    /// The reference fields whose parts the record owns.
+    #[must_use]
+    pub fn owned_fields(&self) -> &[String] {
+        &self.owned
+    }
+
+    /// The function words the kind joined, in order.
+    pub fn words(&self) -> impl Iterator<Item = &str> {
+        self.words.iter().map(String::as_str)
+    }
+
+    /// The condition kinds its rules use (nested parts included) that no maker of the kind knows. A host that finds one does not
+    /// start: such a rule would refuse every write at run time instead of at start (fail closed, early).
+    #[must_use]
+    pub fn unknown_makers(&self) -> Vec<String> {
+        fn walk(spec: &ConditionSpec, known: &Registry<dyn ConditionMaker>, out: &mut Vec<String>) {
+            if known.get(spec.kind.as_str()).is_none() && !out.contains(&spec.kind) {
+                out.push(spec.kind.clone());
+            }
+            for part in &spec.parts {
+                walk(part, known, out);
+            }
+        }
+        let mut out = Vec::new();
+        for rule in self.rules.values().flatten() {
+            walk(&rule.spec, &self.makers, &mut out);
+        }
+        out
     }
 
     pub(crate) fn rules_for(&self, word: &str) -> &[Rule] {
