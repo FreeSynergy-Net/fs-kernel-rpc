@@ -1,0 +1,20 @@
+[package]
+name = "fs-record-words"
+description = "The shared write words of every record kind (create, update, delete, restore, purge), written once as objects behind one trait; a kind is data (a resolved description plus the sets it joined), the store is a port"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+
+[features]
+# `MemoryUnit`: the in-memory unit of the kit rows and of the workbench.
+fake = []
+
+[dependencies]
+fs-types = { version = "0.1.10", registry = "freesynergy" }
+fs-kernel-interfaces = { version = "0.7.10", registry = "freesynergy" }
+
+[dev-dependencies]
+fs-kernel-interfaces = { version = "0.7.10", registry = "freesynergy", features = ["fake"] }

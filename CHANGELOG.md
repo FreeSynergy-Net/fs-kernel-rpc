@@ -2,6 +2,10 @@
 
 Version = tag.
 
+## Unreleased
+
+- Working version, only lightly tested, may change (written with AI help, Claude Sonnet 5.5). Additive only: the new crate `fs-record-words` (object layer step 1, order 1a): the five shared write words `create`, `update`, `delete`, `restore`, `purge` as objects behind `RecordWord<U>`, the port `RecordUnit` the host implements over the store, the value `ResolvedKind` (resolved description, joined words, rules, owned parts) and the in-memory unit (feature `fake`). A rule is asked only from facts the word builds itself (`about.stored.field.*`, `about.proposed.field.*`, `about.anchor`, `about.sender.kind`); an argument named `about.` is refused. Needs the five record leaves of `fs-kernel-interfaces` 0.7.10.
+
 ## 0.9.2
 
 - Working version, only lightly tested, may change (written with AI help, Claude Sonnet 5.5, worker). Additive only.

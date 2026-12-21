@@ -692,9 +692,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-decision"
-version = "0.7.3"
+version = "0.7.11"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "68e9749b679b8b5488b904780dfe16baed138669417dc1d845ca133801bdf0a1"
+checksum = "50de0cc59ce1ed14df1158b1c5c6ec67487d32bff85e2cef0130f2bf67178ba4"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -702,18 +702,18 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-fixture-kit"
-version = "0.7.3"
+version = "0.7.11"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "ad2f986449d979b4113d6524fe20c50ce2a8db4b87fb56396e0c332ddd3d2f2b"
+checksum = "9f58a3215879b4f0990b128197e820e31bc8f5acdf91c3d4d23c1edc44bcb1d8"
 dependencies = [
  "async-trait",
 ]
 
 [[package]]
 name = "fs-kernel-formats"
-version = "0.7.3"
+version = "0.7.11"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "926b05d3357407b2930f0f8df3ff34c7765590ca93b893bcadfc39930d53c8db"
+checksum = "1606073f751a3b04c9977c47cfa0c09f255ea85bd55197f1a55c9f0899c92211"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -721,9 +721,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-interfaces"
-version = "0.7.3"
+version = "0.7.11"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "84178717b3aa11b8837ceb5840299557036311795eb9a2783974573883d4c9c6"
+checksum = "8fde19f620217e4c396e93ab72c32285c7c7bf5478fe1fa798ac3a93d987a3fb"
 dependencies = [
  "async-trait",
  "capnp",
@@ -734,6 +734,7 @@ dependencies = [
  "fs-types",
  "futures",
  "semver",
+ "serde_json",
  "toml",
 ]
 
@@ -766,9 +767,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-registry"
-version = "0.7.3"
+version = "0.7.11"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "2f1dca6f8baff55858768024bc9fd91fd0c3439238721b980cab9a8a20397d5b"
+checksum = "09074290e82a7da5cb035d5d575a6f79936dedca55b537872d6ef83344f1b9a4"
 
 [[package]]
 name = "fs-kernel-rights"
@@ -867,6 +868,14 @@ dependencies = [
  "turso",
  "unicode-normalization",
  "uuid",
+]
+
+[[package]]
+name = "fs-record-words"
+version = "0.9.2"
+dependencies = [
+ "fs-kernel-interfaces",
+ "fs-types",
 ]
 
 [[package]]

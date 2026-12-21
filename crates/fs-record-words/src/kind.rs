@@ -1,0 +1,105 @@
+//! A kind as the words need it: its resolved description, the words it joined, its rules and its owned parts.
+//!
+//! Pattern: Value Object - built ONCE at start of the host (from the resolved description and the declared kind of the package),
+//! shared by `Arc`, never changed. A kind name never appears in code: it is the data inside.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use fs_kernel_interfaces::object::{
+    ConditionMaker, ConditionSpec, Registry, register_combinators, register_record_leaves,
+};
+use fs_types::{BasicRules, TypeDescription};
+
+/// One rule of a word: a condition over the facts, and the NAME of the text object that says why it refused.
+#[derive(Clone, Debug)]
+pub struct Rule {
+    pub(crate) spec: ConditionSpec,
+    pub(crate) says: String,
+}
+
+/// Pattern: Value Object - what a word needs to know about the kind it works for.
+#[derive(Clone)]
+pub struct ResolvedKind {
+    description: TypeDescription,
+    words: BTreeSet<String>,
+    rules: BTreeMap<String, Vec<Rule>>,
+    owned: Vec<String>,
+    makers: Arc<Registry<dyn ConditionMaker>>,
+    basic: Arc<BasicRules>,
+}
+
+impl ResolvedKind {
+    /// The kind of `description` (already resolved, parents' fields first); it joins no word yet.
+    ///
+    /// # Panics
+    /// Never in practice: the five leaves and four combinators have free keys in a new registry.
+    #[must_use]
+    pub fn new(description: TypeDescription) -> Self {
+        let mut makers: Registry<dyn ConditionMaker> = Registry::new();
+        register_combinators(&mut makers).expect("a new registry has free keys");
+        register_record_leaves(&mut makers).expect("a new registry has free keys");
+        Self {
+            description,
+            words: BTreeSet::new(),
+            rules: BTreeMap::new(),
+            owned: Vec::new(),
+            makers: Arc::new(makers),
+            basic: Arc::new(BasicRules::standard()),
+        }
+    }
+
+    /// The kind joined the function word `word` (`create`, `restore` ...), through the sets it joined.
+    #[must_use]
+    pub fn joining(mut self, word: &str) -> Self {
+        self.words.insert(word.into());
+        self
+    }
+
+    /// The kind refuses `word` unless `spec` answers yes; a refusal carries the text object `says`.
+    #[must_use]
+    pub fn ruling(mut self, word: &str, spec: ConditionSpec, says: &str) -> Self {
+        self.rules.entry(word.into()).or_default().push(Rule {
+            spec,
+            says: says.into(),
+        });
+        self
+    }
+
+    /// The reference field `field` holds parts this record OWNS: they go with it into the trash, back, and out.
+    #[must_use]
+    pub fn owning(mut self, field: &str) -> Self {
+        self.owned.push(field.into());
+        self
+    }
+
+    /// The resolved description.
+    #[must_use]
+    pub fn description(&self) -> &TypeDescription {
+        &self.description
+    }
+
+    /// Whether the kind joined `word`.
+    #[must_use]
+    pub fn joins(&self, word: &str) -> bool {
+        self.words.contains(word)
+    }
+
+    pub(crate) fn rules_for(&self, word: &str) -> &[Rule] {
+        self.rules.get(word).map_or(&[], Vec::as_slice)
+    }
+
+    pub(crate) fn owned(&self) -> &[String] {
+        &self.owned
+    }
+
+    pub(crate) fn makers(&self) -> &Registry<dyn ConditionMaker> {
+        &self.makers
+    }
+}
+
+impl ResolvedKind {
+    pub(crate) fn basic(&self) -> &BasicRules {
+        &self.basic
+    }
+}

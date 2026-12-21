@@ -1,0 +1,102 @@
+//! The port to the store: what a word needs of the unit of work, and nothing else.
+//!
+//! Pattern: Ports and Adapters - the host's unit implements it over the object store (`write_by`); the kit rows use the in-memory
+//! unit. One batch = one transaction = one undo unit. Deviation: none.
+
+use std::collections::BTreeMap;
+
+use fs_kernel_interfaces::module::ChangeRef;
+use fs_kernel_interfaces::object::Reply;
+
+/// The values of a record by field name; a field that takes several values has several texts (canonical texts of the basic type).
+pub type Fields = BTreeMap<String, Vec<String>>;
+
+/// A record as stored, with the facts about it the unit knows.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Stored {
+    /// The id of the record.
+    pub id: String,
+    /// The revision these values were read at (the token a write expects).
+    pub revision: String,
+    /// The values.
+    pub fields: Fields,
+    /// The record is in the trash (the index field `trashed`).
+    pub trashed: bool,
+    /// The record is the anchor of the store ("me"): the store owner's own record.
+    pub anchor: bool,
+}
+
+impl Stored {
+    /// A stored record of `id` at `revision`.
+    #[must_use]
+    pub fn new(id: &str, revision: &str, fields: Fields) -> Self {
+        Self {
+            id: id.into(),
+            revision: revision.into(),
+            fields,
+            ..Self::default()
+        }
+    }
+}
+
+/// What one write of a batch does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum WriteKind {
+    /// A new record with these values; the unit gives the id.
+    Create(Fields),
+    /// These values replace the same fields of the record; the others stay.
+    Update(Fields),
+    /// The index field `trashed` is set (`true`) or cleared (`false`); one undoable write.
+    Trash(bool),
+    /// The record is removed from the store (its old image stays for the history).
+    Remove,
+}
+
+/// One write of a batch.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Write {
+    /// The record; `None` for a create.
+    pub id: Option<String>,
+    /// The revision the facts were read at: a different one now is a conflict, never a pass on stale facts.
+    pub expect: Option<String>,
+    /// What is done.
+    pub kind: WriteKind,
+}
+
+impl Write {
+    /// `kind` on the record `id` that was read at `expect`.
+    #[must_use]
+    pub fn on(id: &str, expect: &str, kind: WriteKind) -> Self {
+        Self {
+            id: Some(id.into()),
+            expect: Some(expect.into()),
+            kind,
+        }
+    }
+
+    /// A new record.
+    #[must_use]
+    pub fn create(fields: Fields) -> Self {
+        Self {
+            id: None,
+            expect: None,
+            kind: WriteKind::Create(fields),
+        }
+    }
+}
+
+/// Pattern: Ports and Adapters - the unit of work of ONE request over the store of the module (the port the words write through).
+pub trait RecordUnit {
+    /// The record `id`, trashed or not; `None`: there is none.
+    fn get<'a>(&'a self, id: &'a str) -> Reply<'a, Option<Stored>>;
+
+    /// All writes of the batch or none: ONE change (one undo unit). A write whose `expect` is not the revision now makes the whole
+    /// batch refuse with `conflict`; nothing is written then.
+    fn write(&self, batch: Vec<Write>) -> Reply<'_, ChangeRef>;
+
+    /// Forget the old images of `id` for good (after it was removed).
+    fn purge<'a>(&'a self, id: &'a str) -> Reply<'a, ()>;
+}
