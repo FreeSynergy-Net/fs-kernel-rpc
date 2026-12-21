@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+## 0.13.0
+
 - Working version, only lightly tested, may change (written with AI help, Claude Sonnet 5.5, worker). `fs-record-words`: additive: `Stored::anchor_id` (the anchor record of the store, default `None`); the words build `about.stored.ref.<field>.anchor` (`yes`/`no`, via `anchor_ref_fact`) for every reference field, and NO fact when the anchor is unknown or the field is empty or not a reference (the leaf answers open, the rule refuses). `MemoryUnit` fills it.
 
 ## 0.12.0
