@@ -155,3 +155,24 @@ pub fn extending() -> ResolvedKind {
     }
     kind
 }
+
+/// `extending()` plus a required read-only field that only natives write (not made by the store).
+pub fn extending_with_describes() -> ResolvedKind {
+    let description = TypeDescription::new("Contact", "contacts", "as2:Profile", "Profile")
+        .field(
+            FieldDescription::new("id", BasicType::Reference)
+                .required()
+                .read_only(),
+        )
+        .field(FieldDescription::new("name", BasicType::Text).required())
+        .field(
+            FieldDescription::new("describes", BasicType::Reference)
+                .required()
+                .read_only(),
+        );
+    let mut kind = ResolvedKind::new(description);
+    for word in ["create", "update", "delete", "restore", "purge"] {
+        kind = kind.joining(word);
+    }
+    kind
+}

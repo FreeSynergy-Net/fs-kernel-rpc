@@ -148,3 +148,11 @@ fn a_kind_that_extends_a_base_is_created_without_the_inherited_id() {
     let missing = run(&kind, &unit, &ask("contact.create"));
     assert_eq!(missing.expect_err("name missing").status().code(), 400);
 }
+
+#[test]
+fn a_required_read_only_field_the_store_does_not_make_is_still_required_on_create() {
+    // `describes` is written only by natives: the generic create word must not leave it empty (only the record `id` is exempt)
+    let (kind, unit) = (extending_with_describes(), MemoryUnit::new());
+    let refused = run(&kind, &unit, &ask("contact.create").arg("name", "Ada"));
+    assert_eq!(refused.expect_err("describes missing").status().code(), 400);
+}

@@ -45,8 +45,13 @@ pub(crate) fn changes(kind: &ResolvedKind, sent: &Stamped) -> Result<Fields, Ref
     Ok(checked)
 }
 
-/// `old` with `changes` laid over it; refused when a required field is then empty. A read-only field (the inherited `id` of the
-/// base object) is set by the host, never by the asker, so it never counts as missing.
+/// The one field the store makes itself on a create: the `id` every kind inherits from the base object (the unit gives the id).
+/// A fact of the object standard, not a choice of a kind. Any other required read-only field is written only by natives and stays
+/// required through the generic words (it is never exempt, so a create cannot leave the kind's invariant empty).
+const MADE_BY_THE_STORE: &str = "id";
+
+/// `old` with `changes` laid over it; refused when a required field is then empty. The record id the store makes does not count as
+/// missing.
 pub(crate) fn merged(
     kind: &ResolvedKind,
     old: &Fields,
@@ -58,7 +63,8 @@ pub(crate) fn merged(
         let has = all
             .get(&field.name)
             .is_some_and(|v| v.iter().any(|t| !t.is_empty()));
-        if field.required && !field.read_only && !has {
+        let made = field.read_only && field.name == MADE_BY_THE_STORE;
+        if field.required && !made && !has {
             return Err(bad("a required field is missing"));
         }
     }
