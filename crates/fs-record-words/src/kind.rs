@@ -85,6 +85,12 @@ impl ResolvedKind {
         self.words.contains(word)
     }
 
+    /// The reference fields whose parts the record owns.
+    #[must_use]
+    pub fn owned_fields(&self) -> &[String] {
+        &self.owned
+    }
+
     /// The function words the kind joined, in order.
     pub fn words(&self) -> impl Iterator<Item = &str> {
         self.words.iter().map(String::as_str)
