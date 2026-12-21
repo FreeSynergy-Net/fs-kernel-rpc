@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+- Working version, only lightly tested, may change (written with AI help, Claude Sonnet 5.5, worker). Additive. `fs-record-words`: the dimension registry. `ResolvedKind` now checks typed values against `BasicRules::standard()` WITH the standard dimension registry (`Dimensions::standard(&UcumTable)`, built once), so a `measure` field with a dimension (e.g. `recipeYield`, `number`) accepts `4 ucum:{serving}`. For callers this is additive: a well-formed measure value that was refused before is accepted now; nothing accepted before is refused now (an unknown dimension or a unit of another dimension was refused before too, still `400`). New: `ResolvedKind::try_new` (fails loud when the registry does not build), `ResolvedKind::with_basic(Arc<BasicRules>)` (a host passes its own rules and registry). `ResolvedKind::new` keeps its shape; if the registry ever cannot be built it falls back to rules without dimensions, so every dimensioned measure field is refused (fail closed). Pin: `fs-types` 0.1.21 with feature `ucum`.
+
 ## 0.10.0
 
 - Fixed (c1, 21.12.2026): `fs-record-words` `merged()` no longer counts the inherited `id` of the base object (the one field the store makes itself; any other required read-only field stays required) as a missing required field, so a kind that `extends` a base can be created through the host. Changed (behaviour): the record `id` is never asked of the asker. Kit row `a_kind_that_extends_a_base_is_created_without_the_inherited_id`.

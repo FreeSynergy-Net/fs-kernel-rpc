@@ -13,7 +13,7 @@ publish = ["freesynergy"]
 fake = []
 
 [dependencies]
-fs-types = { version = "0.1.10", registry = "freesynergy" }
+fs-types = { version = "0.1.21", registry = "freesynergy", features = ["ucum"] }
 fs-kernel-interfaces = { version = "0.7.15", registry = "freesynergy" }
 
 [dev-dependencies]

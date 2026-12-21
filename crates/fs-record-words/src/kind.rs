@@ -9,7 +9,9 @@ use std::sync::Arc;
 use fs_kernel_interfaces::object::{
     ConditionMaker, ConditionSpec, Registry, register_combinators, register_record_leaves,
 };
-use fs_types::{BasicRules, CheckedName as _, PartName, TypeDescription};
+use fs_types::{BasicRules, CheckedName as _, PartName, QuantityProblem, TypeDescription};
+
+use crate::basic;
 
 /// One rule of a word: a condition over the facts, and the NAME of the text object that says why it refused.
 #[derive(Clone, Debug)]
@@ -37,6 +39,28 @@ impl ResolvedKind {
     /// Never in practice: the five leaves and four combinators have free keys in a new registry.
     #[must_use]
     pub fn new(description: TypeDescription) -> Self {
+        Self::with_rules(description, basic::shared_standard())
+    }
+
+    /// Like [`Self::new`], but the standard dimension registry must build: a host that cannot start without it asks here (fail loud).
+    ///
+    /// # Errors
+    /// The standard registry does not build.
+    pub fn try_new(description: TypeDescription) -> Result<Self, QuantityProblem> {
+        Ok(Self::with_rules(
+            description,
+            Arc::new(basic::try_standard()?),
+        ))
+    }
+
+    /// The kind checks typed values against `basic` (a host's own rules and dimension registry) instead of the standard ones.
+    #[must_use]
+    pub fn with_basic(mut self, basic: Arc<BasicRules>) -> Self {
+        self.basic = basic;
+        self
+    }
+
+    fn with_rules(description: TypeDescription, basic: Arc<BasicRules>) -> Self {
         let mut makers: Registry<dyn ConditionMaker> = Registry::new();
         register_combinators(&mut makers).expect("a new registry has free keys");
         register_record_leaves(&mut makers).expect("a new registry has free keys");
@@ -47,7 +71,7 @@ impl ResolvedKind {
             owned: Vec::new(),
             names: None,
             makers: Arc::new(makers),
-            basic: Arc::new(BasicRules::standard()),
+            basic,
         }
     }
 

@@ -10,6 +10,7 @@
 //! (fail closed) and carries the name of its text object. Rights are not here: the door asked them before.
 
 mod ask;
+mod basic;
 mod bus;
 mod edit;
 mod flow;
