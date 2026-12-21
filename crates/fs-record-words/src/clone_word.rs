@@ -71,11 +71,10 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Clone {
             if stored.anchor {
                 return Err(Refusal::saying(&kinds::FORBIDDEN, "clone-anchor"));
             }
-            let parts: Vec<Stored> = owned_parts(unit, kind, &stored)
+            let (skipped, parts): (Vec<Stored>, Vec<Stored>) = owned_parts(unit, kind, &stored)
                 .await?
                 .into_iter()
-                .filter(|p| !p.trashed)
-                .collect();
+                .partition(|p| p.trashed);
             // the whole record and every part must be fully readable: one hidden field refuses all, nothing is copied without it
             for one in std::iter::once(&stored).chain(&parts) {
                 if !unit.readable(&one.id).await? {
@@ -123,9 +122,13 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Clone {
                 .await?;
             let made = change.object.clone();
             let mut done = applied(sent, &made, change);
-            if secret {
-                done.text = "clone-done-secret-empty".into();
-            }
+            // tell, not hide: the answer names what was left out (text objects, a closed pair of notices)
+            done.text = match (secret, skipped.is_empty()) {
+                (false, true) => done.text,
+                (true, true) => "clone-done-secret-empty".into(),
+                (false, false) => "clone-done-skipped-trashed".into(),
+                (true, false) => "clone-done-secret-empty-skipped-trashed".into(),
+            };
             Ok(done)
         })
     }

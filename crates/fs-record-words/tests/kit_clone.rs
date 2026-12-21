@@ -270,3 +270,32 @@ fn a_part_that_has_parts_refuses_the_whole_clone_with_clone_deep_part() {
     assert!(format!("{err:?}").contains("clone-deep-part"));
     assert_eq!(unit.live(), before, "nothing is copied");
 }
+
+#[test]
+fn a_trashed_part_is_skipped_and_the_answer_names_it() {
+    let (kind, unit) = (shared(), unit_with_source());
+    // no secret anywhere: the notice is the skip alone
+    unit.seed("urn:memory:p2", f(&[("title", &["Step two"])]));
+    unit.seed(
+        SRC,
+        f(&[
+            ("title", &["Soup"]),
+            ("steps", &["urn:memory:p1", "urn:memory:p2"]),
+        ]),
+    );
+    run(&kind, &unit, &ask("note.delete").on("urn:memory:p2")).expect("a delete of a part");
+    let made = clone_of(&kind, &unit).expect("a clone");
+    assert_eq!(made.text, "clone-done-skipped-trashed");
+    assert_eq!(stored(&unit, &made.record).unwrap().fields["steps"].len(), 1);
+}
+
+#[test]
+fn both_notices_are_named_together_and_a_plain_clone_says_only_done() {
+    let (kind, unit) = (shared(), unit_with_source());
+    run(&kind, &unit, &ask("note.delete").on("urn:memory:p1")).expect("a delete of a part");
+    let made = clone_of(&kind, &unit).expect("a clone");
+    assert_eq!(made.text, "clone-done-secret-empty-skipped-trashed");
+    let unit = MemoryUnit::new();
+    unit.seed(SRC, f(&[("title", &["Soup"])]));
+    assert_eq!(clone_of(&kind, &unit).unwrap().text, "note-clone-done");
+}
