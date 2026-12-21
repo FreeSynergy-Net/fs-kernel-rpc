@@ -82,3 +82,50 @@ fn the_loud_builder_builds_with_the_standard_registry() {
     let description = TypeDescription::new("Dish", "dishes", "as2:Note", "Dish");
     assert!(ResolvedKind::try_new(description).is_ok());
 }
+
+fn field_of(problem: &fs_record_words::KindProblem) -> String {
+    problem.to_string()
+}
+
+#[test]
+fn a_kind_with_a_known_dimension_resolves_loud() {
+    let description = dish_with("number").description().clone();
+    assert!(ResolvedKind::try_new(description).is_ok());
+}
+
+#[test]
+fn a_kind_with_an_unknown_dimension_is_refused_at_start_naming_both() {
+    let description = dish_with("nosuchdim").description().clone();
+    let problem = ResolvedKind::try_new(description).err().expect("refused");
+    let said = field_of(&problem);
+    assert!(
+        said.contains("yield") && said.contains("nosuchdim"),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_measure_field_without_a_dimension_is_unchanged() {
+    let description = TypeDescription::new("Dish", "dishes", "as2:Note", "Dish")
+        .field(FieldDescription::new("yield", BasicType::Measure));
+    assert!(ResolvedKind::try_new(description).is_ok());
+}
+
+#[test]
+fn a_host_registry_without_mass_refuses_a_mass_field_at_start() {
+    let own = r#"
+[[dimension]]
+name = "length"
+scale = "linear"
+rounding = "half-even"
+units = ["m"]
+"#;
+    let rules = BasicRules::standard()
+        .with_dimensions(Dimensions::from_toml(own, &UcumTable).expect("a registry"));
+    let problem = dish_with("mass")
+        .try_with_basic(Arc::new(rules))
+        .err()
+        .expect("refused");
+    let said = field_of(&problem);
+    assert!(said.contains("yield") && said.contains("mass"), "{said}");
+}

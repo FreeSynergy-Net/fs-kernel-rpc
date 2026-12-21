@@ -9,9 +9,10 @@ use std::sync::Arc;
 use fs_kernel_interfaces::object::{
     ConditionMaker, ConditionSpec, Registry, register_combinators, register_record_leaves,
 };
-use fs_types::{BasicRules, CheckedName as _, PartName, QuantityProblem, TypeDescription};
+use fs_types::{BasicRules, CheckedName as _, PartName, TypeDescription};
 
 use crate::basic;
+use crate::problem::{KindProblem, check_dimensions};
 
 /// One rule of a word: a condition over the facts, and the NAME of the text object that says why it refused.
 #[derive(Clone, Debug)]
@@ -33,7 +34,8 @@ pub struct ResolvedKind {
 }
 
 impl ResolvedKind {
-    /// The kind of `description` (already resolved, parents' fields first); it joins no word yet.
+    /// The kind of `description` (already resolved, parents' fields first); it joins no word yet. It cannot fail and does NOT
+    /// check the dimensions of its measure fields: a host start uses [`Self::try_new`].
     ///
     /// # Panics
     /// Never in practice: the five leaves and four combinators have free keys in a new registry.
@@ -42,23 +44,34 @@ impl ResolvedKind {
         Self::with_rules(description, basic::shared_standard())
     }
 
-    /// Like [`Self::new`], but the standard dimension registry must build: a host that cannot start without it asks here (fail loud).
+    /// Like [`Self::new`], but fail loud: the standard dimension registry must build, and every `measure` field that names a
+    /// dimension must find it there. The host start path uses THIS, never `new` (which cannot fail and would only refuse every
+    /// create with such a field at run time).
     ///
     /// # Errors
-    /// The standard registry does not build.
-    pub fn try_new(description: TypeDescription) -> Result<Self, QuantityProblem> {
-        Ok(Self::with_rules(
-            description,
-            Arc::new(basic::try_standard()?),
-        ))
+    /// The registry does not build, or a measure field names a dimension it lacks ([`KindProblem`] names the field and the dimension).
+    pub fn try_new(description: TypeDescription) -> Result<Self, KindProblem> {
+        let basic = Arc::new(basic::try_standard()?);
+        check_dimensions(&description, &basic)?;
+        Ok(Self::with_rules(description, basic))
     }
 
     /// The kind checks typed values against `basic` (a host's own rules and dimension registry) instead of the standard ones.
     /// For the COMPOSITION ROOT only: a host that passes weaker rules weakens the checks of every kind it resolves.
+    /// It does not check the dimensions of the fields; a host that must not start with a bad one uses [`Self::try_with_basic`].
     #[must_use]
     pub fn with_basic(mut self, basic: Arc<BasicRules>) -> Self {
         self.basic = basic;
         self
+    }
+
+    /// Like [`Self::with_basic`], but fail loud: every `measure` field that names a dimension must find it in the registry of `basic`.
+    ///
+    /// # Errors
+    /// A measure field names a dimension `basic` lacks ([`KindProblem`] names the field and the dimension).
+    pub fn try_with_basic(self, basic: Arc<BasicRules>) -> Result<Self, KindProblem> {
+        check_dimensions(&self.description, &basic)?;
+        Ok(self.with_basic(basic))
     }
 
     fn with_rules(description: TypeDescription, basic: Arc<BasicRules>) -> Self {

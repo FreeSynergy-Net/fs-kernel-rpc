@@ -15,6 +15,7 @@ mod bus;
 mod edit;
 mod flow;
 mod kind;
+mod problem;
 mod unit;
 mod word;
 mod words;
@@ -23,6 +24,7 @@ mod words;
 mod memory;
 
 pub use self::kind::{ResolvedKind, Rule};
+pub use self::problem::KindProblem;
 pub use self::unit::{Fields, RecordUnit, Stored, Write, WriteKind};
 pub use self::word::RecordWord;
 pub use self::words::record_words;
