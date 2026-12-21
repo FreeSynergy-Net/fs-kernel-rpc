@@ -139,3 +139,19 @@ pub fn seen(unit: &MemoryUnit, id: &str) -> String {
 pub fn stored(unit: &MemoryUnit, id: &str) -> Option<Stored> {
     now(unit.get(id)).expect("the unit answers")
 }
+
+/// A kind that `extends` a base: the inherited `id` is required and read-only (the host sets it), like the sheets the blueprint emits.
+pub fn extending() -> ResolvedKind {
+    let description = TypeDescription::new("Contact", "contacts", "as2:Profile", "Profile")
+        .field(
+            FieldDescription::new("id", BasicType::Reference)
+                .required()
+                .read_only(),
+        )
+        .field(FieldDescription::new("name", BasicType::Text).required());
+    let mut kind = ResolvedKind::new(description);
+    for word in ["create", "update", "delete", "restore", "purge"] {
+        kind = kind.joining(word);
+    }
+    kind
+}

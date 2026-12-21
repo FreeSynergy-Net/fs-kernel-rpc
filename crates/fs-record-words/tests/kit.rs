@@ -120,3 +120,31 @@ fn what_the_description_refuses_is_refused() {
         );
     }
 }
+
+#[test]
+fn a_kind_that_extends_a_base_is_created_without_the_inherited_id() {
+    // the base object's `id` is required and read-only: the host sets it, so a create naming only `name` must not miss it
+    let (kind, unit) = (extending(), MemoryUnit::new());
+    let made = run(&kind, &unit, &ask("contact.create").arg("name", "Ada")).expect("a create");
+    assert_eq!(stored(&unit, &made.record).unwrap().fields["name"], ["Ada"]);
+    // an update that changes another field still passes, and the asker may not set `id`
+    let revision = stored(&unit, &made.record).unwrap().revision;
+    run(
+        &kind,
+        &unit,
+        &ask("contact.update")
+            .on(&made.record)
+            .arg("name", "Ada L.")
+            .expecting(&revision),
+    )
+    .expect("an update");
+    let refused = run(
+        &kind,
+        &unit,
+        &ask("contact.create").arg("name", "x").arg("id", "mine"),
+    );
+    assert_eq!(refused.expect_err("read-only").status().code(), 400);
+    // a missing required field of the kind itself is still refused
+    let missing = run(&kind, &unit, &ask("contact.create"));
+    assert_eq!(missing.expect_err("name missing").status().code(), 400);
+}

@@ -45,7 +45,8 @@ pub(crate) fn changes(kind: &ResolvedKind, sent: &Stamped) -> Result<Fields, Ref
     Ok(checked)
 }
 
-/// `old` with `changes` laid over it; refused when a required field is then empty.
+/// `old` with `changes` laid over it; refused when a required field is then empty. A read-only field (the inherited `id` of the
+/// base object) is set by the host, never by the asker, so it never counts as missing.
 pub(crate) fn merged(
     kind: &ResolvedKind,
     old: &Fields,
@@ -57,7 +58,7 @@ pub(crate) fn merged(
         let has = all
             .get(&field.name)
             .is_some_and(|v| v.iter().any(|t| !t.is_empty()));
-        if field.required && !has {
+        if field.required && !field.read_only && !has {
             return Err(bad("a required field is missing"));
         }
     }
