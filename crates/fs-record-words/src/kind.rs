@@ -85,6 +85,30 @@ impl ResolvedKind {
         self.words.contains(word)
     }
 
+    /// The function words the kind joined, in order.
+    pub fn words(&self) -> impl Iterator<Item = &str> {
+        self.words.iter().map(String::as_str)
+    }
+
+    /// The condition kinds its rules use (nested parts included) that no maker of the kind knows. A host that finds one does not
+    /// start: such a rule would refuse every write at run time instead of at start (fail closed, early).
+    #[must_use]
+    pub fn unknown_makers(&self) -> Vec<String> {
+        fn walk(spec: &ConditionSpec, known: &Registry<dyn ConditionMaker>, out: &mut Vec<String>) {
+            if known.get(spec.kind.as_str()).is_none() && !out.contains(&spec.kind) {
+                out.push(spec.kind.clone());
+            }
+            for part in &spec.parts {
+                walk(part, known, out);
+            }
+        }
+        let mut out = Vec::new();
+        for rule in self.rules.values().flatten() {
+            walk(&rule.spec, &self.makers, &mut out);
+        }
+        out
+    }
+
     pub(crate) fn rules_for(&self, word: &str) -> &[Rule] {
         self.rules.get(word).map_or(&[], Vec::as_slice)
     }
