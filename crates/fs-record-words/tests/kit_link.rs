@@ -145,7 +145,10 @@ fn an_unlink_takes_the_link_out_and_never_touches_the_target() {
         &ask("note.unlink").on(SRC).arg("related", TARGET),
     )
     .expect("an unlink");
-    assert_eq!(stored(&unit, SRC).unwrap().fields["related"], Vec::<String>::new());
+    assert_eq!(
+        stored(&unit, SRC).unwrap().fields["related"],
+        Vec::<String>::new()
+    );
     assert_eq!(stored(&unit, TARGET).unwrap().revision, "0");
     assert!(linked.change.is_some());
     assert_eq!(
@@ -170,7 +173,10 @@ fn a_link_to_a_deleted_or_hidden_target_is_still_offered_for_unlink() {
         &ask("note.unlink").on(SRC).arg("related", TARGET),
     )
     .expect("an unlink of a hidden one");
-    assert_eq!(stored(&unit, SRC).unwrap().fields["related"], Vec::<String>::new());
+    assert_eq!(
+        stored(&unit, SRC).unwrap().fields["related"],
+        Vec::<String>::new()
+    );
 }
 
 #[test]
