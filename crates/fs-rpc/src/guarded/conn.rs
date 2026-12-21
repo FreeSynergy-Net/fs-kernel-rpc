@@ -100,7 +100,7 @@ impl<M: ModuleCore> Server for Conn<M> {
             // Read whole or refused whole; `read_page` applies it itself, the module never gets it.
             query.filter = Some(read_where(p.get_where()?).map_err(|r| refusal_error(&r))?);
         }
-        // An AI seat's `page` is `form.read`: the profile `seat.ai.reader` must list it, then the rules, the hidden fields and the secret floor strike.
+        // An AI seat's `page` is cleared by the read word of the form's KIND (`ai_page.rs`), never by `form.read`; then the rules, the hidden fields and the secret floor strike.
         let page = self.read_page(query).await.map_err(|r| refusal_error(&r))?;
         check_answer(weight(&page))?;
         let mut out = results.get();

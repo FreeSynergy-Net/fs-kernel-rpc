@@ -29,8 +29,8 @@ use fs_types::{CheckedName, KindName, PersonRef, Utc};
 
 const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
 const SECOND: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e02";
-const LIST: &str = "tiles@1.0.0";
-const RECORD: &str = "single-record@1.1.0";
+pub const LIST: &str = "tiles@1.0.0";
+pub const RECORD: &str = "single-record@1.1.0";
 const LEAF: &str = "people.name";
 
 pub fn kind() -> KindName {

@@ -14,6 +14,7 @@ use fs_types::Utc;
 use super::guarded_support::client::{ALICE, invoke_if};
 use super::guarded_support::{CREATE, Notes, Rules};
 use super::{AiName, AiReaderProfile, Guarded, NoPermits, Ports, Seat, Shipped};
+use crate::handled::ReadForms;
 use crate::transport::Caller;
 use crate::typed_support::facts;
 
@@ -21,9 +22,10 @@ pub(super) const LIST: &str = "note.list";
 pub(super) const UNLISTED: &str = "note.unlisted";
 pub(super) const SEAL: &str = "note.seal";
 pub(super) const WRITE: &str = "note.set";
-/// The shipped allow list of the test: the read word of the module and the wrapper's own `form.read` - and, on purpose, every
+/// The shipped allow list of the test: the read word of the module (NOT `form.read`, which opens every form) - and, on purpose, every
 /// WRITE word too (a list gone wrong): the door must still refuse them, the profile is not the only wall.
-pub(super) const SHIPPED: &str = "# the allow list\nform.read\nnote.list\nnote.set\nnote.create\nchange.watch\nchange.revert\nrun.start\n";
+pub(super) const SHIPPED: &str =
+    "# the allow list\nnote.list\nnote.set\nnote.create\nchange.watch\nchange.revert\nrun.start\n";
 
 /// The two cells of the host: the switch `fs.mcp.enabled` and STOP KI.
 pub(super) struct Host {
@@ -111,7 +113,8 @@ pub(super) fn person_of() -> fs_types::PersonRef {
 /// Two notes made by the person: `note-1` and `note-2`; `note-2` is not readable (the rules refuse `form.read`).
 pub(super) async fn notes(ports: Ports) -> Guarded<Notes> {
     let rules = Rules::default();
-    let g = Guarded::new(Notes::new(rules.clone()), ports);
+    let kind = ReadForms::new("notes@1.0.0", "notes@1.0.0");
+    let g = Guarded::new(Notes::new(rules.clone()), ports).readable("Note", &kind);
     let c = g.connect(&caller());
     for text in ["one", "two"] {
         let made = invoke_if(&c, CREATE, "", &[("text", text), ("secret", "s")], "").await;

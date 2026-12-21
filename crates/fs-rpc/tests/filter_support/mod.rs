@@ -9,7 +9,7 @@
     clippy::result_large_err // `Refusal` is the contract's own value
 )]
 
-use crate::typed_support::kind;
+use crate::typed_support::{facts, kind};
 use crate::typed_support::{no, yes};
 use fs_kernel_interfaces::module::kinds;
 use std::cell::Cell;
@@ -184,7 +184,9 @@ impl Shelf {
         Self {
             seen,
             makers,
-            declared: Declaration::default(),
+            // The one read word of the kind `Item`: an AI seat reads the shelf only through it.
+            declared: Declaration::of(vec![facts("shelf.list", "Item", "View").reading("list")])
+                .expect("a declaration"),
         }
     }
 }

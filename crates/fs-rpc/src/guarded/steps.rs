@@ -124,7 +124,7 @@ impl<M: ModuleCore> Conn<M> {
         // whole call. `open` TAKES the filter out of the query, so none reaches `ModuleRead::page`.
         let sieve = Sieve::open(&self.core, &mut query)?;
         // Step 2b for a read: ONE step per call; what a later page costs is not counted here.
-        self.seat_clears(READ_COMMAND, (self.clock)()).await?;
+        self.read_clears(&query.form, (self.clock)()).await?;
         // A `where` that names a field hidden from this asker is refused whole, before the module is asked for a record (a
         // record that is not there and a record that hides the field must not tell apart by what a filter keeps).
         if let Some(sieve) = &sieve {

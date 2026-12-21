@@ -2,7 +2,7 @@
 //! (the refusals, the filter that names a hidden field, STOP KI over a narrowed connection).
 //!
 //! Pattern: Test (in-process, one `LocalSet` per test); the fixture opts in with `narrowing()`.
-//! Action: reading is `form.read`, the one word the allow list of `seat.ai.reader` lists here.
+//! Action: an AI seat reads a form through the read word of its kind (`shelf.list`), never through `form.read`.
 #![allow(
     dead_code,
     clippy::unused_async_trait_impl,
@@ -24,11 +24,13 @@ use fs_kernel_interfaces::module::Actor;
 use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_module::conformance::run_conformance;
 use fs_kernel_module::{DeclaredCommand, DeclaredForm, FormSourceFixture, NarrowCase, Sample};
+use fs_rpc::handled::ReadForms;
 use fs_rpc::{AiReaderProfile, Caller, Guarded, NoPermits, PerConnection, Ports, Shipped};
 use guarded_support::client::run;
 use guarded_support::starting;
 use guarded_where_ask::page;
 
+const PLAIN: &str = "plain@1.0.0";
 const AI: &str = "claude-strategy";
 const OTHER: &str = "claude-other";
 const BAD: &str = "form-source-bad-arguments";
@@ -42,6 +44,11 @@ struct Host {
 
 /// One door over the shelf, one person, the allow list `form.read`; a connection of that person.
 fn door() -> (Host, form_source::Client) {
+    door_listing("shelf.list\n")
+}
+
+/// [`door`] with the allow list of `seat.ai.reader` set by `list`.
+fn door_listing(list: &str) -> (Host, form_source::Client) {
     let host = Host {
         on: Rc::new(Cell::new(true)),
         stop: Rc::new(Cell::new(false)),
@@ -50,11 +57,11 @@ fn door() -> (Host, form_source::Client) {
     let ports = Ports::new(|_: &Caller| Actor::Person, |_: &Caller| Some(person(OWNER)))
         .with_permits(Shipped(
             NoPermits,
-            AiReaderProfile::from_lines("form.read\n").expect("a list"),
+            AiReaderProfile::from_lines(list).expect("a list"),
         ))
         .with_ai_switch(move || on.get())
         .with_stop_ki(move || stop.get());
-    let mut g = Guarded::new(Shelf::new(), ports);
+    let mut g = Guarded::new(Shelf::new(), ports).readable("Item", &ReadForms::new(SHELF, SHELF));
     let client = FromClientHook::new(g.bootstrap(&Caller::new("owner", None)).hook);
     (host, client)
 }
@@ -180,5 +187,40 @@ fn a_page_of_an_ai_seat_shows_no_secret_value() {
         // No marks wired: every field is secret to an AI seat; the struck record is not there either.
         assert!(got.records.iter().all(|r| r.1.is_empty()), "{got:?}");
         assert!(!got.ids().contains(&"r0001"), "{got:?}");
+    });
+}
+
+#[test]
+fn m1_an_ai_pages_the_form_of_a_listed_kind_and_is_refused_on_a_form_of_no_readable_kind() {
+    run(async {
+        // Only `shelf.list` is listed: no `form.read`, and the first row passes all the same.
+        let (_, wide) = door();
+        let narrowed = narrow(&wide, AI).await.expect("narrowed");
+        assert!(page(&narrowed, SHELF, None, 5, b"").await.is_ok());
+        let no = page(&narrowed, PLAIN, None, 5, b"").await;
+        assert_eq!(
+            no.err().as_deref(),
+            Some(FORBIDDEN),
+            "a form of no readable kind"
+        );
+        // The person on the same door reads both.
+        assert!(page(&wide, PLAIN, None, 5, b"").await.is_ok());
+    });
+}
+
+#[test]
+fn m1_form_read_listed_without_the_read_word_of_the_kind_does_not_clear_the_page() {
+    run(async {
+        let (_, wide) = door_listing("form.read\n");
+        let narrowed = narrow(&wide, AI).await.expect("narrowed");
+        let no = page(&narrowed, SHELF, None, 5, b"").await;
+        assert_eq!(no.err().as_deref(), Some(FORBIDDEN));
+        // The read word of another kind would not do either: the word must be the kind's own.
+        let (_, wide) = door_listing("shelf.get\n");
+        let narrowed = narrow(&wide, AI).await.expect("narrowed");
+        assert_eq!(
+            page(&narrowed, SHELF, None, 5, b"").await.err().as_deref(),
+            Some(FORBIDDEN)
+        );
     });
 }

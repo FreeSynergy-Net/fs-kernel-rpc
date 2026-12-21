@@ -2,6 +2,7 @@
 //! Pattern: Facade (declarations); the pattern of the parts stands in their own files.
 
 mod ai;
+mod ai_page;
 #[cfg(test)]
 mod ai_seat_read_tests;
 #[cfg(test)]

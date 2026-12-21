@@ -94,8 +94,9 @@ fn a5_an_unlisted_word_is_refused_and_a_listed_read_answers() {
         assert!(no.contains("seat.ai.reader"), "{no}");
         let listed = asked(&ports, &seat, LIST).await;
         assert!(listed.is_ok(), "{listed:?}");
+        // `form.read` opens every form of the module: it is no word of an AI seat, listed or not.
         let read = ports.clears(&seat, "form.read", Utc::from_millis(0)).await;
-        assert!(read.is_ok(), "{read:?}");
+        assert!(read.is_err(), "{read:?}");
     });
 }
 
