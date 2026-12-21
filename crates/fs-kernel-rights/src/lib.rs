@@ -7,6 +7,7 @@
 
 #![forbid(unsafe_code)]
 
+mod catalog;
 mod code;
 mod extra;
 mod only;
@@ -14,6 +15,7 @@ mod owner;
 mod published;
 mod source;
 
+pub use catalog::{OWNER_ONLY, RightsCatalog, RightsMaker, UnknownRights};
 pub use code::{NO_CONNECTION, NOT_A_PERSON, NOT_THE_OWNER, READ_ONLY, RefusalCode};
 pub use extra::{FieldRef, Nothing, OwnerExtra};
 pub use only::{CommandSet, OnlyCommands};
