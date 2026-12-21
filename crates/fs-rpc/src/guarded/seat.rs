@@ -239,7 +239,7 @@ impl Ports {
         })
     }
 
-    /// NARROW the connection of `from` to the AI `name`: the seat of a bot standing for nobody, held to the standing profile
+    /// NARROW the connection of `from` to the AI `name`: the seat of a bot standing for the PERSON of the connection (never more than that person's own seat), held to the standing profile
     /// `seat.ai.reader` (read at every call, from data). Narrowing only removes rights, so the way is one-way:
     /// - `from` must be a plain connection (no run, no module seat, no standing) or an AI seat of the SAME name; any other is
     ///   `None` (a seat with other rights is never turned into this one, and one AI never becomes another);

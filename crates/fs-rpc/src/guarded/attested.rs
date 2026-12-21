@@ -25,7 +25,7 @@ pub enum Attested {
     Program(ProgramName),
     /// The connection is the seat of this module (`Context::as_module_seat`).
     Module(ProviderName),
-    /// The connection NARROWED itself to this AI (`Ports::narrow_to_ai`): a bot standing for nobody, held to `seat.ai.reader`.
+    /// The connection NARROWED itself to this AI (`Ports::narrow_to_ai`): a bot standing for the PERSON of the connection, held to `seat.ai.reader`.
     Ai(AiName),
 }
 

@@ -400,3 +400,5 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] 21.12.2026 AI seat V1 gate: OS-user separation (`Attested::Ai` from the AI's own uid, from human-only data) before MCP-2 writes and before any listed read returns personal data; today a same-uid process can skip the narrowing.
 - [ ] 21.12.2026 `fs-record-words` tests do not compile on main (`fs_record_words::MemoryUnit` unresolved in tests `kit` and `kit_security`; seen while testing this branch): check feature gating of `fake`.
 
+- [ ] K2 (advisor 2): carry the AI name into the audit/log line of every AI call, not only on the seat (attribution is the point until OS-user separation)
+- [ ] K3 (advisor 2): a kit row run by every host that wires the ports: an AI seat's reads never include a field the `SecretMarks` port calls secret
