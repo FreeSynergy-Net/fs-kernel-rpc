@@ -19,11 +19,18 @@ fn world() -> MemoryUnit {
     unit
 }
 
-fn link(kind: &ResolvedKind, unit: &MemoryUnit, field: &str, to: &str) -> Result<fs_kernel_interfaces::module::Applied, fs_kernel_interfaces::module::Refusal> {
+fn link(
+    kind: &ResolvedKind,
+    unit: &MemoryUnit,
+    field: &str,
+    to: &str,
+) -> Result<fs_kernel_interfaces::module::Applied, fs_kernel_interfaces::module::Refusal> {
     run(kind, unit, &ask("note.link").on(SRC).arg(field, to))
 }
 
-fn code(r: Result<fs_kernel_interfaces::module::Applied, fs_kernel_interfaces::module::Refusal>) -> u16 {
+fn code(
+    r: Result<fs_kernel_interfaces::module::Applied, fs_kernel_interfaces::module::Refusal>,
+) -> u16 {
     r.expect_err("a refusal").status().code()
 }
 
@@ -35,7 +42,10 @@ fn a_link_puts_the_existing_object_in_the_holder_and_writes_nothing_else() {
     assert_eq!(stored(&unit, SRC).unwrap().fields["related"], [TARGET]);
     assert_eq!(unit.live(), before, "no copy, no new id");
     let target = stored(&unit, TARGET).unwrap();
-    assert_eq!(target.revision, "0", "a link grants the target nothing and writes nothing to it");
+    assert_eq!(
+        target.revision, "0",
+        "a link grants the target nothing and writes nothing to it"
+    );
     assert!(!target.fields.contains_key("related"));
 }
 
@@ -57,11 +67,23 @@ fn a_hidden_target_a_deleted_one_and_one_never_there_are_the_same_answer() {
 #[test]
 fn only_a_field_the_sheet_lists_takes_links_and_never_an_owned_one() {
     let (kind, unit) = (shared(), world());
-    assert_eq!(code(link(&kind, &unit, "steps", TARGET)), 400, "an owned field: a link must not become ownership");
-    assert_eq!(code(link(&kind, &unit, "title", TARGET)), 400, "not a reference field");
+    assert_eq!(
+        code(link(&kind, &unit, "steps", TARGET)),
+        400,
+        "an owned field: a link must not become ownership"
+    );
+    assert_eq!(
+        code(link(&kind, &unit, "title", TARGET)),
+        400,
+        "not a reference field"
+    );
     assert_eq!(code(link(&kind, &unit, "nothing", TARGET)), 400);
     let plain = note().joining("link");
-    assert_eq!(code(link(&plain, &unit, "steps", TARGET)), 400, "not listed as linking");
+    assert_eq!(
+        code(link(&plain, &unit, "steps", TARGET)),
+        400,
+        "not listed as linking"
+    );
 }
 
 #[test]
@@ -76,10 +98,25 @@ fn the_holder_sheet_says_which_kind_it_accepts() {
 fn a_link_is_checked_before_it_is_written() {
     let (kind, unit) = (shared(), world());
     assert_eq!(code(link(&kind, &unit, "related", "not a reference")), 400);
-    assert_eq!(code(link(&kind, &unit, "related", SRC)), 400, "not to itself");
+    assert_eq!(
+        code(link(&kind, &unit, "related", SRC)),
+        400,
+        "not to itself"
+    );
     link(&kind, &unit, "related", TARGET).expect("a link");
-    assert_eq!(code(link(&kind, &unit, "related", TARGET)), 400, "already linked");
-    let two = run(&kind, &unit, &ask("note.link").on(SRC).arg("related", TARGET).arg("related", TARGET));
+    assert_eq!(
+        code(link(&kind, &unit, "related", TARGET)),
+        400,
+        "already linked"
+    );
+    let two = run(
+        &kind,
+        &unit,
+        &ask("note.link")
+            .on(SRC)
+            .arg("related", TARGET)
+            .arg("related", TARGET),
+    );
     assert_eq!(code(two), 400, "one object per command");
 }
 
@@ -87,18 +124,39 @@ fn a_link_is_checked_before_it_is_written() {
 fn a_kind_that_did_not_join_or_has_its_own_door_has_no_link() {
     let unit = world();
     assert_eq!(code(link(&note(), &unit, "steps", TARGET)), 404);
-    assert_eq!(code(link(&shared().reserved_for_its_door(), &unit, "related", TARGET)), 404);
+    assert_eq!(
+        code(link(
+            &shared().reserved_for_its_door(),
+            &unit,
+            "related",
+            TARGET
+        )),
+        404
+    );
 }
 
 #[test]
 fn an_unlink_takes_the_link_out_and_never_touches_the_target() {
     let (kind, unit) = (shared(), world());
     let linked = link(&kind, &unit, "related", TARGET).expect("a link");
-    run(&kind, &unit, &ask("note.unlink").on(SRC).arg("related", TARGET)).expect("an unlink");
-    assert!(stored(&unit, SRC).unwrap().fields["related"].is_empty());
+    run(
+        &kind,
+        &unit,
+        &ask("note.unlink").on(SRC).arg("related", TARGET),
+    )
+    .expect("an unlink");
+    assert_eq!(stored(&unit, SRC).unwrap().fields["related"], Vec::<String>::new());
     assert_eq!(stored(&unit, TARGET).unwrap().revision, "0");
     assert!(linked.change.is_some());
-    assert_eq!(code(run(&kind, &unit, &ask("note.unlink").on(SRC).arg("related", TARGET))), 400, "not linked any more");
+    assert_eq!(
+        code(run(
+            &kind,
+            &unit,
+            &ask("note.unlink").on(SRC).arg("related", TARGET)
+        )),
+        400,
+        "not linked any more"
+    );
 }
 
 #[test]
@@ -106,8 +164,13 @@ fn a_link_to_a_deleted_or_hidden_target_is_still_offered_for_unlink() {
     let (kind, unit) = (shared(), world());
     link(&kind, &unit, "related", TARGET).expect("a link");
     unit.hide(TARGET);
-    run(&kind, &unit, &ask("note.unlink").on(SRC).arg("related", TARGET)).expect("an unlink of a hidden one");
-    assert!(stored(&unit, SRC).unwrap().fields["related"].is_empty());
+    run(
+        &kind,
+        &unit,
+        &ask("note.unlink").on(SRC).arg("related", TARGET),
+    )
+    .expect("an unlink of a hidden one");
+    assert_eq!(stored(&unit, SRC).unwrap().fields["related"], Vec::<String>::new());
 }
 
 #[test]

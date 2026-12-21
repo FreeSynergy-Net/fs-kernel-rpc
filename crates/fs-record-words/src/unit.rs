@@ -9,7 +9,7 @@ use fs_kernel_interfaces::module::ChangeRef;
 use fs_kernel_interfaces::object::Reply;
 use fs_types::Reference;
 
-use crate::copy::{CopyOf, Derived, Target};
+use crate::copy::{CopyOf, Derived, Layer, Target};
 
 /// The values of a record by field name; a field that takes several values has several texts (canonical texts of the basic type).
 pub type Fields = BTreeMap<String, Vec<String>>;
@@ -34,8 +34,8 @@ pub struct Stored {
     pub anchor_id: Option<Reference>,
     /// The record is archived (the index field `archived`): out of the default lists, still readable and linkable; not the trash.
     pub archived: bool,
-    /// The record comes from a shipped layer (a package): a clone of it is ONE own record with the merged values.
-    pub shipped: bool,
+    /// The layer of the record: a clone of a shipped one is ONE own record with the merged values.
+    pub layer: Layer,
     /// Where the record was copied from, as far as the asker may know.
     pub derived: Derived,
 }

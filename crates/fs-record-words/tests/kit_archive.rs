@@ -28,7 +28,10 @@ fn archive_sets_a_state_and_unarchive_clears_it_in_one_undo_unit_each() {
     let (kind, unit) = (shared(), world());
     let done = run(&kind, &unit, &ask("note.archive").on(SRC)).expect("an archive");
     let one = stored(&unit, SRC).unwrap();
-    assert!(one.archived && !one.trashed, "a state of its own, not the trash");
+    assert!(
+        one.archived && !one.trashed,
+        "a state of its own, not the trash"
+    );
     assert_eq!(one.fields["title"], ["Soup"], "nothing else is written");
     assert!(unit.undo_last(done.change.as_ref().unwrap()));
     assert!(!stored(&unit, SRC).unwrap().archived);
@@ -42,10 +45,18 @@ fn an_archived_record_is_still_readable_and_linkable() {
     let (kind, unit) = (shared(), world());
     run(&kind, &unit, &ask("note.archive").on(SRC)).expect("an archive");
     assert!(stored(&unit, SRC).is_some());
-    run(&kind, &unit, &ask("note.link").on("urn:memory:t1").arg("related", SRC)).expect("a link to an archived one");
+    run(
+        &kind,
+        &unit,
+        &ask("note.link").on("urn:memory:t1").arg("related", SRC),
+    )
+    .expect("a link to an archived one");
     // a trashed record is none of this: the shared words answer "not available"
     run(&kind, &unit, &ask("note.delete").on("urn:memory:t1")).expect("a delete");
-    assert_eq!(code(run(&kind, &unit, &ask("note.archive").on("urn:memory:t1"))), 404);
+    assert_eq!(
+        code(run(&kind, &unit, &ask("note.archive").on("urn:memory:t1"))),
+        404
+    );
 }
 
 #[test]
@@ -55,21 +66,48 @@ fn the_two_states_do_not_hide_each_other() {
     run(&kind, &unit, &ask("note.delete").on(SRC)).expect("a delete of an archived record");
     let one = stored(&unit, SRC).unwrap();
     assert!(one.archived && one.trashed);
-    assert_eq!(code(run(&kind, &unit, &ask("note.unarchive").on(SRC))), 404, "a trashed record is not unarchived");
+    assert_eq!(
+        code(run(&kind, &unit, &ask("note.unarchive").on(SRC))),
+        404,
+        "a trashed record is not unarchived"
+    );
     run(&kind, &unit, &ask("note.restore").on(SRC)).expect("a restore");
     let one = stored(&unit, SRC).unwrap();
-    assert!(one.archived && !one.trashed, "restore brings back from the trash, not out of the archive");
+    assert!(
+        one.archived && !one.trashed,
+        "restore brings back from the trash, not out of the archive"
+    );
 }
 
 #[test]
 fn archive_asks_the_state_it_changes_and_refuses_the_anchor_a_wrong_state_and_a_stranger() {
     let (kind, unit) = (shared(), world());
-    assert_eq!(code(run(&kind, &unit, &ask("note.unarchive").on(SRC))), 400, "not archived");
+    assert_eq!(
+        code(run(&kind, &unit, &ask("note.unarchive").on(SRC))),
+        400,
+        "not archived"
+    );
     run(&kind, &unit, &ask("note.archive").on(SRC)).expect("an archive");
-    assert_eq!(code(run(&kind, &unit, &ask("note.archive").on(SRC))), 400, "already archived");
+    assert_eq!(
+        code(run(&kind, &unit, &ask("note.archive").on(SRC))),
+        400,
+        "already archived"
+    );
     unit.anchored("urn:memory:t1");
-    assert_eq!(code(run(&kind, &unit, &ask("note.archive").on("urn:memory:t1"))), 403, "the anchor is never archived");
-    assert_eq!(code(run(&kind, &unit, &ask("note.archive").on(SRC).arg("title", "x"))), 400, "no values");
+    assert_eq!(
+        code(run(&kind, &unit, &ask("note.archive").on("urn:memory:t1"))),
+        403,
+        "the anchor is never archived"
+    );
+    assert_eq!(
+        code(run(
+            &kind,
+            &unit,
+            &ask("note.archive").on(SRC).arg("title", "x")
+        )),
+        400,
+        "no values"
+    );
 }
 
 #[test]
@@ -77,7 +115,10 @@ fn the_words_are_absent_on_a_kind_that_did_not_join_or_has_its_own_door() {
     let unit = world();
     assert_eq!(code(run(&note(), &unit, &ask("note.archive").on(SRC))), 404);
     let reserved = shared().reserved_for_its_door();
-    assert_eq!(code(run(&reserved, &unit, &ask("note.archive").on(SRC))), 404);
+    assert_eq!(
+        code(run(&reserved, &unit, &ask("note.archive").on(SRC))),
+        404
+    );
 }
 
 /// A unit that only does what the port REQUIRES (get, write, purge): the new methods keep their defaults.
@@ -99,8 +140,24 @@ impl RecordUnit for Plain {
 fn a_unit_that_cannot_tell_refuses_a_clone_and_a_link_fail_closed() {
     let (kind, plain) = (shared(), Plain(world()));
     let before = plain.0.live();
-    assert_eq!(code(ask("note.clone").on(SRC).run_on(&kind, &plain)), 403, "readable defaults to no");
-    assert_eq!(code(ask("note.link").on(SRC).arg("related", "urn:memory:t1").run_on(&kind, &plain)), 404, "target defaults to none");
+    assert_eq!(
+        code(ask("note.clone").on(SRC).run_on(&kind, &plain)),
+        403,
+        "readable defaults to no"
+    );
+    assert_eq!(
+        code(
+            ask("note.link")
+                .on(SRC)
+                .arg("related", "urn:memory:t1")
+                .run_on(&kind, &plain)
+        ),
+        404,
+        "target defaults to none"
+    );
     assert_eq!(plain.0.live(), before);
-    ask("note.archive").on(SRC).run_on(&kind, &plain).expect("an archive needs nothing of the new methods");
+    ask("note.archive")
+        .on(SRC)
+        .run_on(&kind, &plain)
+        .expect("an archive needs nothing of the new methods");
 }

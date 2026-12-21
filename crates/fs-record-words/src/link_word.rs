@@ -88,7 +88,12 @@ impl Keyed for Link {
 }
 
 impl<U: RecordUnit + ?Sized> RecordWord<U> for Link {
-    fn run<'a>(&'a self, kind: &'a ResolvedKind, unit: &'a U, sent: &'a Stamped) -> Reply<'a, Applied> {
+    fn run<'a>(
+        &'a self,
+        kind: &'a ResolvedKind,
+        unit: &'a U,
+        sent: &'a Stamped,
+    ) -> Reply<'a, Applied> {
         Box::pin(async move {
             let asked = named(kind, "link", sent)?;
             let stored = read(unit, sent).await?;
@@ -96,7 +101,10 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Link {
                 return Err(unknown());
             }
             let seen = unit.target(&asked.target).await?.ok_or_else(unknown)?;
-            let field = kind.description().find_field(&asked.field).ok_or_else(unknown)?;
+            let field = kind
+                .description()
+                .find_field(&asked.field)
+                .ok_or_else(unknown)?;
             if !field.target.is_empty() && field.target != seen.kind.as_str() {
                 return Err(bad("a kind this field does not take"));
             }
@@ -104,7 +112,10 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Link {
                 return Err(bad("a record is not linked to itself"));
             }
             let mut values = held(&stored, &asked.field);
-            if values.iter().any(|(_, r)| r.as_ref() == Some(&asked.target)) {
+            if values
+                .iter()
+                .any(|(_, r)| r.as_ref() == Some(&asked.target))
+            {
                 return Err(bad("already linked"));
             }
             if !field.multiple && !values.is_empty() {
@@ -124,7 +135,12 @@ impl Keyed for Unlink {
 }
 
 impl<U: RecordUnit + ?Sized> RecordWord<U> for Unlink {
-    fn run<'a>(&'a self, kind: &'a ResolvedKind, unit: &'a U, sent: &'a Stamped) -> Reply<'a, Applied> {
+    fn run<'a>(
+        &'a self,
+        kind: &'a ResolvedKind,
+        unit: &'a U,
+        sent: &'a Stamped,
+    ) -> Reply<'a, Applied> {
         Box::pin(async move {
             // the target is NOT read: a deleted or hidden one is exactly what is offered for unlink
             let asked = named(kind, "unlink", sent)?;

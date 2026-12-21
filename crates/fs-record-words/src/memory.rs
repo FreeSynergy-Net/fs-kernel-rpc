@@ -13,7 +13,7 @@ use fs_kernel_interfaces::object::Reply;
 use fs_kernel_interfaces::object::{CheckedName as _, KindName};
 use fs_types::{BasicValue, Reference, Utc};
 
-use crate::copy::{Derived, Target};
+use crate::copy::{Derived, Layer, Target};
 use crate::{RecordUnit, Stored, Write, WriteKind};
 
 #[derive(Clone, Default)]
@@ -62,7 +62,7 @@ impl MemoryUnit {
     pub fn seed_shipped(&self, id: &str, fields: crate::Fields) {
         self.seed(id, fields);
         if let Some(one) = self.world.borrow_mut().live.get_mut(id) {
-            one.shipped = true;
+            one.layer = Layer::Shipped;
         }
     }
 
@@ -196,10 +196,9 @@ impl RecordUnit for MemoryUnit {
             let mut found = self.world.borrow().live.get(id).cloned();
             if let Some(stored) = found.as_mut() {
                 // a copy of a record the asker may not see never names it: "not available", without its id
-                if let Derived::From(from) = &stored.derived {
-                    if self.unseen.borrow().contains(from.as_str()) {
-                        stored.derived = Derived::Withheld;
-                    }
+                if matches!(&stored.derived, Derived::From(from) if self.unseen.borrow().contains(from.as_str()))
+                {
+                    stored.derived = Derived::Withheld;
                 }
                 let anchor = self.anchor.borrow();
                 stored.anchor = anchor.as_deref() == Some(id);

@@ -30,9 +30,19 @@ pub fn shared() -> ResolvedKind {
         .linking("related")
         .keeping_secret("locked")
         .rederiving("audience");
-    for word in ["create", "update", "delete", "restore", "purge", "clone", "link", "unlink", "archive", "unarchive"] {
+    for word in [
+        "create",
+        "update",
+        "delete",
+        "restore",
+        "purge",
+        "clone",
+        "link",
+        "unlink",
+        "archive",
+        "unarchive",
+    ] {
         kind = kind.joining(word);
     }
     kind
 }
-

@@ -23,7 +23,12 @@ impl Keyed for Archive {
 }
 
 impl<U: RecordUnit + ?Sized> RecordWord<U> for Archive {
-    fn run<'a>(&'a self, kind: &'a ResolvedKind, unit: &'a U, sent: &'a Stamped) -> Reply<'a, Applied> {
+    fn run<'a>(
+        &'a self,
+        kind: &'a ResolvedKind,
+        unit: &'a U,
+        sent: &'a Stamped,
+    ) -> Reply<'a, Applied> {
         Box::pin(async move {
             let word = self.key();
             refuse_faked(sent)?;
@@ -38,7 +43,11 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Archive {
                 return Err(unknown());
             }
             if self.0 == stored.archived {
-                return Err(bad(if self.0 { "already archived" } else { "not archived" }));
+                return Err(bad(if self.0 {
+                    "already archived"
+                } else {
+                    "not archived"
+                }));
             }
             if self.0 && stored.anchor {
                 return Err(Refusal::saying(&kinds::FORBIDDEN, "archive-anchor"));

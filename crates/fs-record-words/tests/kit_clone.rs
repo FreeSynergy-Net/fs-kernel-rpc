@@ -8,12 +8,15 @@ mod words_support;
 use support::*;
 use words_support::*;
 
-use fs_record_words::{Derived, MemoryUnit, ResolvedKind};
+use fs_record_words::{Derived, Layer, MemoryUnit, ResolvedKind};
 
 fn unit_with_source() -> MemoryUnit {
     let unit = MemoryUnit::new();
     unit.seed("urn:memory:p1", f(&[("title", &["Step one"])]));
-    unit.seed("urn:memory:p2", f(&[("title", &["Step two"]), ("locked", &["pin"])]));
+    unit.seed(
+        "urn:memory:p2",
+        f(&[("title", &["Step two"]), ("locked", &["pin"])]),
+    );
     unit.seed(
         SRC,
         f(&[
@@ -28,7 +31,10 @@ fn unit_with_source() -> MemoryUnit {
     unit
 }
 
-fn clone_of(kind: &ResolvedKind, unit: &MemoryUnit) -> Result<fs_kernel_interfaces::module::Applied, fs_kernel_interfaces::module::Refusal> {
+fn clone_of(
+    kind: &ResolvedKind,
+    unit: &MemoryUnit,
+) -> Result<fs_kernel_interfaces::module::Applied, fs_kernel_interfaces::module::Refusal> {
     run(kind, unit, &ask("note.clone").on(SRC))
 }
 
@@ -40,14 +46,23 @@ fn a_clone_is_a_new_record_with_the_values_and_the_source_untouched() {
     assert_ne!(copy.id, SRC);
     assert_eq!(copy.fields["title"], ["Soup"]);
     assert_eq!(copy.fields["servings"], ["4"]);
-    assert_eq!(stored(&unit, SRC).unwrap().revision, "0", "the source is not written");
+    assert_eq!(
+        stored(&unit, SRC).unwrap().revision,
+        "0",
+        "the source is not written"
+    );
 }
 
 #[test]
 fn a_clone_never_copies_rights_or_audience() {
     let (kind, unit) = (shared(), unit_with_source());
     let made = clone_of(&kind, &unit).expect("a clone");
-    assert!(!stored(&unit, &made.record).unwrap().fields.contains_key("audience"));
+    assert!(
+        !stored(&unit, &made.record)
+            .unwrap()
+            .fields
+            .contains_key("audience")
+    );
 }
 
 #[test]
@@ -55,7 +70,10 @@ fn an_unreadable_field_refuses_the_whole_clone() {
     let (kind, unit) = (shared(), unit_with_source());
     unit.hide_a_field_of(SRC);
     let before = unit.live();
-    assert_eq!(clone_of(&kind, &unit).expect_err("refused").status().code(), 403);
+    assert_eq!(
+        clone_of(&kind, &unit).expect_err("refused").status().code(),
+        403
+    );
     assert_eq!(unit.live(), before, "nothing is copied without the field");
 }
 
@@ -64,7 +82,10 @@ fn an_unreadable_field_of_an_owned_part_refuses_the_whole_clone() {
     let (kind, unit) = (shared(), unit_with_source());
     unit.hide_a_field_of("urn:memory:p2");
     let before = unit.live();
-    assert_eq!(clone_of(&kind, &unit).expect_err("refused").status().code(), 403);
+    assert_eq!(
+        clone_of(&kind, &unit).expect_err("refused").status().code(),
+        403
+    );
     assert_eq!(unit.live(), before);
 }
 
@@ -73,9 +94,17 @@ fn a_secret_is_left_empty_with_a_notice() {
     let (kind, unit) = (shared(), unit_with_source());
     let made = clone_of(&kind, &unit).expect("a clone");
     assert_eq!(made.text, "clone-done-secret-empty");
-    assert!(!stored(&unit, &made.record).unwrap().fields.contains_key("locked"));
+    assert!(
+        !stored(&unit, &made.record)
+            .unwrap()
+            .fields
+            .contains_key("locked")
+    );
     let part = stored(&unit, &made.record).unwrap().fields["steps"][1].clone();
-    assert!(!stored(&unit, &part).unwrap().fields.contains_key("locked"), "also in an owned part");
+    assert!(
+        !stored(&unit, &part).unwrap().fields.contains_key("locked"),
+        "also in an owned part"
+    );
 }
 
 #[test]
@@ -84,7 +113,7 @@ fn a_shipped_record_gives_one_own_record_with_the_merged_values() {
     unit.seed_shipped(SRC, f(&[("title", &["Shipped"])]));
     let made = clone_of(&kind, &unit).expect("a clone");
     let copy = stored(&unit, &made.record).unwrap();
-    assert!(!copy.shipped, "nothing is written as shipped");
+    assert_eq!(copy.layer, Layer::Own, "nothing is written as shipped");
     assert_eq!(copy.fields["title"], ["Shipped"]);
     assert_eq!(unit.live(), 2);
 }
@@ -96,7 +125,13 @@ fn the_anchor_flag_is_never_copied_and_the_anchor_is_never_cloned() {
     assert!(!stored(&unit, &made.record).unwrap().anchor);
     unit.anchored(SRC);
     let before = unit.live();
-    assert_eq!(clone_of(&kind, &unit).expect_err("the anchor").status().code(), 403);
+    assert_eq!(
+        clone_of(&kind, &unit)
+            .expect_err("the anchor")
+            .status()
+            .code(),
+        403
+    );
     assert_eq!(unit.live(), before);
 }
 
@@ -104,9 +139,15 @@ fn the_anchor_flag_is_never_copied_and_the_anchor_is_never_cloned() {
 fn the_source_is_shown_only_to_who_can_see_it() {
     let (kind, unit) = (shared(), unit_with_source());
     let made = clone_of(&kind, &unit).expect("a clone");
-    assert!(matches!(stored(&unit, &made.record).unwrap().derived, Derived::From(s) if s.as_str() == SRC));
+    assert!(
+        matches!(stored(&unit, &made.record).unwrap().derived, Derived::From(s) if s.as_str() == SRC)
+    );
     unit.hide(SRC);
-    assert_eq!(stored(&unit, &made.record).unwrap().derived, Derived::Withheld, "no id of the hidden source");
+    assert_eq!(
+        stored(&unit, &made.record).unwrap().derived,
+        Derived::Withheld,
+        "no id of the hidden source"
+    );
 }
 
 #[test]
@@ -125,26 +166,62 @@ fn owned_parts_are_copied_with_new_ids_and_references_stay() {
     let made = clone_of(&kind, &unit).expect("a clone");
     let copy = stored(&unit, &made.record).unwrap();
     assert_eq!(copy.fields["steps"].len(), 2);
-    assert!(copy.fields["steps"].iter().all(|id| !id.starts_with("urn:memory:p")), "new ids");
-    assert_eq!(stored(&unit, &copy.fields["steps"][0]).unwrap().fields["title"], ["Step one"]);
-    assert_eq!(copy.fields["related"], ["urn:memory:other"], "a reference is not followed");
+    assert!(
+        copy.fields["steps"]
+            .iter()
+            .all(|id| !id.starts_with("urn:memory:p")),
+        "new ids"
+    );
+    assert_eq!(
+        stored(&unit, &copy.fields["steps"][0]).unwrap().fields["title"],
+        ["Step one"]
+    );
+    assert_eq!(
+        copy.fields["related"],
+        ["urn:memory:other"],
+        "a reference is not followed"
+    );
 }
 
 #[test]
 fn a_kind_with_its_own_door_never_has_the_word() {
     let reserved = shared().reserved_for_its_door();
     assert!(!reserved.joins("clone") && !reserved.joins("link") && !reserved.joins("archive"));
-    assert!(reserved.joins("update"), "only the shared second-wave words are struck");
-    assert!(reserved.words().all(|w| !["clone", "link", "unlink", "archive", "unarchive"].contains(&w)));
+    assert!(
+        reserved.joins("update"),
+        "only the shared second-wave words are struck"
+    );
+    assert!(
+        reserved
+            .words()
+            .all(|w| !["clone", "link", "unlink", "archive", "unarchive"].contains(&w))
+    );
     let unit = unit_with_source();
-    assert_eq!(clone_of(&reserved, &unit).expect_err("absent").status().code(), 404);
+    assert_eq!(
+        clone_of(&reserved, &unit)
+            .expect_err("absent")
+            .status()
+            .code(),
+        404
+    );
 }
 
 #[test]
 fn a_kind_that_did_not_join_has_no_word_and_a_clone_takes_no_values() {
     let unit = unit_with_source();
-    assert_eq!(clone_of(&note(), &unit).expect_err("absent").status().code(), 404);
-    let err = run(&shared(), &unit, &ask("note.clone").on(SRC).arg("title", "Other")).expect_err("no values");
+    assert_eq!(
+        clone_of(&note(), &unit)
+            .expect_err("absent")
+            .status()
+            .code(),
+        404
+    );
+    let err = run(
+        &shared(),
+        &unit,
+        &ask("note.clone").on(SRC).arg("title", "Other"),
+    )
+    .expect_err("no values");
     assert_eq!(err.status().code(), 400);
 }
 
@@ -152,7 +229,10 @@ fn a_kind_that_did_not_join_has_no_word_and_a_clone_takes_no_values() {
 fn a_record_in_the_trash_is_not_cloned() {
     let (kind, unit) = (shared(), unit_with_source());
     run(&kind, &unit, &ask("note.delete").on(SRC)).expect("a delete");
-    assert_eq!(clone_of(&kind, &unit).expect_err("trashed").status().code(), 404);
+    assert_eq!(
+        clone_of(&kind, &unit).expect_err("trashed").status().code(),
+        404
+    );
 }
 
 #[test]
@@ -160,6 +240,18 @@ fn a_required_field_the_program_sets_blocks_the_clone() {
     let mut kind = extending_with_describes();
     kind = kind.joining("clone");
     let unit = MemoryUnit::new();
-    unit.seed(SRC, f(&[("name", &["Ada"]), ("describes", &["https://example.net/people/ada"])]));
-    assert_eq!(clone_of(&kind, &unit).expect_err("describes is not copied").status().code(), 400);
+    unit.seed(
+        SRC,
+        f(&[
+            ("name", &["Ada"]),
+            ("describes", &["https://example.net/people/ada"]),
+        ]),
+    );
+    assert_eq!(
+        clone_of(&kind, &unit)
+            .expect_err("describes is not copied")
+            .status()
+            .code(),
+        400
+    );
 }

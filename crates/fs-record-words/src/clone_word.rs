@@ -85,7 +85,10 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Clone {
             let (fields, mut secret) = copyable(kind, &stored.fields, false);
             let mut copies = Vec::new();
             for field in kind.owned() {
-                let target = kind.description().find_field(field).map(|f| f.target.as_str());
+                let target = kind
+                    .description()
+                    .find_field(field)
+                    .map(|f| f.target.as_str());
                 for part in stored.fields.get(field).into_iter().flatten() {
                     let Some(part) = parts.iter().find(|p| &p.id == part) else {
                         continue;
@@ -104,7 +107,11 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Clone {
             let proposed = merged(kind, &Fields::new(), &proposed)?;
             ask(kind, "clone", Some(&stored), Some(&proposed), sent).await?;
             let change = unit
-                .write(vec![Write::copy(CopyOf::new(source(&stored)?, fields, copies))])
+                .write(vec![Write::copy(CopyOf::new(
+                    source(&stored)?,
+                    fields,
+                    copies,
+                ))])
                 .await?;
             let made = change.object.clone();
             let mut done = applied(sent, &made, change);

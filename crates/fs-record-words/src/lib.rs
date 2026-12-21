@@ -28,7 +28,7 @@ mod words;
 #[cfg(any(test, feature = "fake"))]
 mod memory;
 
-pub use self::copy::{CopyOf, Derived, PartCopy, Source, Target};
+pub use self::copy::{CopyOf, Derived, Layer, PartCopy, Source, Target};
 pub use self::kind::{ResolvedKind, Rule};
 pub use self::problem::KindProblem;
 pub use self::unit::{Fields, RecordUnit, Stored, Write, WriteKind};
