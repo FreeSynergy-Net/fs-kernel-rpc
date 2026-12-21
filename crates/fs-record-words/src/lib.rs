@@ -9,6 +9,7 @@
 //! rules of the kind, then write one batch with the revision the facts were read from. A rule that does not answer `Yes` refuses
 //! (fail closed) and carries the name of its text object. Rights are not here: the door asked them before.
 
+mod anchor;
 mod ask;
 mod basic;
 mod bus;

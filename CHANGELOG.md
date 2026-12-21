@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+- Working version, only lightly tested, may change (written with AI help, Claude Sonnet 5.5, worker). `fs-record-words`: additive: `Stored::anchor_id` (the anchor record of the store, default `None`); the words build `about.stored.ref.<field>.anchor` (`yes`/`no`, via `anchor_ref_fact`) for every reference field, and NO fact when the anchor is unknown or the field is empty or not a reference (the leaf answers open, the rule refuses). `MemoryUnit` fills it.
+
 ## 0.12.0
 
 - Working version, only lightly tested, may change (written with AI help, Claude Sonnet 5.5, worker). Changed (behaviour): `fs-rpc` stamps every seat with the initiator (object layer step 1, host item D, the door half; pins `fs-kernel-interfaces`/`fs-kernel-module` 0.7.17). The door now REFUSES `ai-not-allowed` (403) a command declared `not_for_ai` to an AI seat, to a run an AI started, to a module seat and to a seat nobody can place (fail closed); a person in person and a run a person started pass. No existing command is declared `not_for_ai`, so nothing that worked before is refused now. ONE function (`guarded/initiator.rs`) maps what the door holds to `Initiator` (an AI seat -> `Ai`, a module seat -> `Module`, a person's own connection -> `Person`, anything else -> `Unknown`); `seat_asking` stamps the Context with it (`started_by`, keep-first). New `Run::initiator()`: the first run takes the stamp of the seat that started it, every child run copies its PARENT's, never from `asked`, the frame, an argument or the wire. No wire or capnp change. Kit rows RA1-RA5 in `tests/guarded_initiator.rs` and `guarded/initiator_tests.rs`.

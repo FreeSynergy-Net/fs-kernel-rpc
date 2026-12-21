@@ -25,6 +25,9 @@ pub struct Stored {
     pub trashed: bool,
     /// The record is the anchor of the store ("me"): the store owner's own record.
     pub anchor: bool,
+    /// The id of the anchor record of the store, in the canonical text a reference value has; `None`: the unit cannot tell (then no
+    /// fact about a reference to the anchor is built, the rule answers open and refuses). Default `None`.
+    pub anchor_id: Option<String>,
 }
 
 impl Stored {

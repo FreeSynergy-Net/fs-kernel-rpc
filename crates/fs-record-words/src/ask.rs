@@ -9,6 +9,7 @@
 use fs_kernel_interfaces::module::{Refusal, Value, kinds};
 use fs_kernel_interfaces::object::{Answer, FACT_ANCHOR, FACT_SENDER_KIND, Stamped, field_fact};
 
+use crate::anchor;
 use crate::bus::NoBus;
 use crate::{Fields, ResolvedKind, Stored};
 
@@ -46,6 +47,7 @@ pub(crate) async fn ask(
             FACT_ANCHOR,
             if stored.anchor { "yes" } else { "no" },
         ));
+        facts.extend(anchor::facts(kind, stored));
     }
     if let Some(proposed) = proposed {
         facts.extend(state(kind, "proposed", proposed));

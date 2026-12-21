@@ -146,7 +146,9 @@ impl RecordUnit for MemoryUnit {
         Box::pin(async move {
             let mut found = self.world.borrow().live.get(id).cloned();
             if let Some(stored) = found.as_mut() {
-                stored.anchor = self.anchor.borrow().as_deref() == Some(id);
+                let anchor = self.anchor.borrow();
+                stored.anchor = anchor.as_deref() == Some(id);
+                stored.anchor_id.clone_from(&anchor);
             }
             Ok(found)
         })
