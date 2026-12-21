@@ -100,6 +100,8 @@ impl<M: ModuleCore> Server for Conn<M> {
             // Read whole or refused whole; `read_page` applies it itself, the module never gets it.
             query.filter = Some(read_where(p.get_where()?).map_err(|r| refusal_error(&r))?);
         }
+        // A raw `page` is no read word: an AI seat reads through its declared read words only.
+        self.not_ai().map_err(|r| refusal_error(&leaving(r)))?;
         let page = self.read_page(query).await.map_err(|r| refusal_error(&r))?;
         check_answer(weight(&page))?;
         let mut out = results.get();

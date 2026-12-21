@@ -21,6 +21,11 @@ impl Ports {
     /// `forbidden`: outside the profile.
     pub(crate) async fn clears_stamp(&self, seat: &Seat, stamped: &Stamped) -> Result<(), Refusal> {
         let (cx, at) = (stamped.who(), stamped.at());
+        // An AI seat lives only while the switch is on and STOP KI is free: asked at EVERY call, so turning either off ends
+        // the seats that exist at their next call.
+        if seat.ai().is_some() && !self.ai_open() {
+            return Err(Refusal::forbidden("ai-off"));
+        }
         let Some(run) = seat.run() else {
             if cx.actor() == Actor::Person {
                 return Ok(());

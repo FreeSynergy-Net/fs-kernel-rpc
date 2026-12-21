@@ -10,6 +10,7 @@ use std::rc::Rc;
 use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_types::{PersonRef, Utc};
 
+use super::ai::{AiOff, AiSwitch, EveryFieldSecret, SecretMarks, StopKi, StopKiPulled};
 use super::conditions::Conditions;
 use super::run_ids::{RandomRunIds, RunIds};
 use super::seat_profiles::SeatProfiles;
@@ -84,6 +85,12 @@ pub struct Ports {
     /// Who may call which seat-only command (`seat.<provider>`): the door's OWN data, never read from `permits`, so no store
     /// (which a person may write) can grant a module seat anything. Empty by default: no module may call any seat-only command.
     pub(crate) seat_profiles: SeatProfiles,
+    /// The human-only switch `fs.mcp.enabled`: off by default, so no AI seat is made.
+    pub(crate) ai_switch: Box<dyn AiSwitch>,
+    /// STOP KI: pulled by default, so no AI seat is made until the host says it is free.
+    pub(crate) stop_ki: Box<dyn StopKi>,
+    /// Which fields are secret: every field is, by default (an AI seat is shown no value until the host says which are not).
+    pub(crate) secret_marks: Box<dyn SecretMarks>,
 }
 
 impl Ports {
@@ -102,7 +109,37 @@ impl Ports {
             clock: system_clock(),
             owners: Rc::default(),
             seat_profiles: SeatProfiles::default(),
+            ai_switch: Box::new(AiOff),
+            stop_ki: Box::new(StopKiPulled),
+            secret_marks: Box::new(EveryFieldSecret),
         }
+    }
+
+    /// The same ports, asking `switch` (the human-only key `fs.mcp.enabled`) whether an AI seat may exist. Chosen by the host,
+    /// never by a caller. Without it: off.
+    #[must_use]
+    pub fn with_ai_switch(mut self, switch: impl AiSwitch + 'static) -> Self {
+        self.ai_switch = Box::new(switch);
+        self
+    }
+
+    /// The same ports, asking `stop` whether STOP KI is pulled. Without it: pulled.
+    #[must_use]
+    pub fn with_stop_ki(mut self, stop: impl StopKi + 'static) -> Self {
+        self.stop_ki = Box::new(stop);
+        self
+    }
+
+    /// The same ports, striking the fields `marks` calls secret from every page an AI seat reads. Without it: every field.
+    #[must_use]
+    pub fn with_secret_marks(mut self, marks: impl SecretMarks + 'static) -> Self {
+        self.secret_marks = Box::new(marks);
+        self
+    }
+
+    /// May an AI seat exist now: the switch is on AND STOP KI is not pulled.
+    pub(crate) fn ai_open(&self) -> bool {
+        self.ai_switch.on() && !self.stop_ki.pulled()
     }
 
     /// The same ports, redeeming the proofs for objects of OTHER modules at `owners`: per kind the redeem-only link
