@@ -11,7 +11,6 @@
     clippy::unnecessary_literal_bound
 )]
 #![allow(clippy::result_large_err)] // `module::Refusal` is the error type of the contract `ModuleCore`
-
 mod filter_support;
 mod guarded_support;
 mod typed_support;
@@ -144,7 +143,7 @@ fn has<T: AsRef<str>>(list: &[T], text: &str) -> bool {
 /// fake has an image, rule 20 reads it), "L2-9 gone" (the contract `module` has no redaction, so `FakeFixture` cannot black out a change; card).
 /// Level 3: "W1-W10 where" is skipped HERE because `FakeCore` declares no filter makers (W0 "a `where` is never ignored" is
 /// not skipped); the rows themselves run over the wrapper in `g8_the_where_rows_of_the_suite_pass_over_guarded`.
-/// "TC1-TC6 tree cursor": the fake declares no tree; the rows run in `tests/guarded_tree.rs`.
+/// "TC1-TC6 tree cursor": no tree, rows in `tests/guarded_tree.rs`; "NA1-NA5 narrowToAi": no `narrowing()`, rows in `tests/guarded_narrow.rs`.
 const ALLOWED_SKIPS: [&str; 7] = [
     // The fixture of the suite says it does not read the source type (`FixtureHooks::reads_source_type`), so the kit skips T3.
     "T3 source type:",
@@ -153,7 +152,6 @@ const ALLOWED_SKIPS: [&str; 7] = [
     "L2-9 gone",
     "W1-W10 where",
     "TC1-TC6 tree cursor",
-    // `FakeFixture` does not opt in to `narrowing()`; the rows run in `tests/guarded_narrow.rs`.
     "NA1-NA5 narrowToAi",
 ];
 
