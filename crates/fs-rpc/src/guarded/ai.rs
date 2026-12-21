@@ -118,7 +118,7 @@ impl SecretMarks for EveryFieldSecret {
 
 /// Pattern: Strategy (shipped data) - the allow list of [`AI_READER`]: the read commands an AI may call, from a package file
 /// that no person writes. An empty list lists nothing (nothing is allowed by silence). List the read words of the kinds (`note.list`), never `form.read`:
-/// `form.read` opens EVERY form of the module, so it does not clear a page for an AI seat (the read word of the form's kind does), and a line that lists it is a security row from both advisors. Put it in front of the store with
+/// `form.read` opens EVERY form of the module, so it NEVER clears anything for an AI seat, listed or not (`ai-read-only`; a page is cleared by the read word of the form's kind), and a line that lists it is a security row from both advisors. Put it in front of the store with
 /// [`Shipped`](super::shipped::Shipped).
 #[derive(Clone, Debug)]
 pub struct AiReaderProfile(Vec<CommandKey>);

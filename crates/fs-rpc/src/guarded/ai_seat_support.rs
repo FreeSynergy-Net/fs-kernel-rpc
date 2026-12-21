@@ -22,10 +22,9 @@ pub(super) const LIST: &str = "note.list";
 pub(super) const UNLISTED: &str = "note.unlisted";
 pub(super) const SEAL: &str = "note.seal";
 pub(super) const WRITE: &str = "note.set";
-/// The shipped allow list of the test: the read word of the module (NOT `form.read`, which opens every form) - and, on purpose, every
+/// The shipped allow list of the test: the read word of the module - and, on purpose, `form.read` and every
 /// WRITE word too (a list gone wrong): the door must still refuse them, the profile is not the only wall.
-pub(super) const SHIPPED: &str =
-    "# the allow list\nnote.list\nnote.set\nnote.create\nchange.watch\nchange.revert\nrun.start\n";
+pub(super) const SHIPPED: &str = "# the allow list\nform.read\nnote.list\nnote.set\nnote.create\nchange.watch\nchange.revert\nrun.start\n";
 
 /// The two cells of the host: the switch `fs.mcp.enabled` and STOP KI.
 pub(super) struct Host {

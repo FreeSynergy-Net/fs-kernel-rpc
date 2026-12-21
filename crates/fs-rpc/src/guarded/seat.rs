@@ -17,8 +17,9 @@ use fs_kernel_interfaces::module::{
     Invocation, Refusal,
 };
 use fs_kernel_interfaces::object::{Command, ProfileRef, Stamped};
-use fs_types::{CheckedName as _, Utc};
+use fs_types::Utc;
 
+use super::WATCH_COMMAND;
 use super::ai::{AI_READER, AiName};
 use super::attested::Attested;
 use super::exits::leaving;
@@ -27,7 +28,6 @@ use super::own_words::own_words;
 use super::ports::{ActorOfConnection, AllBots, Ports};
 use super::published::Published;
 use super::run::Run;
-use super::{READ_COMMAND, WATCH_COMMAND};
 use crate::ProviderName;
 use crate::transport::Caller;
 
@@ -74,11 +74,11 @@ impl Seat {
         self.ai.as_ref()
     }
 
-    /// An AI seat reads and nothing else: `Ok` for a seat that is no AI, for a read word, and for `form.read`; else
-    /// `forbidden` `ai-read-only`. Asked AFTER the audience of the command (a people-only word says `human-only` first).
+    /// An AI seat reads through a declared read word and nothing else: `Ok` for a seat that is no AI and for a read word; else
+    /// (a write word, and `form.read` too, which would open every form of the module) `forbidden` `ai-read-only`, whatever the
+    /// profile lists. Asked AFTER the audience of the command (a people-only word says `human-only` first).
     pub(super) fn reads_only(&self, facts: &CommandFacts) -> Result<(), Refusal> {
-        let reads = facts.reads.is_some() || facts.key.as_str() == READ_COMMAND;
-        if self.ai.is_none() || reads {
+        if self.ai.is_none() || facts.reads.is_some() {
             return Ok(());
         }
         Err(Refusal::forbidden("ai-read-only"))
