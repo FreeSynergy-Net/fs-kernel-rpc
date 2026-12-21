@@ -2,7 +2,7 @@
 //!
 //! Pattern: Value Object ([`AiName`]) + Strategy (the ports [`AiSwitch`], [`StopKi`], [`SecretMarks`], each a Null Object that
 //! fails closed) + Strategy for shipped data ([`AiReaderProfile`], one source of [`ShippedProfiles`](super::shipped::ShippedProfiles)).
-//! Deviation: none. An AI seat only NARROWS (it is a bot of nobody held to `seat.ai.reader`); nothing here widens a right.
+//! Deviation: none. An AI seat only NARROWS (it is a bot of the connection's person held to `seat.ai.reader`); nothing here widens a right.
 
 use fs_kernel_interfaces::object::ProfileRef;
 use fs_types::CheckedName as _;
