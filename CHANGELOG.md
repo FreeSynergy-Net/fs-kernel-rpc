@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+## 0.9.3
+
 - `fs-record-words`: `ResolvedKind::words()`, `owned_fields()`, `unknown_makers()` (the condition kinds of the rules that no maker of the kind knows, so a host refuses a start early) and `ResolvedKind::naming(PartName)` with `names()` (the type field that names a record; refused at build when the description has no such field). Added: additive only. Object layer step 1, order 1b (S3).
 
 - `fs-kernel-rights`: `RightsCatalog` (rights rules by NAME: `RightsMaker`, first entry `owner-only` = `OwnerOnly` over the installation owner; an unknown name is `UnknownRights`, so a host that reads a sheet's `rights` name does not start on it). Additive. Object layer step 1, order 1b (M3).
