@@ -55,7 +55,7 @@ async fn trash_or_remove<U: RecordUnit + ?Sized>(
 struct Create;
 
 impl Keyed for Create {
-    fn key(&self) -> &str {
+    fn key(&self) -> &'static str {
         "create"
     }
 }
@@ -84,7 +84,7 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Create {
 struct Update;
 
 impl Keyed for Update {
-    fn key(&self) -> &str {
+    fn key(&self) -> &'static str {
         "update"
     }
 }
@@ -119,7 +119,7 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Update {
 struct Delete;
 
 impl Keyed for Delete {
-    fn key(&self) -> &str {
+    fn key(&self) -> &'static str {
         "delete"
     }
 }
@@ -151,7 +151,7 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Delete {
 struct Restore;
 
 impl Keyed for Restore {
-    fn key(&self) -> &str {
+    fn key(&self) -> &'static str {
         "restore"
     }
 }
@@ -177,7 +177,7 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Restore {
 struct Purge;
 
 impl Keyed for Purge {
-    fn key(&self) -> &str {
+    fn key(&self) -> &'static str {
         "purge"
     }
 }

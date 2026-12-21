@@ -68,13 +68,15 @@ impl MemoryUnit {
     /// Take the last change back (the whole batch); `false`: it is not the last one.
     pub fn undo_last(&self, change: &ChangeRef) -> bool {
         let mut log = self.undo.borrow_mut();
-        match log.last() {
-            Some((activity, _)) if *activity == change.activity => {
-                let (_, before) = log.pop().expect("the last entry is there");
-                *self.world.borrow_mut() = before;
-                true
-            }
-            _ => false,
+        let Some((activity, before)) = log.pop() else {
+            return false;
+        };
+        if activity == change.activity {
+            *self.world.borrow_mut() = before;
+            true
+        } else {
+            log.push((activity, before));
+            false
         }
     }
 
