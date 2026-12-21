@@ -23,6 +23,7 @@ use super::WATCH_COMMAND;
 use super::ai::{AI_READER, AiName};
 use super::attested::Attested;
 use super::exits::leaving;
+use super::initiator::initiator_of;
 use super::neighbour::NEIGHBOUR_READ;
 use super::own_words::own_words;
 use super::ports::{ActorOfConnection, AllBots, Ports};
@@ -201,6 +202,7 @@ impl Ports {
             None => actors.actor(caller),
         };
         let connection = Connection::new();
+        let initiator = initiator_of(run.as_deref(), attested.as_ref(), actor);
         let ai = match &attested {
             Some(Attested::Ai(name)) => Some(name.clone()),
             _ => None,
@@ -212,7 +214,8 @@ impl Ports {
             &connection,
             run.as_deref(),
             self.ai_open(),
-        )?;
+        )?
+        .started_by(initiator);
         if let Some(run) = &run {
             cx = cx.in_run(run.profile().clone());
         }

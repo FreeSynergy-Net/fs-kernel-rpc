@@ -11,7 +11,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 
-use fs_kernel_interfaces::module::{Actor, Refusal, START_COMMAND};
+use fs_kernel_interfaces::module::{Actor, Initiator, Refusal, START_COMMAND};
 use fs_kernel_interfaces::object::{
     DEPTH, Frame, Permit, Permits, ProfileRef, SECONDS, STEPS, Trail, Used,
 };
@@ -27,6 +27,7 @@ use super::seat::Seat;
 pub struct Run {
     id: String,
     person: PersonRef,
+    initiator: Initiator,
     profile: ProfileRef,
     parent: Option<Rc<Run>>,
     trail: Trail,
@@ -37,7 +38,7 @@ pub struct Run {
 impl Run {
     fn new(
         id: String,
-        person: PersonRef,
+        (person, initiator): (PersonRef, Initiator),
         profile: ProfileRef,
         parent: Option<Rc<Run>>,
         trail: Trail,
@@ -45,12 +46,26 @@ impl Run {
         Rc::new(Self {
             id,
             person,
+            initiator,
             profile,
             parent,
             trail,
             started: Instant::now(),
             used: RefCell::new(Used::default()),
         })
+    }
+
+    /// A first run of a lineage started by `who`, for the rows that need a chain the door cannot start today (a first run
+    /// of an AI seat is refused, so only a test can stand for it).
+    #[cfg(test)]
+    pub(super) fn first_for_test(who: (PersonRef, Initiator), profile: ProfileRef) -> Rc<Self> {
+        Self::new(
+            "test-run".to_owned(),
+            who,
+            profile,
+            None,
+            Trail::from_frames(Vec::new()),
+        )
     }
 
     /// The name of this run, given by the receiving end: what the conditions are asked about (`about.run`).
@@ -69,6 +84,13 @@ impl Run {
     #[must_use]
     pub fn person(&self) -> &PersonRef {
         &self.person
+    }
+
+    /// Who started the lineage of this run: copied from the parent for every child, set once by the door at the first run
+    /// (from the stamp of the seat that started it), never from an argument, the frame or the wire.
+    #[must_use]
+    pub fn initiator(&self) -> Initiator {
+        self.initiator
     }
 
     /// The workflows of this run and of the runs above it, held here and not taken from a command.
@@ -161,7 +183,8 @@ impl Ports {
             }
             let trail = Trail::from_frames(vec![frame]);
             let id = self.run_ids.next_id();
-            return Ok(Run::new(id, cx.person().clone(), asked, None, trail));
+            let who = (cx.person().clone(), cx.initiator());
+            return Ok(Run::new(id, who, asked, None, trail));
         };
         self.clears(by, START_COMMAND, at).await?;
         let own = parent.permits(self.permits.as_ref()).await?;
@@ -175,7 +198,7 @@ impl Ports {
             .enter(frame, usize::try_from(depth).unwrap_or(usize::MAX))?;
         Ok(Run::new(
             self.run_ids.next_id(),
-            cx.person().clone(),
+            (cx.person().clone(), parent.initiator()),
             asked,
             Some(parent.clone()),
             trail,
