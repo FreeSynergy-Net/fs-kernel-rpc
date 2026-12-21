@@ -54,6 +54,7 @@ impl ResolvedKind {
     }
 
     /// The kind checks typed values against `basic` (a host's own rules and dimension registry) instead of the standard ones.
+    /// For the COMPOSITION ROOT only: a host that passes weaker rules weakens the checks of every kind it resolves.
     #[must_use]
     pub fn with_basic(mut self, basic: Arc<BasicRules>) -> Self {
         self.basic = basic;
