@@ -749,9 +749,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-decision"
-version = "0.7.15"
+version = "0.7.17"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "27c7fd9e98b6251d2e8a4035d01e294fe1c7746c54242f11ee44f35f636594c3"
+checksum = "b95f6f9b541b7fd962dca8f75c2b67cab5b26139e65b2c7122e0636661daaea3"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -759,18 +759,18 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-fixture-kit"
-version = "0.7.15"
+version = "0.7.17"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "bd2f3c8b8013f4c042123c1cdac42cd3ef8e8ad6d1799b9c1e89d3a2ec5d81b7"
+checksum = "68e70c7978ec2135d3df05478347719f91579e4b3d86350400d75028f92463b2"
 dependencies = [
  "async-trait",
 ]
 
 [[package]]
 name = "fs-kernel-formats"
-version = "0.7.15"
+version = "0.7.17"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "177212cc73176767a8eb879422ad37085a901ca99354f35e05d3948510be686c"
+checksum = "5cbb0d7e3b3ae9688bdab679e56bfdf5630567f70f7c5696249c5530f01aa038"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -778,9 +778,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-interfaces"
-version = "0.7.15"
+version = "0.7.17"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "877e1e4addd88723ae60031b5d7415e5fbd02b3d900117c8113fa96bd08694b1"
+checksum = "2a9900184047065f641e965b9a9f759e070a34df5c3f3c0514ad251ad1284ec3"
 dependencies = [
  "async-trait",
  "capnp",
@@ -797,9 +797,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-module"
-version = "0.7.15"
+version = "0.7.17"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "1c00b5e07df336ffe4c1451feaba4f94d18ec8ee0ef8a11826f1e8011da37672"
+checksum = "69004ae4d03d5c95ffcd119721edad3b318c6f5d7430ef51dd08791a91e87898"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -824,9 +824,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-registry"
-version = "0.7.15"
+version = "0.7.17"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "8f213ebe4b0311a4a7f745b1f4a002dc7632dacaae05740aa9637e5ede1ec68b"
+checksum = "4476c6b6f5e53190d388905abdab0d2ec151010e1edf2003ef570770b6ec9166"
 
 [[package]]
 name = "fs-kernel-rights"
