@@ -3,6 +3,10 @@
 
 mod ai;
 #[cfg(test)]
+mod ai_seat_read_tests;
+#[cfg(test)]
+mod ai_seat_support;
+#[cfg(test)]
 mod ai_seat_tests;
 mod attested;
 mod blob;
@@ -37,6 +41,7 @@ mod run_ids;
 mod screen;
 mod scrub;
 mod seat;
+mod seat_ai;
 #[cfg(test)]
 mod seat_only_tests;
 mod seat_profiles;
