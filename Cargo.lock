@@ -900,9 +900,9 @@ dependencies = [
 
 [[package]]
 name = "fs-object-model"
-version = "0.2.0"
+version = "0.4.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "c77e92c82579d6db1a58e573d391ad6741f74d3c44c4f0a99555b5aafc852fd5"
+checksum = "850139134c5c801d4b23b676ade8856cd602e00ec7dc53735993471c7364f036"
 dependencies = [
  "chrono",
  "serde",
@@ -911,9 +911,9 @@ dependencies = [
 
 [[package]]
 name = "fs-objects"
-version = "0.2.0"
+version = "0.4.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "e9b7fcffa0b8ac5088c923853134157b9ee777a43eb4f764815ede726fb6097d"
+checksum = "695c87da782e9236161a1ba1d757874b3cfadb946673b7573a3d45324eb85607"
 dependencies = [
  "async-trait",
  "base64",
