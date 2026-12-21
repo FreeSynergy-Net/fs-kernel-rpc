@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+- `fs-record-words`: `ResolvedKind::words()`, `owned_fields()`, `unknown_makers()` (the condition kinds of the rules that no maker of the kind knows, so a host refuses a start early) and `ResolvedKind::naming(FieldName)` with `names()` (the type field that names a record; refused at build when the description has no such field). New `FieldName`. Added: additive only. Object layer step 1, order 1b (S3).
+
 - `fs-kernel-rights`: `RightsCatalog` (rights rules by NAME: `RightsMaker`, first entry `owner-only` = `OwnerOnly` over the installation owner; an unknown name is `UnknownRights`, so a host that reads a sheet's `rights` name does not start on it). Additive. Object layer step 1, order 1b (M3).
 
 - Working version, only lightly tested, may change (written with AI help, Claude Sonnet 5.5). Additive only: the new crate `fs-record-words` (object layer step 1, order 1a): the five shared write words `create`, `update`, `delete`, `restore`, `purge` as objects behind `RecordWord<U>`, the port `RecordUnit` the host implements over the store, the value `ResolvedKind` (resolved description, joined words, rules, owned parts) and the in-memory unit (feature `fake`). A rule is asked only from facts the word builds itself (`about.stored.field.*`, `about.proposed.field.*`, `about.anchor`, `about.sender.kind`); an argument named `about.` is refused. Needs the five record leaves of `fs-kernel-interfaces` 0.7.10.
