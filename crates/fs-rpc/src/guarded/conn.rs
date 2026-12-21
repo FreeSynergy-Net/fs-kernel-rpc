@@ -13,8 +13,8 @@ use std::rc::Rc;
 use fs_kernel_interfaces::formsource_capnp::form_source::{
     BlobParams, BlobResults, ChangesParams, ChangesResults, HelloParams, HelloResults,
     IntroduceParams, IntroduceResults, InvokeIfParams, InvokeIfResults, InvokeParams,
-    InvokeResults, PageParams, PageResults, RevertParams, RevertResults, Server, TreeParams,
-    TreeResults, WatchParams, WatchResults,
+    InvokeResults, NarrowToAiParams, NarrowToAiResults, PageParams, PageResults, RevertParams,
+    RevertResults, Server, TreeParams, TreeResults, WatchParams, WatchResults,
 };
 use fs_kernel_interfaces::module::{
     ChangesQuery, Claimed, ModuleCore, PageQuery, Refusal, RevisionToken,
@@ -100,8 +100,7 @@ impl<M: ModuleCore> Server for Conn<M> {
             // Read whole or refused whole; `read_page` applies it itself, the module never gets it.
             query.filter = Some(read_where(p.get_where()?).map_err(|r| refusal_error(&r))?);
         }
-        // A raw `page` is no read word: an AI seat reads through its declared read words only.
-        self.not_ai().map_err(|r| refusal_error(&leaving(r)))?;
+        // An AI seat's `page` is `form.read`: the profile `seat.ai.reader` must list it, then the rules, the hidden fields and the secret floor strike.
         let page = self.read_page(query).await.map_err(|r| refusal_error(&r))?;
         check_answer(weight(&page))?;
         let mut out = results.get();
@@ -120,6 +119,19 @@ impl<M: ModuleCore> Server for Conn<M> {
         let ask = read_tree_ask(params.get()?.get_ask()?).map_err(|r| refusal_error(&r))?;
         let node = self.read_tree(ask).await.map_err(|r| refusal_error(&r))?;
         write_node(results.get().init_root(), &node);
+        Ok(())
+    }
+
+    async fn narrow_to_ai(
+        self: Rc<Self>,
+        params: NarrowToAiParams,
+        mut results: NarrowToAiResults,
+    ) -> Result<(), capnp::Error> {
+        let narrowed = self
+            .narrowed(name(params.get()?.get_name()?)?.as_str())
+            .await
+            .map_err(|r| refusal_error(&r))?;
+        results.get().set_client(capnp_rpc::new_client(narrowed));
         Ok(())
     }
 

@@ -47,6 +47,8 @@ pub struct Seat {
     pub(super) standing: Option<Standing>,
     /// The AI this seat was narrowed to (`Ports::narrow_to_ai`); `None` for every other seat. Attribution only.
     pub(super) ai: Option<AiName>,
+    /// The peer this seat was made for: a wire `narrowToAi` narrows from it (the person is looked up again, never taken from a call).
+    pub(super) caller: Caller,
     /// Kept alive for the life of the seat: the context ties to it (`Context::link`); dropping the seat ends the connection.
     _connection: Connection,
 }
@@ -235,6 +237,7 @@ impl Ports {
                 published: None,
             }),
             ai,
+            caller: caller.clone(),
             _connection: connection,
         })
     }

@@ -3,7 +3,11 @@
 //! Pattern: Chain of Responsibility with two fixed links - each can only strike, never add. Deviation: methods of the
 //! connection, not objects of their own.
 
-use fs_kernel_interfaces::module::{Ask, Context, HiddenField, HiddenReason, ModuleCore, Page};
+#![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
+
+use fs_kernel_interfaces::module::{
+    Actor, Ask, Context, HiddenField, HiddenReason, ModuleCore, Page, Refusal,
+};
 
 use super::conn::Conn;
 use super::ruled::passes;
@@ -72,5 +76,27 @@ impl<M: ModuleCore> Conn<M> {
                 }
             }
         }
+    }
+}
+
+impl<M: ModuleCore> Conn<M> {
+    /// `forbidden` `hidden-field`: a Bot (an AI seat, a run, a module seat; anything but a person in person) names in a filter a
+    /// field the rules of the module hide from it. A person in person is not refused: for them a hidden field only has no fact, so
+    /// the leaf keeps no record (the W rows). The
+    /// rules are asked with no record (`""`), so a rule that hides a field for every record of this asker is caught here and
+    /// the rest stay cut per record by the sieve (a hidden field has no fact, so the leaf answers `Open` and keeps nothing).
+    pub(super) fn refuse_hidden_fields(
+        &self,
+        cx: &Context,
+        fields: &[&str],
+    ) -> Result<(), Refusal> {
+        let rules = self.core.rules();
+        if matches!(cx.actor(), Actor::Person) {
+            return Ok(());
+        }
+        if fields.iter().any(|f| rules.hidden(cx, "", f).is_some()) {
+            return Err(Refusal::forbidden("hidden-field"));
+        }
+        Ok(())
     }
 }

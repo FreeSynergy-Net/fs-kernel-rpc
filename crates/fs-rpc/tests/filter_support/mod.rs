@@ -135,7 +135,9 @@ impl<'a> Decide<Ask<'a>> for Rules {
 
     fn decide(&self, ask: &Ask<'a>) -> Verdict {
         let second = *ask.who.person() == person(SECOND);
-        if second && ask.command == READ_COMMAND && ask.record == Some(STRUCK) {
+        // A bot (an AI seat) is shown less than the person it stands for: the same record is struck for it.
+        let bot = !matches!(ask.who.actor(), Actor::Person);
+        if (second || bot) && ask.command == READ_COMMAND && ask.record == Some(STRUCK) {
             return no("no-read");
         }
         yes()
@@ -144,7 +146,9 @@ impl<'a> Decide<Ask<'a>> for Rules {
 
 impl RightsRules for Rules {
     fn hidden(&self, who: &Context, _: &str, field: &str) -> Option<HiddenReason> {
-        (field == "secret" && *who.person() == person(SECOND)).then_some(HiddenReason::NoRight)
+        let bot = !matches!(who.actor(), Actor::Person);
+        (field == "secret" && (bot || *who.person() == person(SECOND)))
+            .then_some(HiddenReason::NoRight)
     }
 }
 

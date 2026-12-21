@@ -145,7 +145,7 @@ fn has<T: AsRef<str>>(list: &[T], text: &str) -> bool {
 /// Level 3: "W1-W10 where" is skipped HERE because `FakeCore` declares no filter makers (W0 "a `where` is never ignored" is
 /// not skipped); the rows themselves run over the wrapper in `g8_the_where_rows_of_the_suite_pass_over_guarded`.
 /// "TC1-TC6 tree cursor": the fake declares no tree; the rows run in `tests/guarded_tree.rs`.
-const ALLOWED_SKIPS: [&str; 6] = [
+const ALLOWED_SKIPS: [&str; 7] = [
     // The fixture of the suite says it does not read the source type (`FixtureHooks::reads_source_type`), so the kit skips T3.
     "T3 source type:",
     "9 card.clear:",
@@ -153,6 +153,8 @@ const ALLOWED_SKIPS: [&str; 6] = [
     "L2-9 gone",
     "W1-W10 where",
     "TC1-TC6 tree cursor",
+    // `FakeFixture` does not opt in to `narrowing()`; the rows run in `tests/guarded_narrow.rs`.
+    "NA1-NA5 narrowToAi",
 ];
 
 /// G8 for real: the whole suite over the wrapper: 0 failed, L2-2 to L2-11 PASSED; nothing else is skipped than `ALLOWED_SKIPS`.

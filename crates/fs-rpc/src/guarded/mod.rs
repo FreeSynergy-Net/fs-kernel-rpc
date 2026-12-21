@@ -20,6 +20,7 @@ mod filter_door;
 #[path = "../../tests/guarded_support/mod.rs"]
 pub(crate) mod guarded_support;
 mod hub;
+mod narrow_wire;
 mod neighbour;
 #[cfg(test)]
 mod neighbour_tests;

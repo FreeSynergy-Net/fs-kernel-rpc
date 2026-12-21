@@ -97,6 +97,13 @@ impl<M: ModuleRead> Sieve<M> {
             .make(&bound, &makers)
     }
 
+    /// The fields the `where` names: the text of every leaf argument called `field` or `sort`.
+    pub(super) fn fields(&self) -> Vec<&str> {
+        let mut named = Vec::new();
+        collect(&self.spec, &mut named);
+        named
+    }
+
     /// Keep of the CUT `records` those that answer `Yes`. What cannot be built or known is not kept.
     pub(super) async fn sift(&self, records: &mut Vec<RecordView>, at: Utc) {
         let mut kept = Vec::new();
@@ -110,6 +117,18 @@ impl<M: ModuleRead> Sieve<M> {
         }
         *records = kept;
     }
+}
+
+/// The arguments of a leaf that name a field of the record (a convention of the leaf makers, not the door's to widen).
+const FIELD_ARGS: [&str; 2] = ["field", "sort"];
+
+fn collect<'a>(spec: &'a ConditionSpec, into: &mut Vec<&'a str>) {
+    let named = spec
+        .args
+        .iter()
+        .filter(|a| FIELD_ARGS.contains(&a.path.as_str()));
+    into.extend(named.map(|a| a.text.as_str()));
+    spec.parts.iter().for_each(|part| collect(part, into));
 }
 
 /// What a leaf is told about a record that was cut already. A path with several values has no ONE value, so it gets no
