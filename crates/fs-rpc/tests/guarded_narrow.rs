@@ -4,6 +4,7 @@
 //! Pattern: Test (in-process, one `LocalSet` per test); the fixture opts in with `narrowing()`.
 //! Action: an AI seat reads a form through the read word of its kind (`shelf.list`), never through `form.read`.
 #![allow(
+    clippy::cast_possible_truncation,
     dead_code,
     clippy::unused_async_trait_impl,
     clippy::unnecessary_literal_bound
