@@ -186,3 +186,10 @@ fn a_link_and_an_unlink_are_one_undo_unit_each() {
     assert!(unit.undo_last(made.change.as_ref().unwrap()));
     assert!(!stored(&unit, SRC).unwrap().fields.contains_key("related"));
 }
+
+#[test]
+fn the_anchor_record_takes_no_link_whatever_the_sheet_says() {
+    let (kind, unit) = (shared(), world());
+    unit.anchored(SRC);
+    assert_eq!(code(link(&kind, &unit, "related", "urn:memory:other")), 403);
+}

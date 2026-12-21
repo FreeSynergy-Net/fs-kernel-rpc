@@ -9,10 +9,10 @@ use std::sync::Arc;
 use fs_kernel_interfaces::object::{
     ConditionMaker, ConditionSpec, Registry, register_combinators, register_record_leaves,
 };
-use fs_types::{BasicRules, CheckedName as _, PartName, TypeDescription};
+use fs_types::{BasicRules, BasicType, CheckedName as _, PartName, TypeDescription};
 
 use crate::basic;
-use crate::nature::Nature;
+use crate::nature::{Nature, Provider};
 use crate::problem::{KindProblem, check_dimensions};
 
 /// The words a kind with an own door (person with its anchor, vault entries, accounts) can never join: a copy, a link or an archive
@@ -129,7 +129,7 @@ impl ResolvedKind {
         self
     }
 
-    /// The field `field` holds a secret: a clone leaves it empty (and says so); the vault entry belongs to its door.
+    /// The field `field` holds a secret: a clone leaves it empty (and says so). A field of basic type `secret` counts without this.
     #[must_use]
     pub fn keeping_secret(mut self, field: &str) -> Self {
         self.secret.push(field.into());
@@ -151,7 +151,7 @@ impl ResolvedKind {
         self
     }
 
-    /// The kind has an own door (an anchor, a secret nature, an account): `clone`, `link`, `unlink`, `archive` and `unarchive` are
+    /// The kind has an own door (an anchor, a vault, an account): `clone`, `link`, `unlink`, `archive` and `unarchive` are
     /// absent on it for good, even when the kind joins them.
     #[must_use]
     pub fn reserved_for_its_door(mut self) -> Self {
@@ -159,12 +159,33 @@ impl ResolvedKind {
         self
     }
 
-    /// The kind IS `nature` (anchor, account, vault, secret holder): the five shared words are absent on it BY NATURE, derived here,
+    /// The kind IS `nature` (anchor, account, vault, a secret record): the five shared words are absent on it BY NATURE, derived here,
     /// so a sheet that forgets [`Self::reserved_for_its_door`] still has them absent. A nature is only ever added (tighten-only).
     #[must_use]
     pub fn being(mut self, nature: Nature) -> Self {
         self.natures.insert(nature);
         self
+    }
+
+    /// The kind is provided by a module of this identity: its nature (anchor, account, vault) is DERIVED from it, never from a sheet
+    /// line. The host passes the identity of the module it resolves the kind for; `Provider::Records` adds nothing.
+    #[must_use]
+    pub fn provided_by(mut self, provider: Provider) -> Self {
+        if let Some(nature) = provider.nature() {
+            self.natures.insert(nature);
+        }
+        self
+    }
+
+    /// The fields that hold a secret, DERIVED: every field of basic type `secret`, and every field marked [`Self::keeping_secret`].
+    /// The host cannot forget one.
+    pub fn secret_fields(&self) -> impl Iterator<Item = &str> + '_ {
+        self.description
+            .fields
+            .iter()
+            .filter(|f| f.basic == BasicType::Secret)
+            .map(|f| f.name.as_str())
+            .chain(self.secret.iter().map(String::as_str))
     }
 
     /// The natures the kind has.
@@ -246,8 +267,8 @@ impl ResolvedKind {
             .flat_map(|w| self.rules.get(w).into_iter().flatten())
     }
 
-    pub(crate) fn secret(&self) -> &[String] {
-        &self.secret
+    pub(crate) fn holds_secret(&self, field: &str) -> bool {
+        self.secret_fields().any(|f| f == field)
     }
 
     pub(crate) fn rederived(&self) -> &[String] {

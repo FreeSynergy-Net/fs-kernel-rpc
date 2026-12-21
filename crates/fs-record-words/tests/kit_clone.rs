@@ -311,7 +311,7 @@ fn the_words_are_absent_by_nature_even_when_the_sheet_forgets_to_strike_them() {
         Nature::Anchor,
         Nature::Account,
         Nature::Vault,
-        Nature::Secret,
+        Nature::SecretRecord,
     ] {
         // joined AFTER the nature, and the sheet never calls `reserved_for_its_door`
         let kind = shared().being(nature);
@@ -349,4 +349,75 @@ fn the_words_are_absent_by_nature_even_when_the_sheet_forgets_to_strike_them() {
         // a sheet may add the explicit strike on top; it never removes the derived one
         assert!(!kind.reserved_for_its_door().joins("clone"));
     }
+}
+
+#[test]
+fn a_field_of_basic_type_secret_is_derived_and_cloned_empty_with_the_notice() {
+    use fs_types::{BasicType, FieldDescription};
+    // no `keeping_secret` anywhere: the type says it, the host cannot forget it
+    let description = shared().description().clone();
+    let mut plain =
+        ResolvedKind::new(description.field(FieldDescription::new("token", BasicType::Secret)))
+            .owning("steps");
+    for word in ["create", "clone"] {
+        plain = plain.joining(word);
+    }
+    assert!(
+        plain.joins("clone"),
+        "ordinary secret fields keep the five words"
+    );
+    let unit = MemoryUnit::new();
+    unit.seed(
+        SRC,
+        f(&[
+            ("title", &["Soup"]),
+            ("token", &["abc"]),
+            ("locked", &["x"]),
+        ]),
+    );
+    let made = clone_of(&plain, &unit).expect("a clone");
+    assert_eq!(made.text, "clone-done-secret-empty");
+    let copy = stored(&unit, &made.record).unwrap();
+    assert!(!copy.fields.contains_key("token"));
+    assert_eq!(copy.fields["title"], vec!["Soup".to_string()]);
+}
+
+#[test]
+fn a_part_of_another_kind_refuses_the_clone_with_clone_foreign_part() {
+    use fs_types::{BasicType, FieldDescription};
+    let description = shared().description().clone().field(
+        FieldDescription::new("files", BasicType::Reference)
+            .multiple()
+            .target("File"),
+    );
+    let mut kind = ResolvedKind::new(description).owning("files");
+    kind = kind.joining("clone");
+    let unit = MemoryUnit::new();
+    unit.seed("urn:memory:f1", f(&[("title", &["a.txt"])]));
+    unit.seed(
+        SRC,
+        f(&[("title", &["Soup"]), ("files", &["urn:memory:f1"])]),
+    );
+    let before = unit.live();
+    let err = clone_of(&kind, &unit).expect_err("refused");
+    assert_eq!(err.status().code(), 403);
+    assert!(format!("{err:?}").contains("clone-foreign-part"));
+    assert_eq!(unit.live(), before);
+}
+
+#[test]
+fn the_providing_module_identity_strikes_the_words_with_no_sheet_line() {
+    use fs_record_words::Provider;
+    let five = ["clone", "link", "unlink", "archive", "unarchive"];
+    for provider in [Provider::AnchorHolder, Provider::Accounts, Provider::Vault] {
+        let kind = shared().provided_by(provider);
+        assert!(five.iter().all(|w| !kind.joins(w)), "{provider:?}");
+        assert!(five.iter().all(|w| !kind.clone().joining(w).joins(w)));
+        assert!(kind.joins("update"));
+    }
+    let plain = shared().provided_by(Provider::Records);
+    assert!(
+        five.iter().all(|w| plain.joins(w)),
+        "an ordinary module keeps them"
+    );
 }

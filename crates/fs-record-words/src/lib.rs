@@ -31,7 +31,7 @@ mod memory;
 
 pub use self::copy::{CopyOf, Derived, Layer, PartCopy, Source, Target};
 pub use self::kind::{ResolvedKind, Rule};
-pub use self::nature::Nature;
+pub use self::nature::{Nature, Provider};
 pub use self::problem::KindProblem;
 pub use self::unit::{Fields, RecordUnit, Stored, Write, WriteKind};
 pub use self::word::RecordWord;

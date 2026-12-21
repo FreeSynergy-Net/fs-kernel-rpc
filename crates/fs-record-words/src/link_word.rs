@@ -7,7 +7,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
-use fs_kernel_interfaces::module::{AiAccess, Applied, Refusal};
+use fs_kernel_interfaces::module::{AiAccess, Applied, Refusal, kinds};
 use fs_kernel_interfaces::object::{CheckedName as _, Keyed, Reply, Stamped};
 use fs_types::{BasicType, BasicValue, Reference};
 
@@ -101,6 +101,9 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Link {
         Box::pin(async move {
             let asked = named(kind, "link", sent)?;
             let stored = read(unit, sent).await?;
+            if stored.anchor {
+                return Err(Refusal::saying(&kinds::FORBIDDEN, "link-anchor"));
+            }
             if stored.trashed {
                 return Err(unknown());
             }
@@ -153,6 +156,9 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Unlink {
             // the target is NOT read: a deleted or hidden one is exactly what is offered for unlink
             let asked = named(kind, "unlink", sent)?;
             let stored = read(unit, sent).await?;
+            if stored.anchor {
+                return Err(Refusal::saying(&kinds::FORBIDDEN, "link-anchor"));
+            }
             if stored.trashed {
                 return Err(unknown());
             }

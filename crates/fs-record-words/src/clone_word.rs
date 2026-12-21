@@ -27,7 +27,7 @@ fn copyable(kind: &ResolvedKind, fields: &Fields, with_parts: bool) -> (Fields, 
             .description()
             .find_field(name)
             .is_none_or(|f| f.read_only);
-        if kind.secret().contains(name) {
+        if kind.holds_secret(name) {
             secret |= values.iter().any(|v| !v.is_empty());
         } else if !read_only
             && !kind.rederived().contains(name)
