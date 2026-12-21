@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use fs_kernel_interfaces::module::ChangeRef;
 use fs_kernel_interfaces::object::Reply;
+use fs_types::Reference;
 
 /// The values of a record by field name; a field that takes several values has several texts (canonical texts of the basic type).
 pub type Fields = BTreeMap<String, Vec<String>>;
@@ -25,9 +26,10 @@ pub struct Stored {
     pub trashed: bool,
     /// The record is the anchor of the store ("me"): the store owner's own record.
     pub anchor: bool,
-    /// The id of the anchor record of the store, in the canonical text a reference value has; `None`: the unit cannot tell (then no
-    /// fact about a reference to the anchor is built, the rule answers open and refuses). Default `None`.
-    pub anchor_id: Option<String>,
+    /// The id of the anchor record of the store as the checked reference value (parsed once, at the unit's edge); `None`: the unit
+    /// cannot tell or its text did not parse (then no fact about a reference to the anchor is built, the rule answers open and
+    /// refuses). Default `None`; set it with [`Stored::with_anchor`].
+    pub anchor_id: Option<Reference>,
 }
 
 impl Stored {
@@ -40,6 +42,13 @@ impl Stored {
             fields,
             ..Self::default()
         }
+    }
+
+    /// The same record, told which record is the anchor of the store (the checked reference value).
+    #[must_use]
+    pub fn with_anchor(mut self, anchor: Reference) -> Self {
+        self.anchor_id = Some(anchor);
+        self
     }
 }
 

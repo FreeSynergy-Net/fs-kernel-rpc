@@ -78,3 +78,64 @@ fn anchor_ref_without_a_known_anchor_is_open_never_no() {
         "no anchor known: no fact, so the rule cannot pass"
     );
 }
+
+#[test]
+fn anchor_ref_unit_text_that_is_no_reference_gives_no_fact() {
+    let kind = note().ruling("delete", guard("steps"), "note.rule.describes-me");
+    let unit = MemoryUnit::new();
+    let me = stored_with(&unit, "Me", None);
+    let about_other = stored_with(&unit, "AboutOther", Some("urn:memory:elsewhere"));
+    unit.anchored("not a reference");
+    assert_eq!(
+        run(&kind, &unit, &ask("note.delete").on(&about_other))
+            .expect_err("unparsable anchor: open, refused")
+            .status()
+            .code(),
+        403,
+        "a unit whose anchor text does not parse says nothing (fail closed)"
+    );
+    unit.anchored(&me);
+    run(&kind, &unit, &ask("note.delete").on(&about_other)).expect("known anchor: allowed");
+}
+
+#[test]
+fn anchor_ref_unparsable_field_value_gives_no_fact() {
+    let kind = note().ruling("delete", guard("steps"), "note.rule.describes-me");
+    let unit = MemoryUnit::new();
+    let me = stored_with(&unit, "Me", None);
+    unit.anchored(&me);
+    let broken = stored_with(&unit, "Broken", Some("not a reference"));
+    assert_eq!(
+        run(&kind, &unit, &ask("note.delete").on(&broken))
+            .expect_err("unparsable value: open, refused")
+            .status()
+            .code(),
+        403
+    );
+}
+
+#[test]
+fn anchor_ref_canonical_variant_compares_equal() {
+    let kind = note().ruling("delete", guard("steps"), "note.rule.describes-me");
+    let unit = MemoryUnit::new();
+    let me = stored_with(&unit, "Me", None);
+    // the reference parser trims: blanks around the unit's text or the field value are the same id
+    unit.anchored(&format!("  {me}  "));
+    let about_me = stored_with(&unit, "AboutMe", Some(&format!(" {me}")));
+    let no =
+        run(&kind, &unit, &ask("note.delete").on(&about_me)).expect_err("describes the anchor");
+    assert_eq!(no.detail(), "note.rule.describes-me");
+}
+
+#[test]
+fn anchor_ref_typed_builder_sets_the_typed_value() {
+    use fs_record_words::Stored;
+    use fs_types::{BasicValue, Reference};
+    let anchor = Reference::parse("urn:memory:me").expect("a reference");
+    let stored = Stored::new("urn:memory:x", "1", Fields::new()).with_anchor(anchor.clone());
+    assert_eq!(stored.anchor_id, Some(anchor));
+    assert_eq!(
+        Stored::new("urn:memory:x", "1", Fields::new()).anchor_id,
+        None
+    );
+}

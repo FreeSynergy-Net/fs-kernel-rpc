@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use fs_kernel_interfaces::module::{ChangeKind, ChangeRef, Origin, Refusal, kinds};
 use fs_kernel_interfaces::object::Reply;
-use fs_types::Utc;
+use fs_types::{BasicValue, Reference, Utc};
 
 use crate::{RecordUnit, Stored, Write, WriteKind};
 
@@ -148,7 +148,8 @@ impl RecordUnit for MemoryUnit {
             if let Some(stored) = found.as_mut() {
                 let anchor = self.anchor.borrow();
                 stored.anchor = anchor.as_deref() == Some(id);
-                stored.anchor_id.clone_from(&anchor);
+                // parsed once, here at the edge: text that is no reference leaves it `None` (no fact, the rule refuses)
+                stored.anchor_id = anchor.as_deref().and_then(|t| Reference::parse(t).ok());
             }
             Ok(found)
         })
