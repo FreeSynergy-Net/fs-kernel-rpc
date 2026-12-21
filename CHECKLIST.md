@@ -37,3 +37,356 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] Instance domain and actor: the `--instance` and `--actor` words are refused by the shell; offer them as data or as a shell option.
 - [ ] 16.12. WIN-HOST N1 (advisors 16.12.): the Windows `run_dir` falls back to `std::env::temp_dir()` when `%LOCALAPPDATA%` is missing (`crates/fs-rpc/src/windows.rs:109`, and the user dirs come from the `%LOCALAPPDATA%` environment variable at `windows.rs:105,155`, not from a Known Folder). The fallback goes: the places object (`fs-places`, WIN-HOST slice 3) returns None for a missing run dir and the caller REFUSES to start (a socket or pipe in a world-writable temp dir is not a trusted place). Do it with the places object; one Opus review for the bundle (security crate).
 - [ ] 16.12.2026 Before V1 (part of the V1 security review, owner: door): the door records an `in_person` fact (input event id + window id) and checks it itself, so "the yes comes from a person at this window" no longer rests on the host alone; this extends the seat identity (proof of which module or window asks) and adds no second mechanism. Not a blocker for the first-start window.
+- [ ] 21.12. 0.6.0 line waits for the contract jump · The 0.6.0 line (filter door and declared stamp) lands only with the 0.6.0 jump: a git pin of the landed contract, then CI
+- [ ] 21.12. A run has no end · Run seats work until the budget is used or the connections close; the profile docs must say so
+- [ ] 21.12. A run seat gets no watch in version 1 (S-1) · A watch for a run seat is refused, as for proofs; built as 7233b5e3 with the same bundle review (started)
+- [ ] 21.12. Adapt rpc to the renames from interfaces ib-3-renames · When interfaces ib-3-renames is in line: module Link becomes ConnectionMark (guarded, proofs, table files) and object Verdict becomes Answering (tests/guarded_conditions.rs, filter_support); the search may be incomplete
+- [ ] 21.12. AI-task counter counted by nobody · The AI-tasks budget counter is counted nowhere, so a listed limit is not enforced until whoever hands out AI tasks counts them
+- [ ] 21.12. Any person connection can take all scopes · any person connection may manage every scope or open any program; the program a connection comes from is claimed, not proven
+- [ ] 21.12. Any program of the same system user counts as a person · such a bot is not stopped; only run seats are limited, and no host starts runs yet (decision needed)
+- [ ] 21.12. Async sample door in the shell · DoorStart::sample_doors is synchronous, but the sample repo of the planning and event modules is async, so the sample mode of both modules is gone with the move onto serve_late; this matters for pictures.
+- [ ] 21.12. Attested identity handed to the module links and windows · Hand the attested identity to the links (a module key per link or maker) and to the window (installed program only); until then no module seat exists and a seat-only command answers nobody.
+- [ ] 21.12. Batch cap for name answers · the door's batch cap has no profile value yet; add it as data with a floor
+- [ ] 21.12. Board upstream fractional_index issue · issue draft for fractional_index crate, ready command for user profile; decision pending on PR or issue (decision needed)
+- [ ] 21.12. Bring the next release line of the rpc crate up to main first · the next 0.6.0 line takes main's seven commits before any linked work
+- [ ] 21.12. Bundle pins: semver gate red on settings-rpc break · The semver gate is red because the settings-rpc changes are real breaks against 0.4.0; the gate cannot turn green for a deliberate break, so a waiver mechanism in the release tool needs a decision (decision needed)
+- [ ] 21.12. Bundle pins: settings crate must be published first · The settings crate version 0.3 must be published to the registry and the manifest switched back to the registry version before the settings-rpc crate is published
+- [ ] 21.12. Bundle pins: version step to 0.5.0 · The workspace version must move to 0.5.0 (0.4.0 is already released); the semver baseline file and the CHANGELOG heading follow; the CHANGELOG break line is under Unreleased
+- [ ] 21.12. Byte identity and minimum Rust version of kit not checked · services must prove identical behaviour in step two; Windows and minimum Rust version 1.89 not checked
+- [ ] 21.12. Caller identity stays in the transport; own-user lookup is a card · The three-way platform switch for the own user id should move behind the processes part later
+- [ ] 21.12. Cards K1 (server-side admit before write_page), K2 (empty kind parsed as untyped ask), K3 (test that proof door refuses type mismatch)
+- [ ] 21.12. Cargo.toml line 10 "repository" still names the old organisation FreeSynergy/fs-rpc (section 8b candidate)
+- [ ] 21.12. Catalog answers must not merge into one word · Unreachable, not-read and unknown answers must stay apart in the catalog message; today they are all shown as a catalog problem
+- [ ] 21.12. Catalog round trip test socket path too long · the test builds a unix socket path from the target temporary folder, which fails in a deep clone (path length limit)
+- [ ] 21.12. Change-right state for owner · owner state (owned by a person, or not known yet) decides whether a change may happen; read-only core constructor and a writing-target builder; not-known-yet answers 403
+- [ ] 21.12. CHANGELOG move for the ServedPipe line · the ServerStream NamedPipeServer to ServedPipe line moves from Added to Changed at the next release
+- [ ] 21.12. Changes read clears the profile with the form-read right · The changes read clears the profile with the form-read right instead of the change-watch right, so a run lists changes with a read-only profile
+- [ ] 21.12. Check that the stamp is only made through the door · a core handed a context can stamp with it; a row and a seat ledger close the second door; one gate sentence still to write (started)
+- [ ] 21.12. Co-bundle: doors allow-list entry for stamped_by_connection · The module packages doors gate is red at one call that forwards a received stamp; add an open entry with its reason and removal card to the release tool's doors allow file; not a blocker for the delta
+- [ ] 21.12. Combinator names reserved for the door · a module filter registry that uses the names all, any, one or not is refused at start; one test and a mutant
+- [ ] 21.12. Command starter output option · Add an option for the command starter output in fs-rpc, because the logged starter repeats the spawn
+- [ ] 21.12. Comment list takes its proof as an explicit argument · Page queries have no proofs in version 1; comment list needs a declaration place, decided with the comment module (decision needed)
+- [ ] 21.12. Conflict.by is not checked (S-5) · The field telling who caused a conflict is not checked; built as f5f8e8f9, unchecked (started)
+- [ ] 21.12. Conformance rows H2, H3, H5 to H7 and R1 to R6 · named only, not yet written as tests
+- [ ] 21.12. Connection methods without any rule · stop and version of the control call, hello and introduce, capability list and item and board reads are not checked; a bot or run can stop a module service
+- [ ] 21.12. Connection-tied seat context · the seat function builds the context once per connection and keeps the connection until it ends
+- [ ] 21.12. Control.stop check · the stop call must check the owner's seat only; a request without seat, bot or run is refused
+- [ ] 21.12. Count leak in door answers (S-4) · The count of records can leak; built as f5f8e8f9, unchecked (started)
+- [ ] 21.12. Count watch events against a run budget (later) · After S-1, watch events should count against the budget of a run
+- [ ] 21.12. Cut K-DOOR: kit rows HR0–HR6 with FakeCore behind Guarded in rpc · Before the tag, the kit rows HR0–HR6 must run against the fake core behind the door; included in the revert door branch, checks running (started)
+- [ ] 21.12. Decision kit not run for every rights-rules implementor · the OwnerOnly rules are not run by the kit
+- [ ] 21.12. Declaration "owner: optional" should choose the serve mode · The declaration "owner: optional" should pick serve or serve_late; serve_late ignores it today and always waits for the owner.
+- [ ] 21.12. Declaration required in module parts (breaking contract step) · a module without a declaration does not build; ride with the interface jump, once
+- [ ] 21.12. Declaration sees and kind_in semantics · empty kind_in means not shown, redeem last before apply, own kind owns door, fs_rpc::shown leaves public API (decision needed)
+- [ ] 21.12. Default tree for module calls · the default tree of the module calls (OM-7)
+- [ ] 21.12. Development patch pinned to an interface commit that is too old for the rpc head · the probe shows the rpc head needs a newer interface head; the patch pin must move
+- [ ] 21.12. Dial forgets a dead connection only on one error kind · Dial forgets the held connection only on the disconnected error kind; a dead connection that the transport reports as a plain failure is asked again at every call until the limit. Forget it on any transport error.
+- [ ] 21.12. Direct writers still bypass the seat check · In-process writers (the legacy file writer and a second writer) still bypass the new checks; the clippy gate that forbids direct writes is not built
+- [ ] 21.12. Doc of the child-run context name · The contract doc of the run context must say that a module must not read its subject from the asked profile name inside a child run; owed before the next run readers
+- [ ] 21.12. Doc sentence: the OS-user-is-person check sees only the caller from the transport · Add the doc sentence that the OsUserIsPerson check may see only a caller that comes from the transport
+- [ ] 21.12. Door bounds on caller values (S-6) and linked where wire bounds (P-2) · Limits on argument count, names, cursor and limit values; linked where skips the wire bounds today, a 2000-deep linked where overflowed the stack and was fixed; built as 2ef72812 with 14/14 mutants, review with the door bundle (started)
+- [ ] 21.12. Door builds against the sealed contract (fs-rpc 0.6.0) · Mechanical change: Context and Origin only through reading functions; built as ef572f76 with main merged (472 tests passing); needs components branch context-accessors 644cde7a landed plus a pin; must land before further door packages (started)
+- [ ] 21.12. Door bundle needs a pinned lock before the tag · The door bundle builds only with a local patch; the committed lock still names interfaces 0.5.4; it lands with the 0.6.0 release and a pinned lock, with green CI at that head
+- [ ] 21.12. Door bundle remaining cards · Remaining cards after the door review: a page-count bound, a kind-word bound at the exits, a declaration fact for the watch key, and the changes read's profile word
+- [ ] 21.12. Door bundle with the module kit (MK-1 rights crate fs-kernel-rights) · K1 owner source needed before MK-10; K2 replay after the 0.6.0 tag; K3 version 0.6.x
+- [ ] 21.12. Door clears stamps an empty command in guarded seat.rs (security check) · The clears function in guarded/seat.rs stamps a command with empty record and args; the binding protects only when the real command is stamped; reading on 08.12. found no hole today, must be rechecked when ib-2-bounds lands
+- [ ] 21.12. Door owns its stop, run-id source, underway set and clock · removes the process-wide stop flag, the pid in run ids, a thread-local underway set and the direct system clock read; full security review
+- [ ] 21.12. Door proof gaps and OE-4b decision · OE-4b and OE-4a conditions; full review needed by a2
+- [ ] 21.12. Door read link and vault pieces W-3 and vault-v0b · not to land before the rpc 0.7.0 tag
+- [ ] 21.12. Door review C-10: 64 or 512 pages per step
+- [ ] 21.12. Door review C-11: tree inherits
+- [ ] 21.12. Door review C-12: change_ref fallback (suspected)
+- [ ] 21.12. Door review C-13: proof texts unbounded
+- [ ] 21.12. Door review C-1: probes have no budget
+- [ ] 21.12. Door review C-2: watch has no cap
+- [ ] 21.12. Door review C-3: hub is public
+- [ ] 21.12. Door review C-4: introduce sign
+- [ ] 21.12. Door review C-5: second record unchecked
+- [ ] 21.12. Door review C-6: title_of match against section 7a
+- [ ] 21.12. Door review C-7: may key (W-3)
+- [ ] 21.12. Door review C-8: weight and changes
+- [ ] 21.12. Door review C-9: blob size unbounded
+- [ ] 21.12. Door review cards C-A to C-E · C-A empty page with cursor and no where, then the 503 goes; C-B the door counts itself in the full case; C-C limit the kind; C-D rule S-1 by declaration not by the word change.watch; C-E changes clear with form.read (OM-4e-2); file door-bundle review
+- [ ] 21.12. Door review must-fixes before the 0.6.0 tag · M-1, S-1 and S-2 must be fixed before the tag; then S-3 and S-10, S-4, S-5 and S-8, and S-7 with revert inside the door
+- [ ] 21.12. Doors gate: disallowed types for the lock-right type (G5) · allow only in the owner-is-admin door of fs-settings-rpc
+- [ ] 21.12. Doors gate: five allowed sites for the PR-5b bundle · Admin set_default, lock and unlock; SettingsStore write, clear and update_index; replace the open block with allow entries when the bundle is pinned
+- [ ] 21.12. Doors list for version 0.6.0 · Add the fake module and conformance kit as dev dependencies in the doors features file, land with the doors list branch
+- [ ] 21.12. Drop guard and FS_TEST_SCALE · Drop guard in hold_support; sentence on FS_TEST_SCALE; CHANGELOG 0.1.4
+- [ ] 21.12. Duplicate settings-rpc crate on publish · the settings-rpc crate is a member of both fs-kernel-rpc (published, 0.6.7) and the settings module, so the registry line gets two sources; set publish off or remove the copy before the next rpc tag
+- [ ] 21.12. Empty page with a cursor is undecided (S-10 rest) · Whether an empty page with a cursor is allowed is not decided; status 503 stays (decision needed)
+- [ ] 21.12. Enum match candidates to objects · 5 kind-A; code parameter, heartbeat and setting value kinds
+- [ ] 21.12. Existence leak: blob refused must not look like unknown (S-3) · A refused blob must answer forbidden or not-shown, not unknown; built as f5f8e8f9, unchecked (started)
+- [ ] 21.12. Exits must not pass error detail · a leaving request must not pass the detail of any 500 error (exits.rs)
+- [ ] 21.12. Expose PROTOCOL and with_control without the database behind them · Offer PROTOCOL and with_control without the database behind them, which removes the two copies in fs-lib-scene-split
+- [ ] 21.12. Feed describe step can hide a read failure as a thinner change · a store read failure inside the describe step gives empty scopes, not a feed loss; not checked whether planning can fail this way (decision needed)
+- [ ] 21.12. Filter makers in the module library not declared yet · The skip of the planned filter-row checks stays until the fake core declares filter makers; the module side is owed by the module library owner
+- [ ] 21.12. Filter rules A1 to A3 · filter leaves read only facts the door bound from shown values; no count under a where; one constant bounds pages and records per call
+- [ ] 21.12. Five red lines wait for the service-doors review · After the review, replace the open block of the gate's allow list with allow entries for the admin, store and update-index uses; then pin
+- [ ] 21.12. Form source watch for the board module · One approach for the form source watch of the board module and the host subscription over hold_with, agreed with the forms side. (decision needed)
+- [ ] 21.12. fs-mcp (in interfaces): tools/call runs destructive or name-acting tools without server check (S2); Started and ConnectionKey::verified are public (S3); decide before the tag · bug · open
+- [ ] 21.12. fs-rpc 0.6.1 drops the detail of refusals of 500 and above, so catalog-offer-unreachable and catalog-not-read no longer reach the caller · card
+- [ ] 21.12. fs-rpc contract checks with wire · Note: S2 and S3 from the rpc pin review: CHANGELOG 0.1.2 "this branch is not tagged yet" must be deleted; base64 -w0 and timeout may be missing on macOS and Windows runners (false alarm only) — name in docs
+- [ ] 21.12. fs-rpc V2 review points · ended reason and order are untested; a catch-all match makes new FeedLoss variants count as lagged; duplicate sentence in the hub.rs header; the 503 refusal is built by hand (should be Refusal::unavailable in fs-interfaces); with watch the 404 comes before 503
+- [ ] 21.12. fs:link is read nowhere; tasks has no manifest value for it
+- [ ] 21.12. Generic module core lands in the same crate · the planned generic module core is placed in the kit crate, not in the RPC crate
+- [ ] 21.12. Generic module core split for version 0.6.0 · split of the module core trait on the 0.6.0 line, the one jump of the interfaces, modules pinned once with the bundle
+- [ ] 21.12. Group-level gates for the Windows host · the connected-at time must be bounded and identity never grants rights
+- [ ] 21.12. Guard checks order: declared-or-404 and human-only before rules · today the module answers unknown keys after the rules are asked, and the human-only step is missing; the door must ask the declaration first
+- [ ] 21.12. Guard on seat ledger for the stamp · the seat check of the wrapper is done before the stamp; a module replaying its own context is accepted as a known limit (decision needed)
+- [ ] 21.12. Guarded decide and rights change (DC-5c) · Guarded decide in one place; landed as next/0.7.0 b4303bb9; open tag gates: registry pins for 0.7.0 replace the dev patch, settings rpc back in the workspace (started)
+- [ ] 21.12. Guarded provable and reader maps still keyed by kind text · moving them to the typed kind name is a card, not done
+- [ ] 21.12. Guarded refuses empty scope (V2 K1) · Guarded must refuse or debug_assert when resolve_scope yields "" for a non-empty scope
+- [ ] 21.12. H-3 before V1 (e) to (h) · 2.5 s attempt against 5 s start under load; hold on Windows; join on close in UI thread; host_write tests share a socket; stage 3: what if hold fails after a good reading
+- [ ] 21.12. H-3 CHANGELOG and docs times · Times wrong: "at most half", actually up to three quarters (about 7.5 s); read plus hold up to about 17.5 s; give_up 5 s also applies on a later failure (docs held.rs and CHANGELOG); gave-up line must give the reason as gave-up error=code
+- [ ] 21.12. Hand-written settings core not read · the settings module core is handwritten, 269 lines, not read line by line; check before moving
+- [ ] 21.12. Heartbeat Drop for Beating does not close the beat at once · Ticker holds Rc<Heartbeat>; use Weak<Heartbeat> and state it in serve.rs; test header names mutant M2 but only M1 ran; test 4 depends on real times (about 0.6 s room); README "What it can do today" needs with_heartbeat and Beating.
+- [ ] 21.12. Heartbeat must fail on non-Unix instead of returning Ok silently · beat on a non-unix platform must not quietly return Ok(()) (WIN-HOST MUSS).
+- [ ] 21.12. Heartbeat started right after bind · fs-rpc starts the heartbeat itself right after bind_socket (lasting fix; also for fs-settings and person service)
+- [ ] 21.12. Hold a module in process with a fixed person port · Add a way to hold a module core in process under the guard at the host (for the sample module and the sample-data run without a special path), with a fixed person port
+- [ ] 21.12. Hold before V1 · Measure connection teardown, H tests on Windows, drop from async context or on hold thread, panic in observer must be visible
+- [ ] 21.12. Hold v0.1.2 docs and exceptions · Docs at hold.rs:197-201 say the connection may still be open after 100 ms; exceptions to "exactly once Detached" at hold.rs:38, 45 and 161 (panic in observer, runtime build); blocking time 30 plus 10 s for the GUI host (hold.rs:107, H-3)
+- [ ] 21.12. Host reader of paged results · the page loop must end on an empty next value, not on an empty page
+- [ ] 21.12. INST-2: the module directory (modules_dir) is read from the starter wh and moves to fs-trusted-path (fs-rpc v0.0.8); client ensure.rs line 16 goes to module_service(name); part of security bundle 1
+- [ ] 21.12. Installation owner asked on every question (K1 API part) · Owner asked through the InstallationOwner interface on every question; test across settle; open for MK-10: the person module implements it for Owner and ties ensure_me; built locally on branch mk-shell (25615d43), not pushed (started)
+- [ ] 21.12. Instance and actor words refused by the shell · The shell refuses the instance and actor words; offer them as data or as a shell option.
+- [ ] 21.12. Instance default and lock writes skip the lock-rights check · The instance service writes default and lock values with only a visibility check, not the lock-rights check the in-process door has
+- [ ] 21.12. kind_of logs an unknown activity kind as Update · Refuse or name it; one fix for all callers, its own package after RF-5; review a2.
+- [ ] 21.12. Kit crate: CI matrix, interfaces pin and rename check · the Windows and semver workflows do not name the new crate; its interfaces pin is older than board and planning; the working name is open for a naming check
+- [ ] 21.12. Kit row: no rule may grant rights by the in-process caller word · card
+- [ ] 21.12. Library additive release 0.4.1 for trusted path (ProgramPlaces, share folder functions, check_folder public, plain name public, test-support constructors)
+- [ ] 21.12. Library and starter identity compare for bundled folder equals system folder (device and inode) · take the starter's stronger form
+- [ ] 21.12. Link and bot seats minted before the make decision · Links and bot seats are minted for a module that is then not made; mint them only after the make decision.
+- [ ] 21.12. Link kind callers_of · A third link kind (callers_of) is needed before the person facts are reachable over a link; the invoke link does not exist yet.
+- [ ] 21.12. Link mode needs one seat per linked program · Link mode has no linked dispatcher yet; when it is built it must make one seat per linked program
+- [ ] 21.12. Link objects (in-process link and socket link) · define the linked and socket link objects so modules can run in-process or as a service
+- [ ] 21.12. Linked bundle landing needs the published 0.6.0 contract · Linked-mode bundles build only with a local patch and show red CI until the 0.6.0 crates are published; land with the 0.6.0 release and green CI at that head
+- [ ] 21.12. Linked connections: actor is named per door, not per link · Redeemer seats should use the bot actor, and the docs should say the actor is named per door; a defence for later link kinds
+- [ ] 21.12. Linked connections: caller identity read inside the library · The effective user id of a linked caller is read inside the library; the composition root should pass the id in
+- [ ] 21.12. Linked hold must reopen after the first owner is created · After the first start creates the owner "me", modules that need an owner keep refusing until the linked hold is opened again.
+- [ ] 21.12. Linked holder drop can block up to 60 s per module · Dropping a linked holder blocks per module up to the finish timeouts; dropping it on the module thread deadlocks
+- [ ] 21.12. Linked holder start has no deadline per maker · A maker that never resolves or blocks hangs the whole program start with no message; add a deadline per maker and a refused start; a failing maker's own underway is not waited for
+- [ ] 21.12. Linked holder: a module's own underway is not waited for · Underway can be built by a module and is not waited for; add a lint row, or allow only the start's own handle
+- [ ] 21.12. Linked mode lacks a redeemer test · A test that a module's redeemer redeems only proofs for its own key and refuses another key is missing; the mutant on it survived
+- [ ] 21.12. Linked proof for host and module cores · the linking way is in the transport crate, but the proof in the host and module cores is not yet built; a common precondition of iOS, Android, offline browser and WASI
+- [ ] 21.12. Linked send skips the socket intake size limit · The linked send does not apply the socket's intake size check
+- [ ] 21.12. Linked start tests for the maker's actor · Tests missing: a maker that asks its actor about itself with a foreign caller id must be Person in the linked way; the person door's link must be asserted; two mutants survived
+- [ ] 21.12. Local build base for the proof track is hand-edited · The local base combines the kit commits and the lock file was edited by hand because the lock cannot be resolved against the registry; a proper pin is needed
+- [ ] 21.12. Local profile port for the program's own profile · the program asks for its own profile through the door, not by a program argument; the waiting decorator wraps it; full review
+- [ ] 21.12. Lock rights should come from the access module later · The lock-rights decision is made in the settings service for now; the access module should replace it later
+- [ ] 21.12. Logic-in-object cleanups · rpc service-kit change.rs kind_of to impl From; kind_word needs a method on fs_settings::Kind first; the starter check_system Report::say(level) to a Verdict type
+- [ ] 21.12. macOS and BSD caller identity adapter missing (bug) · No peer-credential adapter for BSD or macOS (the BSD call for uid and gid); the heartbeat server uses Linux-only socket options
+- [ ] 21.12. Map and picture still pin rpc by git revision · same bump later
+- [ ] 21.12. Measure a slow module on the shared module thread · card, cost accepted for stage one
+- [ ] 21.12. Missing module: ask before installing · When a module is missing, ask whether to install it (never silently); if mandatory, show visibly why it cannot run; if there is a fallback, a manual entry with an unchecked note.
+- [ ] 21.12. Mixed-kind subtrees dropped by shown · children.retain(kind == asked) drops mixed-kind subtrees; it is correct for the software offer today, but the doc of shown must say so before a second kind comes.
+- [ ] 21.12. Module asks module directly over the contract · A module asks another module directly through the contract, with the person's rights and a capability; no intermediate module; chains of modules are workflows (traceable).
+- [ ] 21.12. Module core revert must call the admit check · The module core revert and the fake revert must call the admit check; sentence owed on the 0.6.0 line
+- [ ] 21.12. Module kit cards A1, S1 and S2 · A1: before V1, an AI or bot running as the same OS user counts as the owner; S1: --instance and --facet dropped silently; S2: words test return and continue
+- [ ] 21.12. Module may not take the human-only revert rule on itself (guarded_g8) · The guarded_g8 test must bring the people-only revert case; each module with revert follows
+- [ ] 21.12. Module refusals written as the module writes them (S-8, W-5) · A module refusal must appear as the module wrote it; built as f5f8e8f9, unchecked (started)
+- [ ] 21.12. Module tree answers include child records of another kind (TS-5) · Card children of another kind, for example group to members as persons, come through bus.tree under the caller's seat
+- [ ] 21.12. ModulePlaces::service picks the first place that has the folder and never falls through, so a bundled folder the host refuses can be picked by a client of module_service (security) · one selection rule like the host: a candidate counts only if it passes the check, refusal reported; test with writable bundled folder
+- [ ] 21.12. Modules never receive proofs · The door stamps commands without proofs, so no real module calls the proof-reading function yet
+- [ ] 21.12. Move fs-settings onto the interfaces 0.7.0 and back into the workspace · After the tag, fs-settings moves to fs-kernel-interfaces 0.7.0 and fs-settings-rpc returns to the workspace (members, semver step, README line); its sources are moved but unverified, and the registry version still uses the old interfaces.
+- [ ] 21.12. Name answers at the owner's door · the door maps a record to a name or candidate with the same rules, asks the gone hook only when the rules allow, caps batch size from the door profile, and never shows a name the asker may not see
+- [ ] 21.12. Name answers for neighbour modules · a module asking another module gets names only of kinds the owner publishes, never the asking-person marker
+- [ ] 21.12. Name answers over the wire · the wire client gets two appended methods for names and candidates; may exceed one hour, so split if needed
+- [ ] 21.12. Name reads for the neighbour person module, person module tombstones · the person module declares reads and asker fields as data and drops its literal read forms; it implements the gone hook only if it keeps tombstones
+- [ ] 21.12. Never stop a running server without a replacement · rule proposed for the connection code
+- [ ] 21.12. New crate for owner-only rights · a rights object that answers owner-only checks and extends with an extra refusal only, never allowing
+- [ ] 21.12. New crate for service process start · starts a module service (arguments, sample data, socket, signals, heartbeat, exit) through one start trait
+- [ ] 21.12. No caller filter inside a tree ask (review point A2) · A tree ask carrying an argument or filter about the caller's own selection is refused
+- [ ] 21.12. No module can redeem proofs yet and socket link missing · CommandFacts has no sees, socket Link and peer check not built, socket proof refused until OE-2
+- [ ] 21.12. No socket link in the rpc crate · The rpc crate has no socket link over the form source yet
+- [ ] 21.12. OE-2 socket mode for the proof port · Adds the socket mode of the proof port; waits for OE-2 wire decisions and is not started
+- [ ] 21.12. OE-3 must not land without the conformance kit rows · The rows named in object/proof.rs must exist before the proof table lands
+- [ ] 21.12. OE-4 and OE-5 steps of the proof port · Later packages of the proof port still open; OE-5 needs a conformance row that the receiver stores and uses (kind, id) together
+- [ ] 21.12. OM-4c-2 and OM-4e declared stamps · the 0.6.0 line chain: OM-4c-2 built (3118fe27) and OM-4e built (006d758d); FULL security review still pending
+- [ ] 21.12. OM-4e decisions for a2: guarded_g8 keeps W1–W10 skip in ALLOWED_SKIPS; call key passed to new Ports::clears_declared (breaking); settings contract reads ask form.read/change.watch and writes ask no key; WHERE_MAX_EXAMINED = 512 (decision needed)
+- [ ] 21.12. OM-4e-2 changes takes one word (with OM-4b) · Review item: the changes filter should use one word, done together with OM-4b
+- [ ] 21.12. OM-4e-3 measure line for wide records · Review item: add a measure line for wide records
+- [ ] 21.12. OM-4e-F FakeCore declares filter maker · The fake core declares the filter maker so the skipped W1-W10 check in guarded_g8 can run, plus a kit row that the forms filter key equals the maker key
+- [ ] 21.12. One clock value per command · the wrapper and core share one clock object, but the value is read twice; one value needs the trail-carrying contract step
+- [ ] 21.12. One lookup place for the trusted path · The installer checklist row for one lookup place (trusted path) stays open as written; unknown whether it landed under another name
+- [ ] 21.12. One Windows peer-process primitive · A single typed peer-process object in the trusted-path crate answers which process holds the pipe end and which program file it is; users are caller process id, takeover, the starter's holder check and the vault's process lookup; fails closed until reviewed
+- [ ] 21.12. One word list for link mode · Q4: one word list for link mode (linked or process per module, separate or bundled per target)
+- [ ] 21.12. Open gap: own contract of a module listening under its own key via clears_declared · A module with its own contract that listens through clears_declared is not covered by the rules yet
+- [ ] 21.12. OsUserIsPerson accepts any usable id as a person (S-7) · Breaking change: with_actor is removed and an unnamed link counts as bot; built as 65d6c862, checks running (started)
+- [ ] 21.12. OsUserIsPerson trusts the caller id · The person rule trusts a caller id; the docs of the person rule and of the seat function must say that only transport callers may be passed
+- [ ] 21.12. Owner rules as decision leaves (DC-7) · Owner-only and owner-extra leaves on the new base; depends on the rights kit (MK-1), which is a local commit and not on main
+- [ ] 21.12. Owner-only rule name clash with a test double · the owner-only type name clashes with a test double in the interfaces crate; rename the double in release 0.7.0
+- [ ] 21.12. Page type echo after interfaces 0.6.3 · a checklist item for the rpc page type echo
+- [ ] 21.12. Paged list no longer shows a count · A paged list (for example persons) no longer shows a count; decide with cards C-A and C-B whether the door may count when rights are not cut (decision needed)
+- [ ] 21.12. Pass where and after through the RPC layer · blocker before level 3: fs-kernel-rpc must forward where and after, otherwise a service answers unfiltered
+- [ ] 21.12. Peer process check on the socket for Linux and Windows · Linux checks the executable of the peer; on Windows the named pipe can give the client process id, but the check is not built yet
+- [ ] 21.12. People-only revert enforced once in the door (revert package) · Before the 0.6.0 tag, the rule that only a human may revert is enforced once in fs_rpc::Guarded, not per module; built as 972328a3 with kit rows HR0–HR6 (577 tests), checks running (started)
+- [ ] 21.12. Per-connection installation owner factory · an owner-service factory in the transport crate beside the door, with the installation owner port
+- [ ] 21.12. Permits per record: clears_undone must stamp or refuse the record · If permits apply per record or argument, clears_undone must stamp the record of the change or refuse it
+- [ ] 21.12. Person facts identity hard gate · the module-seat identity in the contract and in the rpc, plus the typed person facts answer, are security gates for the 0.7.0 tag
+- [ ] 21.12. Person-versus-run distinction by connection seat · Decided: a seat made for a run carries the run's profile; any other seat is what the connection proves; a process of the same OS user counts as the person; needs a shared seat function (decision needed)
+- [ ] 21.12. Pin-only wave to fs-rpc 0.7.0 · every repo still pinning fs-rpc 0.6.x must bump its pin (person, broadcast, document, drawing, recipe, table, packages, planning, workflow, board, decision, survey); owners do it
+- [ ] 21.12. Platform-specific networking parts (sockets) behind the link object · network code of the rpc, forms and planning services must sit behind the socket object; a module core must build without it
+- [ ] 21.12. Poll step for service readiness · The readiness poll step belongs to the remote procedure library, not the starter
+- [ ] 21.12. Port cards: HR1 to HR3 rows, two clippy findings, four long files · Rows HR1 to HR3 go through the wrapper; two clippy findings (tests/guarded_sees.rs line 59, linked_modules.rs line 91); four files over 300 lines
+- [ ] 21.12. Process id is information, never identity · Documentation line and test that no grant reads the Windows process id
+- [ ] 21.12. Process rules check in the rpc connection door · in-run checks and direct writes of the run field only in crates that hold a connection
+- [ ] 21.12. Process-assumption inventory for mobile targets · inventory of every place that assumes its own process, read only; input for link objects (started)
+- [ ] 21.12. Process-based link and browser socket · a link over a socket for the browser target, needed after the link objects
+- [ ] 21.12. Profile check in the command gate (step 2b) · The door checks the seat's profile before the rights check: command key listed, condition yes, budget not used up; a seat without profile gets an empty permit
+- [ ] 21.12. Proof cap per connection · One person with many connections gets many times the cap of 16 (bounded by living connections) (decision needed)
+- [ ] 21.12. Proof gaps in door: sees unchecked, clears_declared · sees via Invocation.record unchecked; clears_declared checks no sees
+- [ ] 21.12. Proof lifetime across machine suspend · The monotonic clock does not count a suspend of the machine, so a proof may live longer than 10 seconds after a suspend
+- [ ] 21.12. Proof port: interface part built on an unreviewed branch · Proof object, sight, prove and redeem on the dispatch trait, built on branch proof-port; review still pending (started)
+- [ ] 21.12. Provider name fallback for digit-leading module names · ModuleService::provider falls back to "module-<name>" for a digit-leading name; decide whether ModuleName should refuse such names, so the fallback can go. (decision needed)
+- [ ] 21.12. Provider table reader: which module provides which kind · New reader crate over installed, system-checked module folders; same check for the types file as for the commands file; two claims mean neither; one re-read on a miss at most every 10 seconds
+- [ ] 21.12. Providers table: public test constructor · the test-only constructor for another folder is public; keep it test-only by a feature or a gate entry
+- [ ] 21.12. Providers table: two claimants for one kind · the first read claim wins until the next miss; check whether two modules name the same kind in their type files before first real use
+- [ ] 21.12. Providers table: umask case in the README · one sentence in the README of the trusted-path crate about the umask case for developers
+- [ ] 21.12. Public redeemer accessor · Whoever holds the guarded door can name any module key; enforced by convention only, not by the type
+- [ ] 21.12. Read forms per kind become declared data · the forms a kind is read through are given as literals in module code today; they move to the declaration as data
+- [ ] 21.12. Read link from packages to catalog over the socket (step one) · Build a socket read link in the rpc crate beside the reader offering only declared page and tree reads, with the shell router built once and the late dial at the first ask; packages stays on the person seat until step two
+- [ ] 21.12. Read link says it reads on the person seat · The link states in its documentation and one log line at the first dial that it reads on the person's seat until step two; step two is a named first full release (V1) gate in both checklists
+- [ ] 21.12. Read link step 2: door seat check · the socket read link landed in rpc 0.9.2; the door seat check is the V1 gate still open (started)
+- [ ] 21.12. Read link tests in other repos · fs-module-catalog needs a test that its readers data file names every reader and its published kinds hold every kind of the socket links rows; fs-module-packages states its read-at value from the constant and names the three answers apart, with a two-process test against the real catalog service.
+- [ ] 21.12. Read link tests with the real catalog service · Same test rows over link and socket (page, tree, refused words, foreign kind), neighbour started later, restarted, without record, hanging; then packages with the real catalog in two processes
+- [ ] 21.12. Read link: asked fields are not in the disclosure contract · The Disclosure type in fs-kernel-interfaces lists no field names, so a socket tree asks for everything and keeps the asked fields on the reader's side; add the field list to the contract.
+- [ ] 21.12. Read words as objects through one screened reader · get, list and search read only through the one door that screens records and fields; each read command sees what the window sees
+- [ ] 21.12. read-again reveals deleted records (S-10) · The read-again answer reveals records that were struck out; built as f5f8e8f9, unchecked (started)
+- [ ] 21.12. Read-only neighbour link · Protection proxy: page and tree only; every other call refused; bot seat from the catalog door
+- [ ] 21.12. Reads of another person are not filtered · A read by another person is not filtered by owner; no such caller exists while only the own OS user is admitted
+- [ ] 21.12. Record form must show only its kind · The record form of a kind comes from the composition root, not from a declaration; the module must guarantee it shows only records of that kind
+- [ ] 21.12. Record view kind not bound · The about-kind is not bound now (fail closed, the leaf answers open); the record view kind field is owed
+- [ ] 21.12. Records bind facts into the whole tree · Every record binds its facts into the whole tree; bounded but not measured; measure before a form with wide records uses it
+- [ ] 21.12. Redeemer moves onto Attested::Module · The redeemer path (redeemer_for to bot_seat) should move onto Attested::Module with a redeem-only standing; until then the redeem path keeps a bot seat without a module identity, to be named in the 0.7.0 release note.
+- [ ] 21.12. Redeemer must go to the module door, not the module core · A redeemer is handed to the module core through the start object, and the shown function is public; the redeemer must go to the module door with routing by kind, and the function must be private before the next linked stage
+- [ ] 21.12. Refactor decision-shaped code when touched · Rpc single-decision type, heartbeat verdict, fs-mcp refusal enum and the condition combinators move onto the generic rulings when touched
+- [ ] 21.12. Refusal kind word is not bounded · The kind word of a refusal is still the module's free text; bound it to lowercase letters, digits and dashes, or send internal error 500
+- [ ] 21.12. Remove the rpc clears check that stamps an empty command (IB2-R1) · Review finding: clears in the rpc guarded seat stamps an empty command, must be fixed with the bounds
+- [ ] 21.12. Remove the stale fs-settings-rpc copy · Remove the stale copy of `fs-settings-rpc` (version 0.6.7, `publish = false` since commit bb888ecd) from the workspace of fs-kernel-rpc; the published source is fs-module-setting, and `chain plan` of the stage 2 map stays red for the row `fs-settings-rpc` until it is gone
+- [ ] 21.12. Rename fs-rpc to fs-kernel-rpc · Rename rpc and trusted-path crates to the kernel prefix
+- [ ] 21.12. Replace-index has no actor check · Any bot connection can create, switch, rename or delete profiles through the replace-index port
+- [ ] 21.12. Review of the generic module core interface · full security review of the handler-based core, the parts trait and the command facts before any module moves onto it (started)
+- [ ] 21.12. RF-15 and RF-16 traits · traits reviewed YES with four changes; registry type question for 32; code after v0.0.16; break bundled as 0.3.0
+- [ ] 21.12. Rights crate owner source for the installation owner · the owner rule holds a copy of the owner taken at start; it must ask a live owner source before person and group move onto it
+- [ ] 21.12. Rights crate README example and test · the README example is not run as a doc test; include it or mark it ignore
+- [ ] 21.12. Rights crate test release with the rpc 0.6.0 release · replay the rights crate onto the real rpc head after the interfaces 0.6.0 tag, update the lock, green CI, release in the 0.6.x line
+- [ ] 21.12. Root rule: AI front never named as person · The rule that an AI front (MCP) door is never named Person is the real guard and must stay in the changelog
+- [ ] 21.12. Router takes the first link silently when two links match one kind · With two links for one kind the router silently takes the first in key order; it must refuse with ambiguous-kind (security)
+- [ ] 21.12. Router::add reads link key only once · OM-20: Router::add reads link.key() once; register returns the stored key
+- [ ] 21.12. Row for the MCP bot seat against seat-only commands · Add a row for the MCP bot seat (fs-kernel-mcp) against a seat-only command, and a door-level row over the wire in socket mode.
+- [ ] 21.12. rpc 0.6.1 chain pin for services · after the rpc tag, the services bundle locks
+- [ ] 21.12. rpc 0.6.3 next step (planned) · rpc-062 and rpc-061 queued in release line
+- [ ] 21.12. rpc cards from the 0.6.x review and guarded reader bypass · K2 test helper guarded_revision.rs calls from_wire (removed on 0.7.0; use from_wire_text); Guarded::reader() bypass of the reader list, reviewer decides MUST or CARD
+- [ ] 21.12. rpc cleanup before the 0.7.0 tag · fix the CHECKLIST tick text that claims tests which do not exist (K2, N4); fix the stale doc attested.rs:42-44; add a test for system_name; replace allow(dead_code) at seat.rs:48; cards for the M2 hits in fs-module-person neighbours.rs:33 and fs-settings-rpc identity.rs:22
+- [ ] 21.12. rpc cleanup cards · Leaving logs server-side detail; from_wire refuses a kind or status mismatch; the G8 fixture declares its source type; hidden() on Decide; kit run for OwnerOnly; proof maps keyed by KindName
+- [ ] 21.12. rpc door-redeems landing · waits for green CI including Windows and the 0.6.0 contract pin
+- [ ] 21.12. rpc kind_word Zone to "other", refusal_of BadZone to 500 · open
+- [ ] 21.12. Rpc main tree-reader without tag and ProviderName move · rpc main e61628d3 landed with no tag; tag only after [patch] removal and ProviderName moved to fs-types
+- [ ] 21.12. Rpc replay for the rename · The rpc crate (fb42d7bf) still names the old interfaces crate at ^0.7.0 and needs its own replay step
+- [ ] 21.12. Rule 9 skip removed after pin · Remove the rule-9 skip in guarded_g8.rs after the pin and prove it
+- [ ] 21.12. Run budget is per process · Two service processes count a run's budget separately; say it in the profile docs
+- [ ] 21.12. Run start not wired in any host · No host starts runs or wires the permits and conditions, there is no wire command for run start, and no run door is served
+- [ ] 21.12. Run start with profile and budget · run start takes a profile; a child run gets the intersection of parent and asked; budget goes into the trail; conditions must really be asked
+- [ ] 21.12. Run with the revert right can undo an unlisted command · A run whose profile lists only the revert right can undo open commands that its profile does not list; add a profile check on the command of the change plus a test; required before the 0.6.0 tag
+- [ ] 21.12. Run-start bundle landing conditions · The run-start bundle (the rpc, component and settings changes reviewed as one bundle) lands only after the 0.6.0 contract commit is on main and pinned, the board and planning changes land with it, and the clippy gate is green
+- [ ] 21.12. Same-user process on the public socket counts as a person · A run's process that reaches the public socket as the same OS user is a person there; the architecture decision for run seats must say so before any host starts runs (decision needed)
+- [ ] 21.12. Seat clears without record or args · the seat.rs clears call comes without a record or args; a card to fold into the door bundle
+- [ ] 21.12. Seat function on contract doors · every module contract door must ask the same seat step through one shared function, or serve persons only; list all doors found
+- [ ] 21.12. Seat vault tests only test the refusal · The seat vault tests only check that the refusing door is returned; write a real seat test together with the root-start gate, or rename the tests honestly.
+- [ ] 21.12. Security before V1: guarded read cannot refuse a whole record · fs_rpc::Guarded only hides single fields (guarded/steps.rs:66-94), so AI readers would see rows with empty required channels
+- [ ] 21.12. Security review before any module declares a filter · the filter-in-the-door package with test rows W1 to W10 against a module with a hidden field and a struck record
+- [ ] 21.12. Security review of Windows identity code · A level-3 read of the Windows trusted-path checks before any release claims only you can reach the service
+- [ ] 21.12. serve idle timeout without users (SB-3): serve.rs lines 52, 64, 80 and 95 only have a shutdown future; follow-up order as minor 0.1.x (append)
+- [ ] 21.12. Service kit RF-5 step 2 · board and planning to use service kit; kind_of unknown must not count as Update
+- [ ] 21.12. Service shell fixture for optional owner · a conformance fixture that every optional-owner service runs: without an owner every change is refused
+- [ ] 21.12. Service shell owner optional declaration · the start-up of a service without an owner is allowed only when its declaration says optional; the owner start doc must be fixed in the same bundle
+- [ ] 21.12. Service shell owner read with its own parser · the shell reads the owner flag with its own parser; move it to the one typed reader of the command file
+- [ ] 21.12. Service shell start-up wait for the owner · the copies wait up to thirty seconds for the owner person, the shell asks once; module migration must come after the wait object lands
+- [ ] 21.12. Service shell word test returns early · test loop returns on the first item when no runtime folder is set, so the second row is never checked; use continue
+- [ ] 21.12. Service shell: any process of the service user is the owner · any process of the service's operating-system user acts as the owner; before version one either the AI launcher gets a separate user or sandbox, or the owner check learns a second signal (decision needed)
+- [ ] 21.12. Service-kit cards K1, K3, K4, K5 · K1 Lost reads the break sink at the time of the loss; K3 refusal_of_error keeps inner store text out of detail (step 2); K4 note only; K5 the hub marks itself closed when its own end_all panics.
+- [ ] 21.12. Service-kit line in the allowed-sources list optional · the service-kit change is on main and in 0.5.0; its allowed-sources line is separate and optional
+- [ ] 21.12. Services without database must not pull in fs-objects, Turso or bindgen (feature or cut) · Not blocking (decision 8e)
+- [ ] 21.12. Setting kind chains in four places · one object per setting kind behind one trait in the settings crate; rows ask the object
+- [ ] 21.12. Settings door sentence in the service door file · One sentence in the head of the settings service door must say that writes ask no key, because a bot or a run is refused for every write
+- [ ] 21.12. Settings doors test rows for four senders · every write port of the settings service needs test rows for four senders: owner, other person, bot, run under profile
+- [ ] 21.12. Settings hub reads the program from the stamp · The settings rpc hub should read the program from the stamp, never from the program argument; this needs the settings-program schema branch.
+- [ ] 21.12. Settings kind and value enums grow · a new setting kind (colour, duration, path) must be added in one place; the rows are a warning for each new kind
+- [ ] 21.12. Settings log action sends unknown words as Set · action_to_wire maps any unknown action word to Set, so an audit line could record a wrong action
+- [ ] 21.12. Settings service does not compile · the settings service crate fails to compile because the settings library still uses the older interfaces version; not caused by the review range
+- [ ] 21.12. Settings service doors check the actor of each write · every write port of the settings service must ask the rules at the seat, the replace-index path currently has no actor check at all and lets a bot change profiles; close first
+- [ ] 21.12. Settings service writes below the door · The settings service's write ports (save, clear, update index, instance write and lock) write without checking the seat context; each must check before reading or changing
+- [ ] 21.12. Settings whole-set page count bound · A module whose count is larger than its own whole page still passes the count to the caller; the door should set the total from the records it has
+- [ ] 21.12. Settings-rpc 0.6.2 changelog names wrong forms version · The 0.6.2 changelog says it fits forms 0.4.0, the order says 0.4.1; correct the wording in the next entry if 0.4.1 is meant
+- [ ] 21.12. Settings-rpc 0.6.2 range widening lands and tags · The widened range for the settings crate is reviewed YES; land fast-forward only and tag v0.6.2 on the landed commit
+- [ ] 21.12. Settings-rpc crate cannot link until the settings package is on 0.7.0 · the code is migrated but unverified, and the crate is left out of the workspace on dc-5c-2
+- [ ] 21.12. Settings-rpc must tell refused from empty · the profile read returns an empty snapshot when the health call answers but the profile call refuses, and nothing is logged; add a refusal test against the real service
+- [ ] 21.12. SettingsCore bot gets 403 for human-only keys · A bot should detect a human-only key by 403, not 404 or 501
+- [ ] 21.12. SettingsCore cursor gaps · The order and number cursor shows gaps (count and position of removed records)
+- [ ] 21.12. SettingsCore docs and scope items · Note "only behind Guarded" on the struct; commands.json key not required; LocalPerson and cx.person are only safe with one socket per person; with_system and Target::AllPrograms missing
+- [ ] 21.12. SettingsCore fail-closed rule per record · Rule per record fail-closed: human_only plus not a person means every command is refused; before V1
+- [ ] 21.12. SettingsCore open is blocking · SettingsCore::open async over blocking (plus a # Panics doc at SettingsCore::new, otherwise a panic in the runtime); form_core built without a person (harmless); tick test depends on time, lower bound at flake
+- [ ] 21.12. SettingsCore refusal code · Refusal internal gives 500 instead of unavailable 503
+- [ ] 21.12. SettingsCore review items S1, S4, S5, S6 · Test for K1 outside value.*; CHANGELOG wording of K4 softened; scoped made panic-safe with a drop guard; test that page and apply do not run on the loop thread
+- [ ] 21.12. SettingsCore tests for bot · Tests for bot reset, blob, key=AI on a foreign record, and changes
+- [ ] 21.12. SettingsRules default removed · SettingsRules has a default that lets an empty rule allow everything; remove the default
+- [ ] 21.12. Sheet over a field not everybody may get is never passed on · a sheet on a field that not every asker receives never reaches the store (review 33)
+- [ ] 21.12. Small leftovers from the review · unknown-command detail carries the caller's key text uncapped; a read word's query needs the same page cap; a read word never reads a second page
+- [ ] 21.12. Socket mode proof of a module seat · Socket mode gives no module seat until a proof exists (key via seatAs, or pid to executable; row R8); until then socket mode fails closed.
+- [ ] 21.12. Split of ModuleCore OM-4c not built · breaking change, planned as 0.6.0 with interfaces 0.6.0
+- [ ] 21.12. Stage 4 A2 review items · Second G8 run without picture so rule 12 (blob) runs through Guarded; pattern lines (AllowAll; "Pattern: Test" in guarded_shape.rs is not a catalogue pattern); second allowed set command in the fake; the skip "12 blob" says rule 13 but rules_blob.rs is read by rule 20: fix the CHANGELOG and guarded_g8.rs:112
+- [ ] 21.12. Stage 4 B3 signals · Signal "source lost or lagged" in ChangeFeed and Hub (silent today; the old path ended the subscription); document LocalSet as panic and build it in the open closure in B4
+- [ ] 21.12. Start carries the vault access · Add the vault door to the start parameters with a default of no access; AI and run seats never get a door
+- [ ] 21.12. Start value and maker trait for modules linked in one process · the composition root hands each module its start value; several modules on one thread, one handle each; full security review
+- [ ] 21.12. Start::owner doc fix (K2) · Documentation of Start::owner fixed locally (rpc 56bfcd30) (started)
+- [ ] 21.12. Start::vault_door hands out the shared pointer · Start::vault_door hands out the shared pointer, so a module could pass its door on; harmless today because the real door checks per call, but the gate row must check that no seat or run path can receive it.
+- [ ] 21.12. Start::with_vault_door is public · Start::with_vault_door is public and is bounded only by the root-only gate row; the gate must cover the callers.
+- [ ] 21.12. Stop command needs an owner seat (card card 6) · Control.stop should be allowed only for the seat of the service owner; bots, runs and seats without connection are refused; version stays free
+- [ ] 21.12. Store and log calls must strip proofs first · every place that stores, logs or replays a command calls the strip-proofs function first; name each place in the report
+- [ ] 21.12. System-owned folder rule for separately installed modules · A folder writable by ordinary users is refused for packaged modules; one function in the trusted-path crate, called by the starter; test with a writable ACL expecting refusal
+- [ ] 21.12. Terminate and takeover of a service on Windows · Before the first Windows self-update, terminate and takeover must work, because an old service holding the pipe would block the new host; blocker for that release
+- [ ] 21.12. Terminate never by a bare process id · Open the process once from the connected pipe, check token identity and image path on that handle, terminate through the same handle; mismatch refused with a word; mutant tests for other identity, other image, gone process and same-user other program
+- [ ] 21.12. Test decorators pass scope and feed-break through · Lax now passes through (done in V2 a773ceade on 25.11.); the cross-check of rule 6 via Guarded with FakeCore in Mode::LaxScope is still open (started)
+- [ ] 21.12. Test that the socket refuses proofs · Refusal of proof calls over a socket is not a kit row; the rpc crate must test it next to its socket link
+- [ ] 21.12. Test-support helper for fs-rpc · a feature 'test-support' that must never be activatable in a release build of a service
+- [ ] 21.12. Tests that fail if the neighbour link is widened · six rows covering redeem-only answers, seat type, refused proofs, bot refusal, and empty router for modules without a need
+- [ ] 21.12. The door redeems proofs; modules never see proofs · Order: admit, stamp, profile, rules, redeem, apply; a failed redeem refuses with one word; a command refused earlier uses no proof
+- [ ] 21.12. Three broken doc links in fs-kernel-rpc · cargo doc with warnings as errors is red: expected.rs line 170, heartbeat/types.rs line 22, hold_spec.rs line 20
+- [ ] 21.12. Three different fs-rpc states across repos (starter pins registry 0.4.0; person and planning pin git a584db20; LS-2/3 use next/0.6.0) · one pin package is needed before LS-5; next lacks seven commits from main
+- [ ] 21.12. Trail carried from the door to the stamp · the trail of an invocation must reach the stamp; until then a trail sent to a core that cannot take it is refused, never dropped; open point of how it reaches the stamp (decision needed)
+- [ ] 21.12. Tree ask may only narrow the page (review point A1) · Values the page shows but the asker did not ask for must be dropped by the door
+- [ ] 21.12. Tree walk counts against the run budget (review point A3) · Every page read during a tree walk counts against a run's budget as a read of its own, and the depth and node maximum applies to people too
+- [ ] 21.12. Trusted-path places written twice (security) · the list of trusted places exists in the transport crate and in the starter; the starter must call the transport crate
+- [ ] 21.12. Two link objects Linked and Socket · Give fs-rpc two link objects, Linked and Socket (security item)
+- [ ] 21.12. Typed door-only neighbour marker · Security gate before V1: a typed door-only neighbour marker in the context; person switches from neighbour to the marker at rpc 0.7.0
+- [ ] 21.12. Unbound by.object, revision, time and kind fields and the article and conflict texts (S-5 and S-8 rest) · These fields and texts are not bound to a limit yet
+- [ ] 21.12. Unknown activity kind mapped to update in the shared kit · moved unchanged; the separate fix (refuse or name the unknown kind, test first) is planned
+- [ ] 21.12. V1 gate: read link hands its rights away at the door · A socket link gives its rights away at the door: one call says "from now on I only read, as module X", answered with a restricted client; only a person seat without a run may ask, and the name stays a claim until the door checks the peer's program. Until then the socket neighbours are read on the person's seat, and every pair in the socket links data file triggers this gate.
+- [ ] 21.12. Value set uses a hard-coded person actor · The settings module's save call hard-codes a person actor and does not pass the context; it breaks with the new constructor; pass the context down
+- [ ] 21.12. Vault access door · Start::with_vault_door with default NoVaultAccess; AI and run seats get no vault access; host test for the MCP seat
+- [ ] 21.12. Vault door branch waits for main · The vault door branch (first vault door step) is pushed but not on main; a cards branch sits on it (started)
+- [ ] 21.12. Vault door has no real composition yet · No composition choice names a real vault door yet; a later card adds it; the vault door constructor is public and only the root should call it, which the documentation says but the type does not enforce; a gate row should restrict callers
+- [ ] 21.12. Vault door naming mismatch · The checklist card spells the methods with vault access, the task spelled them with vault door; the code uses the vault door name (decision needed)
+- [ ] 21.12. Vault door per module (full security review bundle) · The composition should name a real vault door per module (built from the verified catalog data, introduced once) and hand it over when a module is started; until then every module holds a refusing vault access. A run with a permit-profile line may lease through a real door, never for an AI or MCP seat.
+- [ ] 21.12. Version number of the semver workflow is 0.6.6 on main and on next · not touched in the merge; the version step comes later
+- [ ] 21.12. WASI component as a new link-way kind · a module built as a component is held in-process by a wasm host behind the same hold handle; never required by a program; a full security review before it runs a foreign component
+- [ ] 21.12. Watch path repaint wake · The watch path should also wake the repaint, or forms polls the counter
+- [ ] 21.12. Watch refusal matches a literal word · A module's own contract with its own subscribe key through the declared clears path is not covered by the watch refusal; declare the fact instead of matching the literal word
+- [ ] 21.12. Where and after wire with refusal before the module · Queued decision: pass the where and after values through the rpc; refuse where before the module; the caller refuses locally below level three; counter-proofs are needed
+- [ ] 21.12. Where redeem happens and missing sees field · The clean place to redeem is the door before apply, but the command facts carry no sees field, which is a missing contract field; decide before steps 4 and 5 whether sees goes in the declaration or proofs go to apply (decision needed)
+- [ ] 21.12. WIN-SD-NOTIFY: sd_notify WATCHDOG=1 on Linux later · Extra card for the Linux branch.
+- [ ] 21.12. WIN-SINGLE: ensure_single is a null object on Windows · It reports a hanging server but never ends it; separate task.
+- [ ] 21.12. Window attestation test should check the handed links · The window test should check that the links really handed through the owner and neighbour starts are recorded by a spy, and add a read-link case.
+- [ ] 21.12. Window attested identity: starter must call it · The rpc side for the window attested identity is here; the starter still has to call it with the installed identity and then drop its dead-code marker.
+- [ ] 21.12. Windows heartbeat helper in fs-rpc 0.3.1 landed; Windows cards WIN-SINGLE, WIN-SD-NOTIFY, WIN-RPC-K still open · open
+- [ ] 21.12. Windows named-pipe hardening cards (WIN-HOST step 2) · handshake end_server wiring, an end-to-end test with a real silent server takeover, a query-only PeerProcess variant for judging, save-before-end, and Windows version replacement still refused (TooOldToStop)
+- [ ] 21.12. Windows peer check for the socket link · the socket link needs a Windows named-pipe peer check, or a written reason why not (decision needed)
+- [ ] 21.12. Windows service detection is a null object · Ensuring a single service instance is a null object on Windows; the host does not find or start a module service there
+- [ ] 21.12. Windows single pipe (W-3) and WIN-SINGLE · named mutex and rpc socket in the profile directory; the door learns the Windows caller from the named-pipe client token; row "other user or no seat refused"; FULL security review before V1; the W-3 content was row YES for 0.7.1
+- [ ] 21.12. Windows system ownership check: verify and add test · The Windows access rule for system folders exists and has a test; step two is only to verify it and add a test for a user-writable folder through the system kind
+- [ ] 21.12. Windows test for the SystemPlaces::check walk in the library (only the starter has one)
+- [ ] 21.12. Wire log change breaks the write-log API · write_log_entry is public and now returns a result; the changelog line for the break must name it
+- [ ] 21.12. Wire log: one enum for the action words · The action word is a static string in fs-settings and a closed enum on the wire; make one enum in fs-settings so the error cannot arise
+- [ ] 21.12. Wire log: port form turns errors into an empty log · The port form instance_log turns every error into an empty list, so an empty audit log reads as nothing happened; the port must return a result and the frontend must say log not readable
+- [ ] 21.12. Wire writes not checked against the declared kind · Wire writes are checked against the declared kind only through the reader; the settings catalog should check them too once the catalog exists
+- [ ] 21.12. Workflow contract for the settings and profile run changes · review of the profile contract said the profile step must sit in the form door too
