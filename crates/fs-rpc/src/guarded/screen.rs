@@ -3,7 +3,7 @@
 //! Pattern: Chain of Responsibility with two fixed links - each can only strike, never add. Deviation: methods of the
 //! connection, not objects of their own.
 
-use fs_kernel_interfaces::module::{Ask, Context, HiddenField, ModuleCore, Page};
+use fs_kernel_interfaces::module::{Ask, Context, HiddenField, HiddenReason, ModuleCore, Page};
 
 use super::conn::Conn;
 use super::ruled::passes;
@@ -18,7 +18,7 @@ impl<M: ModuleCore> Conn<M> {
     /// Fill `may` and `hidden` from the rules. The module lists the commands it offers; the wrapper only strikes out what is
     /// not declared and what the rules refuse, and a hidden field loses its value (nothing leaks through `values`).
     /// Returns whether a record was struck out by the read right.
-    pub(super) fn screen(&self, cx: &Context, page: &mut Page) -> bool {
+    pub(super) fn screen(&self, cx: &Context, form: &str, page: &mut Page) -> bool {
         let rules = self.core.rules();
         let at = (self.clock)();
         // The read right first: a record the rules refuse `form.read` is not in the answer (it is not hidden, it is not there).
@@ -47,6 +47,30 @@ impl<M: ModuleCore> Conn<M> {
                 }
             }
         }
+        self.drop_secrets(form, page);
         page.records.len() < before
+    }
+
+    /// An AI seat is shown no secret field: the value is struck and the field is said hidden (`sensitive`), a floor that no
+    /// profile and no rule of the module lifts. Any other seat: nothing is struck here.
+    fn drop_secrets(&self, form: &str, page: &mut Page) {
+        if self.seat.as_deref().is_none_or(|seat| seat.ai().is_none()) {
+            return;
+        }
+        for rec in &mut page.records {
+            let secret: Vec<String> = rec
+                .values
+                .iter()
+                .filter(|v| self.ports.secret_marks.secret(form, &v.path))
+                .map(|v| v.path.clone())
+                .collect();
+            for path in secret {
+                rec.values.retain(|v| v.path != path);
+                if !rec.hidden.iter().any(|h| h.path == path) {
+                    rec.hidden
+                        .push(HiddenField::new(&path, HiddenReason::Sensitive));
+                }
+            }
+        }
     }
 }

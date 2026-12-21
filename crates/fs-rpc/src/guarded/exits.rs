@@ -71,21 +71,34 @@ impl<M: ModuleCore> Conn<M> {
         self.page_steps(query).await.map_err(leaving)
     }
 
+    /// An AI seat reaches the module only through a declared read word: the raw reads (`tree`, `blob`, `changes`, `revert`,
+    /// `watch`) are refused for it, `ai-read-only`.
+    pub(super) fn not_ai(&self) -> Result<(), Refusal> {
+        match self.seat.as_deref() {
+            Some(seat) if seat.ai().is_some() => Err(Refusal::forbidden("ai-read-only")),
+            _ => Ok(()),
+        }
+    }
+
     pub(super) async fn read_tree(&self, ask: TreeAsk) -> Result<Node, Refusal> {
+        self.not_ai().map_err(leaving)?;
         self.tree_steps(ask).await.map_err(leaving)
     }
 
     pub(super) async fn read_blob(&self, record: &str, field: &str) -> Result<Blob, Refusal> {
+        self.not_ai().map_err(leaving)?;
         let out = self.blob_steps(record, field).await;
         out.map_err(leaving)
     }
 
     pub(super) async fn revert(&self, change: &str, step: StepRef) -> Result<Applied, Refusal> {
+        self.not_ai().map_err(leaving)?;
         let out = self.revert_steps(change, step).await;
         out.map_err(leaving)
     }
 
     pub(super) async fn changes(&self, query: ChangesQuery) -> Result<ChangePage, Refusal> {
+        self.not_ai().map_err(leaving)?;
         self.changes_steps(query).await.map_err(leaving)
     }
 
@@ -96,6 +109,9 @@ impl<M: ModuleCore> Conn<M> {
         form: &str,
         scope: &str,
     ) -> Result<Follow, Refusal> {
+        if let Err(no) = self.not_ai() {
+            return Err(leaving(no));
+        }
         let out = self.follow_steps(cx, form, scope).await;
         out.map_err(leaving)
     }

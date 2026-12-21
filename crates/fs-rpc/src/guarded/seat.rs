@@ -17,9 +17,9 @@ use fs_kernel_interfaces::module::{
     Invocation, Refusal,
 };
 use fs_kernel_interfaces::object::{Command, ProfileRef, Stamped};
-use fs_types::Utc;
+use fs_types::{CheckedName as _, Utc};
 
-use super::WATCH_COMMAND;
+use super::ai::{AI_READER, AiName};
 use super::attested::Attested;
 use super::exits::leaving;
 use super::neighbour::NEIGHBOUR_READ;
@@ -27,6 +27,7 @@ use super::own_words::own_words;
 use super::ports::{ActorOfConnection, AllBots, Ports};
 use super::published::Published;
 use super::run::Run;
+use super::{READ_COMMAND, WATCH_COMMAND};
 use crate::ProviderName;
 use crate::transport::Caller;
 
@@ -44,6 +45,8 @@ pub struct Seat {
     pub(super) run: Option<Rc<Run>>,
     /// The profile and the bound of a link that is no run (a read link between modules).
     pub(super) standing: Option<Standing>,
+    /// The AI this seat was narrowed to (`Ports::narrow_to_ai`); `None` for every other seat. Attribution only.
+    ai: Option<AiName>,
     /// Kept alive for the life of the seat: the context ties to it (`Context::link`); dropping the seat ends the connection.
     _connection: Connection,
 }
@@ -51,13 +54,32 @@ pub struct Seat {
 /// Pattern: Value Object - what a read link is held to: the shipped profile and the records it may be shown.
 pub(super) struct Standing {
     pub(super) profile: ProfileRef,
-    pub(super) published: Published,
+    /// The records of a read link; `None` for an AI seat, which is bound by its profile and the rules of the module alone.
+    pub(super) published: Option<Published>,
 }
 
 impl Seat {
     /// The bound of a read link between modules; `None` for every other seat.
     pub(super) fn bound(&self) -> Option<&Published> {
-        self.standing.as_ref().map(|standing| &standing.published)
+        self.standing
+            .as_ref()
+            .and_then(|standing| standing.published.as_ref())
+    }
+
+    /// The AI this seat was narrowed to, `None` for any other seat.
+    #[must_use]
+    pub fn ai(&self) -> Option<&AiName> {
+        self.ai.as_ref()
+    }
+
+    /// An AI seat reads and nothing else: `Ok` for a seat that is no AI, for a read word, and for `form.read`; else
+    /// `forbidden` `ai-read-only`. Asked AFTER the audience of the command (a people-only word says `human-only` first).
+    pub(super) fn reads_only(&self, facts: &CommandFacts) -> Result<(), Refusal> {
+        let reads = facts.reads.is_some() || facts.key.as_str() == READ_COMMAND;
+        if self.ai.is_none() || reads {
+            return Ok(());
+        }
+        Err(Refusal::forbidden("ai-read-only"))
     }
 
     /// Whether the door may show `record` on this seat at all. The rules of the module are asked besides, never instead.
@@ -145,7 +167,10 @@ impl Ports {
         let mut seat = self.seat_asking(&AllBots, caller, None, Some(attested))?;
         let cx = seat.context().in_run(profile.clone());
         seat.cx = RefCell::new(cx);
-        seat.standing = Some(Standing { profile, published });
+        seat.standing = Some(Standing {
+            profile,
+            published: Some(published),
+        });
         Some(seat)
     }
 
@@ -174,17 +199,63 @@ impl Ports {
             None => actors.actor(caller),
         };
         let connection = Connection::new();
-        let mut cx =
-            Attested::context_for(attested, who, (actor, person), &connection, run.as_deref())?;
+        let ai = match &attested {
+            Some(Attested::Ai(name)) => Some(name.clone()),
+            _ => None,
+        };
+        let mut cx = Attested::context_for(
+            attested,
+            who,
+            (actor, person),
+            &connection,
+            run.as_deref(),
+            self.ai_open(),
+        )?;
         if let Some(run) = &run {
             cx = cx.in_run(run.profile().clone());
+        }
+        // The profile of an AI seat is picked HERE, from data; the connection names none.
+        let standing = ai
+            .is_some()
+            .then(|| ProfileRef::named(AI_READER).ok())
+            .flatten();
+        if ai.is_some() && standing.is_none() {
+            return None;
+        }
+        // The stamp carries the profile of a seat that is held to one (`Permit::check` reads it from the run of the stamp): the
+        // name is reserved (`seat.` prefix), so no run of a caller can carry it.
+        if let Some(profile) = &standing {
+            cx = cx.in_run(profile.clone());
         }
         Some(Seat {
             cx: RefCell::new(cx),
             run,
-            standing: None,
+            standing: standing.map(|profile| Standing {
+                profile,
+                published: None,
+            }),
+            ai,
             _connection: connection,
         })
+    }
+
+    /// NARROW the connection of `from` to the AI `name`: the seat of a bot standing for nobody, held to the standing profile
+    /// `seat.ai.reader` (read at every call, from data). Narrowing only removes rights, so the way is one-way:
+    /// - `from` must be a plain connection (no run, no module seat, no standing) or an AI seat of the SAME name; any other is
+    ///   `None` (a seat with other rights is never turned into this one, and one AI never becomes another);
+    /// - `None` as well when the switch is off, STOP KI is pulled, `caller` has no known person, or the profile does not exist
+    ///   (the store has no `seat.ai.reader`).
+    ///
+    /// There is no call that turns an AI seat back into another seat.
+    pub async fn narrow_to_ai(&self, caller: &Caller, from: &Seat, name: AiName) -> Option<Seat> {
+        let plain =
+            from.run.is_none() && from.standing.is_none() && from.context().module_seat().is_none();
+        if !(plain || from.ai.as_ref() == Some(&name)) {
+            return None;
+        }
+        let profile = ProfileRef::named(AI_READER).ok()?;
+        self.permits.permit(&profile).await.ok()?;
+        self.seat_asking(&AllBots, caller, None, Some(Attested::Ai(name)))
     }
 
     /// Step (2b) for one of the wrapper's OWN words on `seat`: `form.read`, `change.watch`, `change.revert`, `run.start`.
@@ -224,6 +295,7 @@ impl Ports {
         at: Utc,
     ) -> Result<(), Refusal> {
         let facts = declared.admit(command, &seat.context())?;
+        seat.reads_only(facts)?;
         if !facts.sees.is_empty() {
             return Err(Refusal::saying(&kinds::UNSUPPORTED, "sees"));
         }

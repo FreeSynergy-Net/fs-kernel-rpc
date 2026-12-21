@@ -12,6 +12,7 @@ use fs_kernel_interfaces::module::{
 };
 use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 
+use super::ai::AiName;
 use super::run::Run;
 use crate::ProviderName;
 
@@ -24,6 +25,8 @@ pub enum Attested {
     Program(ProgramName),
     /// The connection is the seat of this module (`Context::as_module_seat`).
     Module(ProviderName),
+    /// The connection NARROWED itself to this AI (`Ports::narrow_to_ai`): a bot standing for nobody, held to `seat.ai.reader`.
+    Ai(AiName),
 }
 
 /// A person nobody is: a random reference of its own, so no rule that goes by person gives a module seat anybody's view.
@@ -40,6 +43,9 @@ impl Attested {
     ///
     /// - `None`: the context of the connection, nothing more (no program, no module seat).
     /// - `Program`: the same context, of that program.
+    /// - `Ai`: a BOT standing for NOBODY with no module seat and no run, never in person (the standing profile `seat.ai.reader` is put
+    ///   on the seat by [`Ports`](super::Ports), from data). `ai_open` is false (the switch is off or STOP KI is pulled): no seat at
+    ///   all (`None`, fail closed); a connection that belongs to a run: none either.
     /// - `Module`: a BOT standing for NOBODY with the seat of that module (held to `seat.<provider>` at step 2b), WITHOUT a run (a seat in a run is
     ///   refused as `seat-only`; the read link is this same `Module` seat, and `neighbour_seat` puts its profile in a run AFTER
     ///   `seat_asking`, so it never passes a seat-only command). A name that maps to
@@ -50,6 +56,7 @@ impl Attested {
         (actor, person): (Actor, PersonRef),
         connection: &Connection,
         run: Option<&Run>,
+        ai_open: bool,
     ) -> Option<Context> {
         let base = |actor, person| Context::from_connection(who, actor, person).over(connection);
         match attested {
@@ -61,6 +68,12 @@ impl Attested {
                 }
                 let seat = ModuleSeat::verified_by_door(module)?;
                 Some(base(Actor::Bot, nobody()?).as_module_seat(seat))
+            }
+            Some(Self::Ai(_)) => {
+                if run.is_some() || !ai_open {
+                    return None;
+                }
+                Some(base(Actor::Bot, nobody()?))
             }
         }
     }

@@ -94,6 +94,10 @@ pub use guarded::{
     Ports, READ_COMMAND, REVERT_COMMAND, RandomRunIds, Redeemer, Run, RunDoor, RunIds,
     START_COMMAND, Seat, WATCH_COMMAND, WHERE_MAX_EXAMINED, WatchHub, id_usable,
 };
+pub use guarded::{
+    AI_READER, AiName, AiOff, AiReaderProfile, AiSwitch, BadAiName, BadAllowLine, EveryFieldSecret,
+    SecretMarks, StopKi, StopKiPulled,
+};
 pub use guarded::{Attested, BadSeatProfiles, SeatProfiles, Shipped, ShippedProfiles};
 pub use guarded::{
     NEIGHBOUR_READ, NeighbourMark, NeighbourRead, NotSetUpYet, Reader, ReaderList, Readiness,

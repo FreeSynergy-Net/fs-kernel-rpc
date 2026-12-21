@@ -92,6 +92,8 @@ impl<M: ModuleCore> Conn<M> {
         // The declaration first, before profile and rules: unknown key (its text is cut inside `admit`, the one place),
         // then a command for people only sent by a bot or a run.
         let facts = self.core.declared().admit(&inv.command, &cx)?;
+        // An AI seat reads and nothing else; after the audience, so a people-only word still says `human-only`.
+        seat.reads_only(facts)?;
         // ONE now and ONE stamp per command: kind and activity from the declaration, the arguments of the call, the trail
         // of the seat's run. The profile is asked about THIS stamp and the module is handed the same one.
         let at = (self.clock)();
@@ -130,7 +132,7 @@ impl<M: ModuleCore> Conn<M> {
         loop {
             let mut page = self.core.page(&cx, query.clone()).await?;
             pages += 1;
-            struck |= self.screen(&cx, &mut page);
+            struck |= self.screen(&cx, &query.form, &mut page);
             if let Some(sieve) = &sieve {
                 examined += page.records.len();
                 sieve.sift(&mut page.records, (self.clock)()).await;

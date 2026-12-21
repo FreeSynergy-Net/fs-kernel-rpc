@@ -1,6 +1,9 @@
 //! Rights in the module (Stufe 4, part 2): the wrapper [`Guarded`] that asks the rules of a module BEFORE every change.
 //! Pattern: Facade (declarations); the pattern of the parts stands in their own files.
 
+mod ai;
+#[cfg(test)]
+mod ai_seat_tests;
 mod attested;
 mod blob;
 mod clears;
@@ -52,6 +55,10 @@ mod wire;
 mod wire_read;
 mod wrapper;
 
+pub use ai::{
+    AI_READER, AiName, AiOff, AiReaderProfile, AiSwitch, BadAiName, BadAllowLine, EveryFieldSecret,
+    SecretMarks, StopKi, StopKiPulled,
+};
 pub use attested::Attested;
 pub use conditions::{ABOUT_RUN, ABOUT_SENDER, Conditions};
 pub use hub::WatchHub;
