@@ -8,7 +8,8 @@ mod words_support;
 use support::*;
 use words_support::*;
 
-use fs_record_words::{Derived, Layer, MemoryUnit, ResolvedKind};
+use fs_kernel_interfaces::module::Actor;
+use fs_record_words::{Derived, MemoryUnit, ResolvedKind};
 
 fn unit_with_source() -> MemoryUnit {
     let unit = MemoryUnit::new();
@@ -108,14 +109,39 @@ fn a_secret_is_left_empty_with_a_notice() {
 }
 
 #[test]
-fn a_shipped_record_gives_one_own_record_with_the_merged_values() {
+fn a_clone_is_exactly_one_new_record_with_the_values_of_the_source() {
+    // `WriteKind::Copy` is always ONE own-layer record (it has no layer argument): there is nothing else a word could ask for
     let (kind, unit) = (shared(), MemoryUnit::new());
-    unit.seed_shipped(SRC, f(&[("title", &["Shipped"])]));
+    unit.seed(SRC, f(&[("title", &["Shipped"])]));
     let made = clone_of(&kind, &unit).expect("a clone");
     let copy = stored(&unit, &made.record).unwrap();
-    assert_eq!(copy.layer, Layer::Own, "nothing is written as shipped");
     assert_eq!(copy.fields["title"], ["Shipped"]);
     assert_eq!(unit.live(), 2);
+}
+
+#[test]
+fn a_part_hidden_as_not_there_refuses_the_whole_clone() {
+    let (kind, unit) = (shared(), unit_with_source());
+    unit.hide("urn:memory:p2"); // `get` says `None`: it must not be dropped from the copy
+    let before = unit.live();
+    assert_eq!(
+        clone_of(&kind, &unit).expect_err("refused").status().code(),
+        403
+    );
+    assert_eq!(unit.live(), before, "nothing is copied");
+}
+
+#[test]
+fn a_clone_asks_the_rules_of_create_first() {
+    let kind = shared().ruling(
+        "create",
+        spec("sender.is-person", &[], vec![]),
+        "note.rule.persons",
+    );
+    let unit = unit_with_source();
+    let bot = run(&kind, &unit, &ask("note.clone").on(SRC).by(Actor::Bot));
+    assert_eq!(bot.expect_err("create's rule holds").status().code(), 403);
+    run(&kind, &unit, &ask("note.clone").on(SRC)).expect("a person may create, so clone");
 }
 
 #[test]

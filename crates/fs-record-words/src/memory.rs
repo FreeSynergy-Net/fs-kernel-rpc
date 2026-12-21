@@ -13,7 +13,7 @@ use fs_kernel_interfaces::object::Reply;
 use fs_kernel_interfaces::object::{CheckedName as _, KindName};
 use fs_types::{BasicValue, Reference, Utc};
 
-use crate::copy::{Derived, Layer, Target};
+use crate::copy::{Derived, Target};
 use crate::{RecordUnit, Stored, Write, WriteKind};
 
 #[derive(Clone, Default)]
@@ -56,14 +56,6 @@ impl MemoryUnit {
             .borrow_mut()
             .live
             .insert(id.into(), Stored::new(id, "0", fields));
-    }
-
-    /// Put a record in that comes from a shipped layer (a package).
-    pub fn seed_shipped(&self, id: &str, fields: crate::Fields) {
-        self.seed(id, fields);
-        if let Some(one) = self.world.borrow_mut().live.get_mut(id) {
-            one.layer = Layer::Shipped;
-        }
     }
 
     /// The asker may not see the record `id` at all (it is hidden: `target` and `readable` say no, a copy of it shows `Withheld`).
@@ -193,7 +185,11 @@ impl MemoryUnit {
 impl RecordUnit for MemoryUnit {
     fn get<'a>(&'a self, id: &'a str) -> Reply<'a, Option<Stored>> {
         Box::pin(async move {
+            // a hidden record reads as "not there" (the real unit may do the same: no oracle)
             let mut found = self.world.borrow().live.get(id).cloned();
+            if self.unseen.borrow().contains(id) {
+                found = None;
+            }
             if let Some(stored) = found.as_mut() {
                 // a copy of a record the asker may not see never names it: "not available", without its id
                 if matches!(&stored.derived, Derived::From(from) if self.unseen.borrow().contains(from.as_str()))

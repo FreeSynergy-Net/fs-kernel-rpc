@@ -73,6 +73,26 @@ pub(crate) async fn owned_parts<U: RecordUnit + ?Sized>(
     Ok(parts)
 }
 
+/// Like [`owned_parts`], for a clone: a listed part that is neither live nor in the trash (`get` says `None`: gone, or hidden as
+/// "not there") refuses the WHOLE clone `clone-unreadable-field`, never a silent copy without it.
+pub(crate) async fn every_owned_part<U: RecordUnit + ?Sized>(
+    unit: &U,
+    kind: &ResolvedKind,
+    stored: &Stored,
+) -> Result<Vec<Stored>, Refusal> {
+    let mut parts = Vec::new();
+    for field in kind.owned() {
+        for id in stored.fields.get(field).into_iter().flatten() {
+            let part = unit
+                .get(id)
+                .await?
+                .ok_or_else(|| Refusal::saying(&kinds::FORBIDDEN, "clone-unreadable-field"))?;
+            parts.push(part);
+        }
+    }
+    Ok(parts)
+}
+
 /// The answer of a done word: the record, a text saying what was done, the change to undo.
 pub(crate) fn applied(sent: &Stamped, record: &str, change: ChangeRef) -> Applied {
     let mut done = Applied::default();

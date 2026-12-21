@@ -8,12 +8,13 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
 use fs_kernel_interfaces::module::{AiAccess, Applied, Refusal, kinds};
-use fs_kernel_interfaces::object::{CheckedName as _, Keyed, Reply, Stamped};
+use fs_kernel_interfaces::object::{CheckedName as _, Keyed, KindName, Reply, Stamped};
 use fs_types::{BasicType, BasicValue, Reference};
 
 use crate::ask::ask;
 use crate::edit::merged;
 use crate::flow::{applied, bad, read, refuse_faked, unknown};
+use crate::word_key::{self, WordKey};
 use crate::{Fields, RecordUnit, RecordWord, ResolvedKind, Stored, Write, WriteKind};
 
 pub(crate) struct Link;
@@ -25,26 +26,26 @@ struct Named {
     target: Reference,
 }
 
-fn named(kind: &ResolvedKind, word: &str, sent: &Stamped) -> Result<Named, Refusal> {
+fn named(kind: &ResolvedKind, word: &WordKey, sent: &Stamped) -> Result<Named, Refusal> {
     refuse_faked(sent)?;
-    if !kind.joins(word) {
+    if !kind.joins(word.name()) {
         return Err(unknown());
     }
     let [one] = sent.command().what.args.as_slice() else {
-        return Err(bad("a link names one field and one object"));
+        return Err(bad("link-one-field-one-object"));
     };
     let field = kind
         .description()
         .find_field(&one.path)
-        .ok_or_else(|| bad("an unknown field"))?;
+        .ok_or_else(|| bad("link-unknown-field"))?;
     if field.basic != BasicType::Reference
         || field.read_only
         || !kind.links_into(&field.name)
         || kind.owned().contains(&field.name)
     {
-        return Err(bad("a field that takes no links"));
+        return Err(bad("link-field-takes-none"));
     }
-    let target = Reference::parse(&one.text).map_err(|_| bad("a link names an existing object"))?;
+    let target = Reference::parse(&one.text).map_err(|_| bad("link-names-an-object"))?;
     Ok(Named {
         field: field.name.clone(),
         target,
@@ -66,7 +67,7 @@ async fn put<U: RecordUnit + ?Sized>(
     kind: &ResolvedKind,
     unit: &U,
     sent: &Stamped,
-    word: &str,
+    word: &WordKey,
     stored: &Stored,
     field: &str,
     values: Vec<String>,
@@ -83,7 +84,7 @@ async fn put<U: RecordUnit + ?Sized>(
 
 impl Keyed for Link {
     fn key(&self) -> &'static str {
-        "link"
+        word_key::LINK.name()
     }
 }
 
@@ -99,7 +100,7 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Link {
         sent: &'a Stamped,
     ) -> Reply<'a, Applied> {
         Box::pin(async move {
-            let asked = named(kind, "link", sent)?;
+            let asked = named(kind, &word_key::LINK, sent)?;
             let stored = read(unit, sent).await?;
             if stored.anchor {
                 return Err(Refusal::saying(&kinds::FORBIDDEN, "link-anchor"));
@@ -112,32 +113,43 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Link {
                 .description()
                 .find_field(&asked.field)
                 .ok_or_else(unknown)?;
-            if !field.target.is_empty() && field.target != seen.kind.as_str() {
-                return Err(bad("a kind this field does not take"));
+            if !field.target.is_empty()
+                && KindName::parse(&field.target).ok().as_ref() != Some(&seen.kind)
+            {
+                return Err(bad("link-kind-refused"));
             }
             if Reference::parse(&stored.id).is_ok_and(|me| me == asked.target) {
-                return Err(bad("a record is not linked to itself"));
+                return Err(bad("link-self"));
             }
             let mut values = held(&stored, &asked.field);
             if values
                 .iter()
                 .any(|(_, r)| r.as_ref() == Some(&asked.target))
             {
-                return Err(bad("already linked"));
+                return Err(bad("link-already"));
             }
             if !field.multiple && !values.is_empty() {
-                return Err(bad("a one-value field is already filled"));
+                return Err(bad("link-field-filled"));
             }
             values.push((asked.target.canonical(), None));
             let texts = values.into_iter().map(|(t, _)| t).collect();
-            put(kind, unit, sent, "link", &stored, &asked.field, texts).await
+            put(
+                kind,
+                unit,
+                sent,
+                &word_key::LINK,
+                &stored,
+                &asked.field,
+                texts,
+            )
+            .await
         })
     }
 }
 
 impl Keyed for Unlink {
     fn key(&self) -> &'static str {
-        "unlink"
+        word_key::UNLINK.name()
     }
 }
 
@@ -154,7 +166,7 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Unlink {
     ) -> Reply<'a, Applied> {
         Box::pin(async move {
             // the target is NOT read: a deleted or hidden one is exactly what is offered for unlink
-            let asked = named(kind, "unlink", sent)?;
+            let asked = named(kind, &word_key::UNLINK, sent)?;
             let stored = read(unit, sent).await?;
             if stored.anchor {
                 return Err(Refusal::saying(&kinds::FORBIDDEN, "link-anchor"));
@@ -169,9 +181,18 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Unlink {
                 .map(|(t, _)| t.clone())
                 .collect();
             if rest.len() == values.len() {
-                return Err(bad("not linked"));
+                return Err(bad("link-not-linked"));
             }
-            put(kind, unit, sent, "unlink", &stored, &asked.field, rest).await
+            put(
+                kind,
+                unit,
+                sent,
+                &word_key::UNLINK,
+                &stored,
+                &asked.field,
+                rest,
+            )
+            .await
         })
     }
 }

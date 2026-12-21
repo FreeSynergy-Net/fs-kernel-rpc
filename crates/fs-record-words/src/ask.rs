@@ -11,6 +11,7 @@ use fs_kernel_interfaces::object::{Answer, FACT_ANCHOR, FACT_SENDER_KIND, Stampe
 
 use crate::anchor;
 use crate::bus::NoBus;
+use crate::word_key::WordKey;
 use crate::{Fields, ResolvedKind, Stored};
 
 /// The facts of one state: every field of the description, `""` for a field with no value (so "present" says no, not open).
@@ -31,7 +32,7 @@ fn state(kind: &ResolvedKind, of: &str, fields: &Fields) -> Vec<Value> {
 /// Ask every rule of `word`; the first that does not say `Yes` refuses with its text object (`Open` counts as `No`).
 pub(crate) async fn ask(
     kind: &ResolvedKind,
-    word: &str,
+    word: &WordKey,
     stored: Option<&Stored>,
     proposed: Option<&Fields>,
     sent: &Stamped,

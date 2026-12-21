@@ -11,6 +11,7 @@ use fs_kernel_interfaces::object::{Keyed, Reply, Stamped};
 use crate::ask::ask;
 use crate::edit::{changes, merged};
 use crate::flow::{applied, bad, owned_parts, read, refuse_faked, unknown};
+use crate::word_key::{self, WordKey};
 use crate::{Fields, RecordUnit, RecordWord, ResolvedKind, Stored, Write, WriteKind};
 
 /// The words (the five of life and the five shared ones of the second wave), for one unit type; the host registers one handler per word and kind.
@@ -25,8 +26,8 @@ pub fn record_words<U: RecordUnit + ?Sized + 'static>() -> Vec<Box<dyn RecordWor
         Box::new(crate::clone_word::Clone),
         Box::new(crate::link_word::Link),
         Box::new(crate::link_word::Unlink),
-        Box::new(crate::state_word::Archive(true)),
-        Box::new(crate::state_word::Archive(false)),
+        Box::new(crate::state_word::Archive),
+        Box::new(crate::state_word::Unarchive),
     ]
 }
 
@@ -39,7 +40,7 @@ fn with_parts(stored: &Stored, parts: &[Stored], kind: impl Fn() -> WriteKind) -
 }
 
 async fn trash_or_remove<U: RecordUnit + ?Sized>(
-    word: &str,
+    word: &WordKey,
     kind: &ResolvedKind,
     unit: &U,
     sent: &Stamped,
@@ -61,7 +62,7 @@ struct Create;
 
 impl Keyed for Create {
     fn key(&self) -> &'static str {
-        "create"
+        word_key::CREATE.name()
     }
 }
 
@@ -78,7 +79,7 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Create {
                 return Err(bad("a create names no record"));
             }
             let fields = merged(kind, &Fields::new(), &changes(kind, sent)?)?;
-            ask(kind, "create", None, Some(&fields), sent).await?;
+            ask(kind, &word_key::CREATE, None, Some(&fields), sent).await?;
             let change = unit.write(vec![Write::create(fields)]).await?;
             let id = change.object.clone();
             Ok(applied(sent, &id, change))
@@ -90,7 +91,7 @@ struct Update;
 
 impl Keyed for Update {
     fn key(&self) -> &'static str {
-        "update"
+        word_key::UPDATE.name()
     }
 }
 
@@ -113,7 +114,14 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Update {
             }
             let edit = changes(kind, sent)?;
             let proposed = merged(kind, &stored.fields, &edit)?;
-            ask(kind, "update", Some(&stored), Some(&proposed), sent).await?;
+            ask(
+                kind,
+                &word_key::UPDATE,
+                Some(&stored),
+                Some(&proposed),
+                sent,
+            )
+            .await?;
             let write = Write::on(&stored.id, &stored.revision, WriteKind::Update(edit));
             let change = unit.write(vec![write]).await?;
             Ok(applied(sent, &stored.id, change))
@@ -125,7 +133,7 @@ struct Delete;
 
 impl Keyed for Delete {
     fn key(&self) -> &'static str {
-        "delete"
+        word_key::DELETE.name()
     }
 }
 
@@ -137,12 +145,12 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Delete {
         sent: &'a Stamped,
     ) -> Reply<'a, Applied> {
         Box::pin(trash_or_remove(
-            "delete",
+            &word_key::DELETE,
             kind,
             unit,
             sent,
             |kind| {
-                if kind.joins("restore") {
+                if kind.joins(word_key::RESTORE.name()) {
                     WriteKind::Trash(true)
                 } else {
                     WriteKind::Remove
@@ -157,7 +165,7 @@ struct Restore;
 
 impl Keyed for Restore {
     fn key(&self) -> &'static str {
-        "restore"
+        word_key::RESTORE.name()
     }
 }
 
@@ -169,7 +177,7 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Restore {
         sent: &'a Stamped,
     ) -> Reply<'a, Applied> {
         Box::pin(trash_or_remove(
-            "restore",
+            &word_key::RESTORE,
             kind,
             unit,
             sent,
@@ -183,7 +191,7 @@ struct Purge;
 
 impl Keyed for Purge {
     fn key(&self) -> &'static str {
-        "purge"
+        word_key::PURGE.name()
     }
 }
 
@@ -200,7 +208,7 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Purge {
             if !stored.trashed {
                 return Err(unknown());
             }
-            ask(kind, "purge", Some(&stored), None, sent).await?;
+            ask(kind, &word_key::PURGE, Some(&stored), None, sent).await?;
             let parts = owned_parts(unit, kind, &stored).await?;
             let change = unit
                 .write(with_parts(&stored, &parts, || WriteKind::Remove))

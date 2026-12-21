@@ -35,6 +35,37 @@ fn code(
 }
 
 #[test]
+fn a_link_and_an_unlink_ask_the_rules_of_update_first() {
+    use fs_kernel_interfaces::module::Actor;
+    let kind = shared().ruling(
+        "update",
+        spec("sender.is-person", &[], vec![]),
+        "note.rule.persons",
+    );
+    let unit = world();
+    let bot = run(
+        &kind,
+        &unit,
+        &ask("note.link")
+            .on(SRC)
+            .arg("related", "urn:memory:t1")
+            .by(Actor::Bot),
+    );
+    assert_eq!(code(bot), 403, "update's rule holds for link");
+    assert!(!stored(&unit, SRC).unwrap().fields.contains_key("related"));
+    link(&kind, &unit, "related", "urn:memory:t1").expect("a person may update, so link");
+    let bot = run(
+        &kind,
+        &unit,
+        &ask("note.unlink")
+            .on(SRC)
+            .arg("related", "urn:memory:t1")
+            .by(Actor::Bot),
+    );
+    assert_eq!(code(bot), 403, "update's rule holds for unlink");
+}
+
+#[test]
 fn a_link_puts_the_existing_object_in_the_holder_and_writes_nothing_else() {
     let (kind, unit) = (shared(), world());
     let before = unit.live();

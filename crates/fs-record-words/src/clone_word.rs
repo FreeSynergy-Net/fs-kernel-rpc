@@ -7,12 +7,13 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
 use fs_kernel_interfaces::module::{AiAccess, Applied, Refusal, kinds};
-use fs_kernel_interfaces::object::{Keyed, Reply, Stamped};
+use fs_kernel_interfaces::object::{CheckedName as _, Keyed, KindName, Reply, Stamped};
 
 use crate::ask::ask;
 use crate::copy::{CopyOf, PartCopy, Source};
 use crate::edit::merged;
-use crate::flow::{applied, bad, owned_parts, read, refuse_faked, unknown};
+use crate::flow::{applied, bad, every_owned_part, read, refuse_faked, unknown};
+use crate::word_key;
 use crate::{Fields, RecordUnit, RecordWord, ResolvedKind, Stored, Write};
 
 pub(crate) struct Clone;
@@ -45,7 +46,7 @@ fn source(stored: &Stored) -> Result<Source, Refusal> {
 
 impl Keyed for Clone {
     fn key(&self) -> &'static str {
-        "clone"
+        word_key::CLONE.name()
     }
 }
 
@@ -62,11 +63,11 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Clone {
     ) -> Reply<'a, Applied> {
         Box::pin(async move {
             refuse_faked(sent)?;
-            if !kind.joins("clone") {
+            if !kind.joins(word_key::CLONE.name()) {
                 return Err(unknown());
             }
             if !sent.command().what.args.is_empty() {
-                return Err(bad("a clone takes no values"));
+                return Err(bad("clone-no-values"));
             }
             let stored = read(unit, sent).await?;
             if stored.trashed {
@@ -75,10 +76,11 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Clone {
             if stored.anchor {
                 return Err(Refusal::saying(&kinds::FORBIDDEN, "clone-anchor"));
             }
-            let (skipped, parts): (Vec<Stored>, Vec<Stored>) = owned_parts(unit, kind, &stored)
-                .await?
-                .into_iter()
-                .partition(|p| p.trashed);
+            let (skipped, parts): (Vec<Stored>, Vec<Stored>) =
+                every_owned_part(unit, kind, &stored)
+                    .await?
+                    .into_iter()
+                    .partition(|p| p.trashed);
             // the whole record and every part must be fully readable: one hidden field refuses all, nothing is copied without it
             for one in std::iter::once(&stored).chain(&parts) {
                 if !unit.readable(&one.id).await? {
@@ -91,13 +93,15 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Clone {
                 let target = kind
                     .description()
                     .find_field(field)
-                    .map(|f| f.target.as_str());
+                    .and_then(|f| KindName::parse(&f.target).ok());
+                let own = KindName::parse(&kind.description().name).ok();
                 for part in stored.fields.get(field).into_iter().flatten() {
+                    // every listed part was fetched above (a missing one refused the whole clone), a trashed one is named in the notice
                     let Some(part) = parts.iter().find(|p| &p.id == part) else {
                         continue;
                     };
                     // a part of another kind has another sheet (its own secrets and rights): not copied with this one's rules
-                    if target != Some(kind.description().name.as_str()) {
+                    if target.is_none() || target != own {
                         return Err(Refusal::saying(&kinds::FORBIDDEN, "clone-foreign-part"));
                     }
                     // parts of parts: refused, never a silent partial copy
@@ -116,7 +120,7 @@ impl<U: RecordUnit + ?Sized> RecordWord<U> for Clone {
             // the rules and the required fields are asked of the state the copy would have (parts' ids are the unit's to make)
             let (proposed, _) = copyable(kind, &stored.fields, true);
             let proposed = merged(kind, &Fields::new(), &proposed)?;
-            ask(kind, "clone", Some(&stored), Some(&proposed), sent).await?;
+            ask(kind, &word_key::CLONE, Some(&stored), Some(&proposed), sent).await?;
             let change = unit
                 .write(vec![Write::copy(CopyOf::new(
                     source(&stored)?,

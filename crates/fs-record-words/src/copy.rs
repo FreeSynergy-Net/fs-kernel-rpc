@@ -38,17 +38,6 @@ pub enum Derived {
     Withheld,
 }
 
-/// The layer a record lives in: a record of the asker's own, or one a package ships.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum Layer {
-    /// The asker's own record (every record a word writes).
-    #[default]
-    Own,
-    /// Shipped by a package; a clone of it is ONE own record.
-    Shipped,
-}
-
 /// An existing object a link names, as the unit may show it to the asker (it is readable, not in the trash).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]

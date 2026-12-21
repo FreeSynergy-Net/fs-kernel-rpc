@@ -167,6 +167,23 @@ fn persons() -> fs_kernel_interfaces::object::ConditionSpec {
 }
 
 #[test]
+fn archive_and_unarchive_ask_the_rules_of_update_first() {
+    use fs_kernel_interfaces::module::Actor;
+    let kind = shared().ruling("update", persons(), "note.rule.persons");
+    let unit = world();
+    let bot = run(&kind, &unit, &ask("note.archive").on(SRC).by(Actor::Bot));
+    assert_eq!(code(bot), 403, "update's rule holds for archive");
+    assert!(!stored(&unit, SRC).unwrap().archived);
+    run(&kind, &unit, &ask("note.archive").on(SRC)).expect("a person archives");
+    let bot = run(&kind, &unit, &ask("note.unarchive").on(SRC).by(Actor::Bot));
+    assert_eq!(
+        code(bot),
+        403,
+        "update's rule holds for unarchive, through archive"
+    );
+}
+
+#[test]
 fn an_unarchive_without_its_own_rule_needs_the_same_right_as_archive() {
     use fs_kernel_interfaces::module::Actor;
     let kind = shared().ruling("archive", persons(), "note.rule.persons");

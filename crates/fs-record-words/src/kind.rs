@@ -14,11 +14,7 @@ use fs_types::{BasicRules, BasicType, CheckedName as _, PartName, TypeDescriptio
 use crate::basic;
 use crate::nature::{Nature, Provider};
 use crate::problem::{KindProblem, check_dimensions};
-
-/// The words a kind with an own door (person with its anchor, vault entries, accounts) can never join: a copy, a link or an archive
-/// of such a record would walk around its door. A [`Nature`] of the kind (derived) or [`ResolvedKind::reserved_for_its_door`] (added by
-/// the sheet) strikes them, whatever order the kind joins in; nothing brings them back.
-const NOT_FOR_RESERVED: [&str; 5] = ["clone", "link", "unlink", "archive", "unarchive"];
+use crate::word_key::{SECOND_WAVE, WordKey};
 
 /// One rule of a word: a condition over the facts, and the NAME of the text object that says why it refused.
 #[derive(Clone, Debug)]
@@ -199,11 +195,13 @@ impl ResolvedKind {
         &self.description
     }
 
-    /// Whether the kind joined `word`.
+    /// Whether the kind joined `word`. A kind with an own door (a [`Nature`], or [`ResolvedKind::reserved_for_its_door`]) never joins
+    /// the five second-wave words (a copy, a link or an archive would walk around its door), whatever order it joins in.
     #[must_use]
     pub fn joins(&self, word: &str) -> bool {
         self.words.contains(word)
-            && !((self.reserved || !self.natures.is_empty()) && NOT_FOR_RESERVED.contains(&word))
+            && !((self.reserved || !self.natures.is_empty())
+                && SECOND_WAVE.iter().any(|w| w.name() == word))
     }
 
     /// The type field that names a record of this kind (the sheet's `names`).
@@ -257,13 +255,11 @@ impl ResolvedKind {
         out
     }
 
-    /// The rules a word must pass: its own, and for `unarchive` FIRST those of `archive` (the same right by default; a kind may
-    /// tighten `unarchive` with rules of its own, never loosen it below `archive`; never left open).
-    pub(crate) fn rules_for(&self, word: &str) -> impl Iterator<Item = &Rule> {
-        let shared = if word == "unarchive" { "archive" } else { "" };
-        [shared, word]
+    /// The rules a word must pass: FIRST those of the word it stands on (see [`WordKey`]: `clone` on `create`, `link`, `unlink` and
+    /// `archive` on `update`, `unarchive` on `archive`), then its own. A kind may tighten a derived word, never loosen it below its base.
+    pub(crate) fn rules_for(&self, word: &WordKey) -> impl Iterator<Item = &Rule> {
+        word.chain()
             .into_iter()
-            .filter(|w| !w.is_empty())
             .flat_map(|w| self.rules.get(w).into_iter().flatten())
     }
 

@@ -24,12 +24,13 @@ mod problem;
 mod state_word;
 mod unit;
 mod word;
+mod word_key;
 mod words;
 
 #[cfg(any(test, feature = "fake"))]
 mod memory;
 
-pub use self::copy::{CopyOf, Derived, Layer, PartCopy, Source, Target};
+pub use self::copy::{CopyOf, Derived, PartCopy, Source, Target};
 pub use self::kind::{ResolvedKind, Rule};
 pub use self::nature::{Nature, Provider};
 pub use self::problem::KindProblem;
