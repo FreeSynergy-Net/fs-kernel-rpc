@@ -11,19 +11,23 @@ use fs_kernel_interfaces::module::{Actor, Initiator};
 use super::attested::Attested;
 use super::run::Run;
 
-/// THE mapping: a run's seat takes the initiator of its run; otherwise `Ai` -> `Ai`, `Module` -> `Module`, a person's own
+/// THE mapping: an attestation of an AI or a module always wins (never softened by a run); otherwise a run's seat takes the
+/// initiator of its run; otherwise a person's own
 /// connection -> `Person`, anything else (a bot nobody attested, an unknown kind) -> `Unknown`, which fails closed.
 pub(super) fn initiator_of(
     run: Option<&Run>,
     attested: Option<&Attested>,
     actor: Actor,
 ) -> Initiator {
+    match attested {
+        Some(Attested::Ai(_)) => return Initiator::Ai,
+        Some(Attested::Module(_)) => return Initiator::Module,
+        _ => {}
+    }
     if let Some(run) = run {
         return run.initiator();
     }
     match attested {
-        Some(Attested::Ai(_)) => Initiator::Ai,
-        Some(Attested::Module(_)) => Initiator::Module,
         None | Some(Attested::Program(_)) if actor == Actor::Person => Initiator::Person,
         _ => Initiator::Unknown,
     }

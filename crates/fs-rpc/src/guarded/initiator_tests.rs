@@ -13,10 +13,14 @@ use fs_kernel_interfaces::object::{
     Budget, DEPTH, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS,
 };
 use fs_kernel_interfaces::owner::fake::person;
-use fs_types::Utc;
+use fs_types::{CheckedName as _, Utc};
 
+use super::ai::AiName;
+use super::attested::Attested;
 use super::guarded_support::client::ALICE;
+use super::initiator::initiator_of;
 use super::{FixedPerson, Ports, Run, START_COMMAND};
+use crate::ProviderName;
 use crate::transport::Caller;
 use crate::typed_support::{facts, keys};
 
@@ -104,5 +108,25 @@ async fn ra3_a_run_nobody_stamped_fails_closed() {
     assert_eq!(
         refused_as(&ports, &run).await.as_deref(),
         Some("ai-not-allowed")
+    );
+}
+
+#[test]
+fn an_ai_or_module_attestation_wins_over_the_run() {
+    // Advisor card: the pair is unreachable today (context_for returns None for it), but the mapping itself must not soften it.
+    let run = Run::first_for_test((person(ALICE), Initiator::Person), named("root"));
+    let ai = Attested::Ai(AiName::parse("claude-strategy").expect("a name"));
+    let module = Attested::Module(ProviderName::parse("group").expect("a name"));
+    assert_eq!(
+        initiator_of(Some(&run), Some(&ai), Actor::Bot),
+        Initiator::Ai
+    );
+    assert_eq!(
+        initiator_of(Some(&run), Some(&module), Actor::Bot),
+        Initiator::Module
+    );
+    assert_eq!(
+        initiator_of(Some(&run), None, Actor::Bot),
+        Initiator::Person
     );
 }
