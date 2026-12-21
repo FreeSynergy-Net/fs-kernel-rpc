@@ -875,6 +875,7 @@ name = "fs-record-words"
 version = "0.9.3"
 dependencies = [
  "fs-kernel-interfaces",
+ "fs-record-words",
  "fs-types",
 ]
 
