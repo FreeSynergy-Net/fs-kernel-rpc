@@ -1,0 +1,11 @@
+# Workflow spec (data, not code; no runner exists yet - CUT-object-layer sections 5a and 15).
+# Bound on `Object`, so every kind that joined the word has it; a nearer kind binding extends it.
+name = "object.clone.direct"
+for = "Object"
+word = "clone"
+notice = "common.clone-done"
+
+[[steps]]
+id = "ask"
+command = "clone"
+about = "the record is named by the caller; the door asks get on the source and create where the copy lands first"
