@@ -5,14 +5,26 @@
 
 use std::process::Command;
 
-/// The features of this crate in the tree of the given edge kinds.
-fn features(edges: &str) -> String {
-    let output = Command::new(env!("CARGO"))
+/// The registry copy of this crate: while the workspace holds the member itself AND a consumer (an OS crate) pulls the released copy,
+/// the plain name is ambiguous and the copy that consumers actually build is the registry one.
+const REGISTRY_COPY: &str = "https://github.com/FreeSynergy-Net/fs-crates#fs-kernel-way";
+
+/// `cargo tree` of the reverse tree of `spec` for the given edge kinds.
+fn tree(edges: &str, spec: &str) -> std::process::Output {
+    Command::new(env!("CARGO"))
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .args(["tree", "--workspace", "--edges", edges])
-        .args(["--invert", "fs-kernel-way", "--format", "{p} [{f}]"])
+        .args(["--invert", spec, "--format", "{p} [{f}]"])
         .output()
-        .expect("cargo tree does not start");
+        .expect("cargo tree does not start")
+}
+
+/// The features of this crate in the tree of the given edge kinds.
+fn features(edges: &str) -> String {
+    let mut output = tree(edges, "fs-kernel-way");
+    if String::from_utf8_lossy(&output.stderr).contains("ambiguous") {
+        output = tree(edges, REGISTRY_COPY);
+    }
     assert!(
         output.status.success(),
         "cargo tree failed: {}",

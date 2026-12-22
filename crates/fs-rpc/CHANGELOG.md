@@ -2,6 +2,10 @@
 
 Version = tag (`fs-rpc-v<x.y.z>`).
 
+## Unreleased
+
+- Changed (breaking, rides 0.16.0; AI-written, Claude Sonnet 5.5, c8; work item #7 slice S1): `fs_rpc::UnixWay` is removed (no re-export); the Unix way is the crate `fs-os-unix-way` (repo fs-os-unix), a dev-dependency of the tests of this crate. `server_pid` asks the way for the pid of the link's caller.
+
 ## 0.15.0
 
 - This breaking release carries the whole wave of the way port: the door takes the Way port (`Way`, `Listener`, `Link`, `Reach`; `Endpoint`, `System`, `BoundSocket`, `Accepted`, `SystemWay`, `system_way` removed), a sealed `Caller` (in the new crate `fs-kernel-way`), UTF-8 sockets, `PrivateDataDir`, the removal of the settings floor names, the trusted-path rename, the `fs-types` -> `fs-kernel-types` switch and more: the full list is in the root CHANGELOG 0.15.0. The two items below are only the first two of it.

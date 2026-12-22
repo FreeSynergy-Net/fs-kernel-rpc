@@ -9,10 +9,10 @@ repository.workspace = true
 publish = ["freesynergy"]
 
 [dependencies]
-fs-kernel-trusted-path = { path = "../fs-kernel-trusted-path", version = "0.14.5", registry = "freesynergy" }
+fs-kernel-trusted-path = { version = "0.14.5", registry = "freesynergy" }
 fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 capnp = "0.27"
 
 [dev-dependencies]
-fs-kernel-trusted-path = { path = "../fs-kernel-trusted-path", features = ["test-support"] }
+fs-kernel-trusted-path = { version = "0.14.5", registry = "freesynergy", features = ["test-support"] }
 tempfile = "3"

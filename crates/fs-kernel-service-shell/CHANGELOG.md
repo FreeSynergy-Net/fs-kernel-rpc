@@ -2,6 +2,10 @@
 
 Version = tag (`fs-kernel-service-shell-v<x.y.z>`).
 
+## Unreleased
+
+- Changed (breaking, rides 0.16.0; AI-written, Claude Sonnet 5.5, c8; work item #7 slice S1): `edge_way()` takes the Unix way from the crate `fs-os-unix-way` (a dependency on Unix only), no longer from `fs_rpc::UnixWay`.
+
 ## 0.15.0
 
 - Changed (AI-written, Claude Sonnet 5.5, c1; details: root CHANGELOG 0.15.0): `edge_way()` is public and is the ONE way of this system for a program's start (consumers go through it); requires `fs-rpc` and `fs-kernel-way` 0.15.0 and `fs-kernel-trusted-path` 0.14.5.
