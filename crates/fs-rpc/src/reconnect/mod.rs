@@ -7,6 +7,8 @@
 
 mod backoff;
 mod keep;
+mod ports;
 
 pub use backoff::{Backoff, ReconnectTimes};
 pub use keep::{ReconnectEnd, Reconnected, Resync, Session, keep_connected};
+pub use ports::{ReconnectPlan, ReconnectPorts, Timer, TokioTimer};

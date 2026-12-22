@@ -17,7 +17,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use tokio::sync::oneshot;
 
 use super::hold_call::Call;
-use super::{HoldSpec, Reconnected, Resync, RpcError, Session, keep_connected};
+use super::{HoldSpec, ReconnectPlan, Reconnected, Resync, RpcError, Session, keep_connected};
 
 const CLOSE_GRACE: Duration = Duration::from_millis(100);
 
@@ -208,7 +208,7 @@ fn run<C, S>(
             &socket,
             &expected,
             starter.as_ref(),
-            &times,
+            &ReconnectPlan::new(times),
             &session,
             &events,
             async {
