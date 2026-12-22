@@ -12,25 +12,11 @@ use std::io;
 use fs_kernel_way::{Caller, CallerError, CallerSource};
 
 /// The system's id of the user THIS process runs as, in the form of [`Caller::id`]: what a service compares a caller with to
-/// know its own owner. `None` where the system does not say (then nobody is the owner: fail closed).
+/// know its own owner. The ONE source is [`fs_kernel_way::own_caller`] (define once); `None` where the system does not say (then
+/// nobody is the owner: fail closed).
 #[must_use]
 pub fn own_user_id() -> Option<String> {
-    #[cfg(unix)]
-    {
-        Some(rustix::process::geteuid().as_raw().to_string())
-    }
-    #[cfg(windows)]
-    {
-        fs_kernel_trusted_path::windows::sid::me()
-            .ok()?
-            .user
-            .text()
-            .ok()
-    }
-    #[cfg(not(any(unix, windows)))]
-    {
-        None
-    }
+    fs_kernel_way::own_caller().map(|me| me.id().to_owned())
 }
 
 /// The program's side: builds the capability handed to one connection, knowing who is on it.

@@ -30,6 +30,10 @@
 //! needs::<fs_kernel_way::Caller>();
 //! ```
 //!
+//! An outside reader of a caller (a rule, a vault) uses the public getters (`id`, `name`, `pid`, `peer_image`, `connected_at`); the
+//! `compile_fail` row on `Caller::new` is the whole proof that construction is closed, so there is no `Deserialize` and no wire form to
+//! test.
+//!
 //! The control: the public side of a caller works from outside, so the rows above fail for the private function and for no other
 //! reason.
 //!

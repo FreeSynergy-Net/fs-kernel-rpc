@@ -97,3 +97,14 @@ fn a_made_up_caller_has_no_proven_peer_image() {
     assert_eq!(Caller::made_up("1000", None).peer_image(), None);
     assert_eq!(me_as("me").caller().unwrap().peer_image(), None);
 }
+
+/// One source of the fact "who runs this process": the door's `own_user_id` is the id of `own_caller`, and a connection of a
+/// module inside its door (`Caller::in_process`) is never that id.
+#[test]
+fn own_user_id_is_the_id_of_the_own_caller() {
+    let own = fs_kernel_way::own_caller();
+    assert_eq!(own_user_id(), own.as_ref().map(|c| c.id().to_owned()));
+    if let Some(me) = own {
+        assert_ne!(me.id(), Caller::in_process().id());
+    }
+}

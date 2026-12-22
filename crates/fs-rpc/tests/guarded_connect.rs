@@ -128,5 +128,7 @@ fn os_user_is_person_only_for_the_own_id() {
     ] {
         assert_eq!(port.actor(&Caller::made_up(other, None)), Actor::Bot);
     }
+    // The fixed label of a module inside its door is never the owner.
+    assert_eq!(port.actor(&Caller::in_process()), Actor::Bot);
     assert!(id_usable("alice-1") && !id_usable("") && !id_usable("a/b"));
 }
