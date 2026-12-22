@@ -12,6 +12,7 @@ mod name;
 #[cfg(test)]
 mod peer_image_tests;
 mod pipe;
+mod place;
 mod served;
 #[cfg(test)]
 mod tests;
@@ -35,6 +36,7 @@ use fs_kernel_trusted_path::windows::{EndRefused, Ended, PeerExpectation, PeerPr
 use fs_kernel_trusted_path::{ConnectedAt, ImagePath};
 use name::{companion_stem, default_name, pipe_name};
 use pipe::create_pipe;
+use place::{plain, run_dir};
 pub use served::{ServedPipe, ServerPipe};
 pub use way::WindowsWay;
 
@@ -107,33 +109,6 @@ fn caller_gone(error: &io::Error) -> bool {
     error
         .raw_os_error()
         .is_some_and(|c| CALLER_GONE.contains(&c))
-}
-
-/// A folder of this user's own for the files that belong to a pipe: below `%LOCALAPPDATA%`, else in a private folder of the
-/// temporary one.
-fn run_dir() -> PathBuf {
-    let local = std::env::var_os("LOCALAPPDATA")
-        .filter(|v| !v.is_empty())
-        .map(|b| PathBuf::from(b).join("FreeSynergy").join("run"));
-    if let Some(dir) =
-        local.filter(|d| fs_kernel_trusted_path::windows::acl::make_private(d).is_ok())
-    {
-        return dir;
-    }
-    let who = sid::my_sid_text().unwrap_or_default();
-    let dir = std::env::temp_dir().join(format!("FreeSynergy-run-{who}"));
-    // If this fails too, the caller's attempt to make its file says why.
-    let _ = fs_kernel_trusted_path::windows::acl::make_private(&dir);
-    dir
-}
-
-/// `\\?\C:\x` as `C:\x`: what a program shows and compares is the plain form.
-fn plain(path: PathBuf) -> PathBuf {
-    let text = path.to_string_lossy();
-    match text.strip_prefix(r"\\?\") {
-        Some(rest) if !rest.starts_with("UNC\\") => PathBuf::from(rest),
-        _ => path,
-    }
 }
 
 /// Ends the server that holds `path`, if it is a process of this user running `exe`. The process is the one on the other end
