@@ -26,6 +26,7 @@ mod words;
 
 pub use ask_every::{AskEvery, AskEveryProblem};
 pub use doors::DoorStart;
+pub use edge::edge_way;
 pub use name::ModuleName;
 pub use owner::DeclarationFile;
 pub use person_owner::{InstalledOwner, PersonServiceOwner, installation_source, service_program};

@@ -100,6 +100,7 @@ fn is_domain(name: &str) -> bool {
 
 impl ServerOptions {
     /// Read `--socket PATH --data DIR --actor IRI --instance DOMAIN --facet NAME`. `Ok(None)` means help was asked for.
+    /// `way` is the way of this system: a program takes it from `fs_kernel_service_shell::edge_way()`, never names an OS way.
     ///
     /// # Errors
     /// An unknown argument, a missing or empty value, an instance that is no domain, or a location
@@ -163,8 +164,8 @@ impl ServerOptions {
         }))
     }
 
-    /// [`ServerOptions::parse`] of the process arguments. Prints help and exits with 0, or prints the
-    /// problem and exits with 2.
+    /// [`ServerOptions::parse`] of the process arguments (`way` from `fs_kernel_service_shell::edge_way()`). Prints help and exits
+    /// with 0, or prints the problem and exits with 2.
     #[must_use]
     pub fn from_env_or_exit(way: SharedWay, program: &ProviderName) -> Self {
         let binary = format!("fs-{program}-server");
