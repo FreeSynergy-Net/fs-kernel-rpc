@@ -16,9 +16,8 @@ use fs_types::Utc;
 
 use super::filter_door::Sieve;
 use super::hub::hears_of;
-use super::proofs::Beside;
 use super::ruled::{grant, passes};
-use super::wire::{PAGE_LIMIT, admit_invocation, admit_query};
+use super::wire::{PAGE_LIMIT, admit_query};
 use super::{READ_COMMAND, REVERT_COMMAND, Seat, WATCH_COMMAND};
 use crate::page::check_answer;
 
@@ -71,47 +70,6 @@ impl<M: ModuleCore> Conn<M> {
         at: Utc,
     ) -> Result<(), Refusal> {
         grant(self.core.rules(), &Ask::new(cx, command, record, at)).map(|_| ())
-    }
-
-    pub(super) async fn write_steps(
-        &self,
-        mut inv: Invocation,
-        level_two: bool,
-        beside: Beside,
-    ) -> Result<Applied, Refusal> {
-        if !level_two {
-            inv.expect = None;
-            inv.step = None;
-        }
-        let Some(seat) = self.seat.as_deref() else {
-            return Err(Refusal::forbidden("no-person"));
-        };
-        // The borders first: nothing of an over-long call is copied, stamped or handed on.
-        admit_invocation(&inv)?;
-        let cx = seat.context();
-        // The declaration first, before profile and rules: unknown key (its text is cut inside `admit`, the one place),
-        // then a command for people only sent by a bot or a run.
-        let facts = self.core.declared().admit(&inv.command, &cx)?;
-        // An AI seat reads and nothing else; after the audience, so a people-only word still says `human-only`.
-        seat.reads_only(facts)?;
-        // ONE now and ONE stamp per command: kind and activity from the declaration, the arguments of the call, the trail
-        // of the seat's run. The profile is asked about THIS stamp and the module is handed the same one.
-        let at = (self.clock)();
-        let stamped = seat.stamp(facts, inv, at);
-        if let Some(word) = &facts.reads {
-            // A read word never reaches `apply`: the read door answers it.
-            return self.word_steps(seat, word, &stamped, at).await;
-        }
-        // A conflict names fields of THIS record, whatever `by` says.
-        let record = stamped.command().what.record.as_deref();
-        self.ports.clears_stamp(seat, &stamped).await?;
-        self.rules_allow(&cx, &stamped.command().what.command, record, at)?;
-        // The LAST step before `apply`: a command that was refused above used no proof up.
-        self.show(seat, &stamped, &facts.sees, &beside).await?;
-        self.core
-            .apply(&stamped)
-            .await
-            .map_err(|r| self.scrub(&cx, r, record))
     }
 
     /// The ONE door of a read. A `where` is applied HERE, after the cut: the module is asked for the plain page, the read

@@ -26,6 +26,7 @@ use super::attested::Attested;
 use super::conn::Conn;
 use super::proofs::Proofs;
 use super::published::Published;
+use super::pull::BlobLimits;
 use super::read_words::ReadKinds;
 use super::tree_cursors::TreeCursors;
 use super::{Ports, Run, Seat, WatchHub};
@@ -51,6 +52,8 @@ pub struct Guarded<M: ModuleCore> {
     /// What the host proved about the peer of EVERY connection this door serves (a door that serves one known peer, a link, or
     /// a program's own window); never read from a call. Nothing unless the host says so.
     attested: Option<Attested>,
+    /// What one `invokeWithBlob` may pull; nothing unless the host says so (then the door takes no bytes).
+    blob_limits: Option<BlobLimits>,
 }
 
 impl<M: ModuleCore> Guarded<M> {
@@ -85,7 +88,16 @@ impl<M: ModuleCore> Guarded<M> {
             published: Published::default(),
             reads: ReadKinds::default(),
             attested: None,
+            blob_limits: None,
         }
+    }
+
+    /// The same door that takes the bytes of `invokeWithBlob`, one blob at a time inside `limits` (the ceiling and the time come from
+    /// the sheet field of the blob, held to the floors of the door by [`BlobLimits::new`]). Without it the door answers `unsupported`.
+    #[must_use]
+    pub fn with_blob_limits(mut self, limits: BlobLimits) -> Self {
+        self.blob_limits = Some(limits);
+        self
     }
 
     /// The same door whose connections the HOST attests (EVERY connection of this door: never give a module attestation to a door
@@ -148,6 +160,7 @@ impl<M: ModuleCore> Guarded<M> {
                 published: self.published.clone(),
                 reads: self.reads.clone(),
                 attested: self.attested.clone(),
+                blob_limits: self.blob_limits,
             },
             run,
         }
@@ -177,6 +190,7 @@ impl<M: ModuleCore> Guarded<M> {
             forms: self.proofs.forms.clone(),
             cursors: self.cursors.clone(),
             reads: self.reads.clone(),
+            blob_limits: self.blob_limits,
         }
     }
 

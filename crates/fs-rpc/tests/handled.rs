@@ -8,6 +8,7 @@
     clippy::result_large_err
 )]
 
+mod guarded_blob_support;
 mod guarded_support;
 mod handled_support;
 mod typed_support;
@@ -242,5 +243,23 @@ fn an_owner_service_makes_a_person_of_its_own_os_user_only() {
         let seen = spy.seen.borrow();
         let who = seen[0].who();
         assert_eq!((who.actor(), who.person()), (Actor::Person, &person(OWNER)));
+    });
+}
+
+/// A Parts without the byte hook refuses `invokeWithBlob` as `unsupported` (the default), after the gate and without a read.
+#[test]
+fn parts_without_the_hook_refuse_bytes_by_default() {
+    use fs_rpc::BlobLimits;
+    run(async {
+        let (spy, g) = world(Actor::Person);
+        let mut g = g.with_blob_limits(
+            BlobLimits::new(16, std::time::Duration::from_secs(5)).expect("limits"),
+        );
+        let c = connect(&mut g, "alice");
+        let (served, asked) = guarded_blob_support::Served::of(b"abc");
+        let out = guarded_blob_support::send(&c, CREATE, served).await;
+        assert!(out.failed && out.status == 501, "{out:?}");
+        assert_eq!((asked.sizes.get(), asked.reads.get()), (0, 0));
+        assert_eq!(spy.ran(), (0, 0));
     });
 }

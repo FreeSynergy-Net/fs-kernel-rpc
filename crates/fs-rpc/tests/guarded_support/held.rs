@@ -8,7 +8,8 @@ use std::rc::Rc;
 
 use fs_kernel_interfaces::module::{
     Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
-    FeedBreak, Follow, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
+    FeedBreak, Follow, ModuleCore, ModuleRead, Page, PageQuery, PulledBlob, Refusal, RightsRules,
+    StepRef,
 };
 use fs_kernel_interfaces::object::{ConditionMaker, Registry, Stamped};
 use fs_rpc::handled::ReadForms;
@@ -66,6 +67,13 @@ impl<M: ModuleCore> ModuleCore for Shared<M> {
     async fn apply(&self, sent: &Stamped) -> Result<Applied, Refusal> {
         self.0.apply(sent).await
     }
+    async fn apply_with_blob(
+        &self,
+        sent: &Stamped,
+        source: &impl PulledBlob,
+    ) -> Result<Applied, Refusal> {
+        self.0.apply_with_blob(sent, source).await
+    }
     async fn revert(
         &self,
         cleared: ClearedRevert<'_>,
@@ -100,6 +108,12 @@ impl<M: ModuleCore> Held<M> {
 
     pub fn core(&self) -> &Rc<M> {
         &self.core
+    }
+
+    /// [`Guarded::with_blob_limits`], keeping the handle.
+    pub fn with_blob_limits(mut self, limits: fs_rpc::BlobLimits) -> Self {
+        self.guarded = self.guarded.with_blob_limits(limits);
+        self
     }
 
     /// [`Guarded::provable`], keeping the handle.

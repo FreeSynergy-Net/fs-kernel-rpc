@@ -6,6 +6,8 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
+use fs_kernel_interfaces::common_capnp::blob;
+use fs_kernel_interfaces::module::kinds;
 use fs_kernel_interfaces::module::{
     Applied, Blob, ChangePage, ChangesQuery, Context, Follow, Invocation, ModuleCore, Page,
     PageQuery, Refusal, StepRef,
@@ -64,6 +66,20 @@ impl<M: ModuleCore> Conn<M> {
         beside: Beside,
     ) -> Result<Applied, Refusal> {
         let out = self.write_steps(inv, level_two, beside).await;
+        out.map_err(leaving)
+    }
+
+    /// A write WITH bytes: a door that was given no limits takes none (`unsupported`, nothing read, nothing stamped).
+    pub(super) async fn write_with_blob(
+        &self,
+        inv: Invocation,
+        source: blob::Client,
+        beside: Beside,
+    ) -> Result<Applied, Refusal> {
+        let Some(limits) = self.blob_limits else {
+            return Err(leaving(Refusal::saying(&kinds::UNSUPPORTED, "")));
+        };
+        let out = self.write_blob_steps(inv, beside, source, limits).await;
         out.map_err(leaving)
     }
 

@@ -99,6 +99,7 @@ pub use guarded::{
     SecretMarks, StopKi, StopKiPulled,
 };
 pub use guarded::{Attested, BadSeatProfiles, SeatProfiles, Shipped, ShippedProfiles};
+pub use guarded::{BlobLimits, DOOR_BLOB_MAX_BYTES, DOOR_BLOB_MAX_TIME};
 pub use guarded::{
     NEIGHBOUR_READ, NeighbourMark, NeighbourRead, NotSetUpYet, Reader, ReaderList, Readiness,
     ReadsAt, socket_neighbours,

@@ -14,10 +14,10 @@ fake = []
 
 [dependencies]
 fs-types = { version = "0.2.1", registry = "freesynergy", features = ["ucum"] }
-fs-kernel-interfaces = { version = "0.8", registry = "freesynergy" }
+fs-kernel-interfaces = { version = "0.8.4", registry = "freesynergy" }
 
 [dev-dependencies]
-fs-kernel-interfaces = { version = "0.8", registry = "freesynergy", features = ["fake"] }
+fs-kernel-interfaces = { version = "0.8.4", registry = "freesynergy", features = ["fake"] }
 # The kit tests (`tests/kit.rs`, `tests/kit_security.rs`) use `MemoryUnit`: the crate asks for its own `fake` feature in the test build, so a plain
 # `cargo test --workspace` compiles them without `--features fake`.
 fs-record-words = { path = ".", features = ["fake"] }

@@ -188,6 +188,27 @@ impl ModuleCore for Notes {
         Ok(self.undo.made_by.borrow().clone())
     }
 
+    /// The bytes of `note.create` and the like: size asked TWICE (the door answers the second from its memory), then read in
+    /// chunks of four; what came is kept with the stamp.
+    async fn apply_with_blob(
+        &self,
+        sent: &Stamped,
+        source: &impl PulledBlob,
+    ) -> Result<Applied, Refusal> {
+        let (first, second) = (source.size().await?, source.size().await?);
+        assert_eq!(first.bytes, second.bytes);
+        let mut got = Vec::new();
+        loop {
+            let part = source.read(got.len() as u64, 4).await?;
+            if part.is_empty() {
+                break;
+            }
+            got.extend(part);
+        }
+        self.blobs.borrow_mut().push((sent.clone(), got));
+        Ok(Applied::default())
+    }
+
     async fn revert(
         &self,
         cleared: ClearedRevert<'_>,

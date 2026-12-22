@@ -44,6 +44,7 @@ impl<M: ModuleCore> Conn<M> {
             forms: self.forms.clone(),
             cursors: self.cursors.clone(),
             reads: self.reads.clone(),
+            blob_limits: self.blob_limits,
         })
     }
 }

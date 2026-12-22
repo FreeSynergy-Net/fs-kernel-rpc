@@ -7,7 +7,8 @@
 use fs_kernel_interfaces::module::kinds;
 use fs_kernel_interfaces::module::{
     Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
-    FeedBreak, Follow, ModuleCore, ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
+    FeedBreak, Follow, ModuleCore, ModuleRead, Page, PageQuery, PulledBlob, Refusal, RightsRules,
+    StepRef,
 };
 use fs_kernel_interfaces::object::{ConditionMaker, Registry, Stamped};
 use fs_types::Utc;
@@ -103,6 +104,15 @@ impl<P: Parts> ModuleCore for Handled<P> {
         };
         let unit = self.parts.unit(sent.who());
         handler.run(&unit, sent).await
+    }
+
+    /// The bytes go to the parts as they are: the door has stamped and limited them already.
+    async fn apply_with_blob(
+        &self,
+        sent: &Stamped,
+        source: &impl PulledBlob,
+    ) -> Result<Applied, Refusal> {
+        self.parts.apply_with_blob(sent, source).await
     }
 
     async fn revert(

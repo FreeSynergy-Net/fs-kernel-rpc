@@ -1,7 +1,7 @@
 //! Until the wire has `prove` and `redeem` (OE-2) NO proof is issued or redeemed over a socket, also not for a module
 //! that proves a kind to its linked callers.
 //!
-//! Pattern: Test (a real Unix socket). The contract on the wire ends at `tree` (`@10`): a call past it is
+//! Pattern: Test (a real Unix socket). The contract on the wire ends at `invokeWithBlob` (`@12`): a call past it is
 //! `unimplemented`. When OE-2 appends the two methods, this test turns red and the peer check has to be there first.
 #![cfg(unix)]
 #![allow(clippy::field_reassign_with_default, clippy::unused_async_trait_impl)]
@@ -19,7 +19,7 @@ use guarded_support::client::{ports, run};
 use guarded_support::{Notes, Rules};
 
 /// The first method id the wire does not have.
-const PAST_THE_LAST: u16 = 12;
+const PAST_THE_LAST: u16 = 13;
 
 #[test]
 fn a_socket_connection_has_no_method_for_a_proof() {

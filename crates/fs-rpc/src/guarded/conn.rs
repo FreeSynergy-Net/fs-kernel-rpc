@@ -13,8 +13,9 @@ use std::rc::Rc;
 use fs_kernel_interfaces::formsource_capnp::form_source::{
     BlobParams, BlobResults, ChangesParams, ChangesResults, HelloParams, HelloResults,
     IntroduceParams, IntroduceResults, InvokeIfParams, InvokeIfResults, InvokeParams,
-    InvokeResults, NarrowToAiParams, NarrowToAiResults, PageParams, PageResults, RevertParams,
-    RevertResults, Server, TreeParams, TreeResults, WatchParams, WatchResults,
+    InvokeResults, InvokeWithBlobParams, InvokeWithBlobResults, NarrowToAiParams,
+    NarrowToAiResults, PageParams, PageResults, RevertParams, RevertResults, Server, TreeParams,
+    TreeResults, WatchParams, WatchResults,
 };
 use fs_kernel_interfaces::module::{
     ChangesQuery, Claimed, ModuleCore, PageQuery, Refusal, RevisionToken,
@@ -23,6 +24,7 @@ use fs_kernel_interfaces::module::{
 use super::blob::Bytes;
 use super::exits::leaving;
 use super::proofs::{Beside, RecordForms};
+use super::pull::BlobLimits;
 use super::read_words::ReadKinds;
 use super::seat::Seat;
 use super::tree_cursors::TreeCursors;
@@ -53,6 +55,8 @@ pub(super) struct Conn<M: ModuleCore> {
     pub(super) cursors: Rc<TreeCursors>,
     /// The kinds whose read words the door answers, with their forms.
     pub(super) reads: ReadKinds,
+    /// What one `invokeWithBlob` may pull; `None`: this door takes no bytes (refused `unsupported` before anything is read).
+    pub(super) blob_limits: Option<BlobLimits>,
 }
 
 /// An answer of a write: `failed` + `problem`; a refusal leaves `result` empty.
@@ -175,6 +179,26 @@ impl<M: ModuleCore> Server for Conn<M> {
         let step = read_step(p.get_step()?)?;
         inv.step = (!(step.run.is_empty() && step.step.is_empty())).then_some(step);
         let outcome = self.write(inv, true, Beside::nothing()).await;
+        answer!(results, &outcome);
+        if let Some(c) = outcome.as_ref().err().and_then(Refusal::clash) {
+            write_conflict(results.get().init_conflict(), c)?;
+        }
+        Ok(())
+    }
+
+    async fn invoke_with_blob(
+        self: Rc<Self>,
+        params: InvokeWithBlobParams,
+        mut results: InvokeWithBlobResults,
+    ) -> Result<(), capnp::Error> {
+        let p = params.get()?;
+        let mut inv = invocation(p.get_command()?, p.get_record()?, p.get_args()?)?;
+        inv.expect = RevisionToken::from_wire_text(&name(p.get_expect()?)?);
+        let step = read_step(p.get_step()?)?;
+        inv.step = (!(step.run.is_empty() && step.step.is_empty())).then_some(step);
+        // Holding the capability reads nothing from it; the gate runs before the first call on it.
+        let source = p.get_source()?;
+        let outcome = self.write_with_blob(inv, source, Beside::nothing()).await;
         answer!(results, &outcome);
         if let Some(c) = outcome.as_ref().err().and_then(Refusal::clash) {
             write_conflict(results.get().init_conflict(), c)?;

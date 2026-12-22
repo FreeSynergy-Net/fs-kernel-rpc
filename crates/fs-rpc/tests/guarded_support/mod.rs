@@ -27,7 +27,8 @@ use std::{cell::RefCell, collections::HashMap};
 use fs_kernel_interfaces::module::{
     Applied, Blob, ChangeFeed, ChangeKind, ChangePage, ChangeRef, ChangesQuery, ClearedRevert,
     Conflict, Context, Declaration, FeedBreak, FieldClash, Follow, Invocation, ModuleCore,
-    ModuleRead, Origin, Page, PageQuery, RecordView, Refusal, RightsRules, StepRef, Value,
+    ModuleRead, Origin, Page, PageQuery, PulledBlob, RecordView, Refusal, RightsRules, StepRef,
+    Value,
 };
 use fs_kernel_interfaces::object::Stamped;
 use fs_types::{BasicValue, Utc};
@@ -66,6 +67,8 @@ pub struct Notes {
     sinks: RefCell<Vec<ChangeFeed>>,
     /// How often `apply` ran, and the contexts it saw.
     pub applied: RefCell<Vec<Context>>,
+    /// What `apply_with_blob` pulled, with the stamp it was handed.
+    pub blobs: RefCell<Vec<(Stamped, Vec<u8>)>>,
     /// The stamps `apply` was handed, whole.
     pub sent: RefCell<Vec<Stamped>>,
     pub declared: Declaration,
@@ -91,6 +94,7 @@ impl Notes {
             log: RefCell::default(),
             sinks: RefCell::default(),
             applied: RefCell::default(),
+            blobs: RefCell::default(),
             sent: RefCell::default(),
             declared: declaration(),
             provider: "test.notes",
