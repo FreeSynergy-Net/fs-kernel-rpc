@@ -5,10 +5,10 @@
 //! answers on is ever removed; dropping the [`BoundSocket`] removes the socket while still holding
 //! the lock, so it can never remove a successor's.
 
-use std::fs::{DirBuilder, File, OpenOptions, TryLockError};
+use std::fs::{File, OpenOptions, TryLockError};
 use std::future::Future;
 use std::io;
-use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt};
+use std::os::unix::fs::{FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
 use rustix::io::Errno;
@@ -17,6 +17,8 @@ use tokio::net::{UnixListener, UnixStream};
 use futures::future::LocalBoxFuture;
 
 use super::endpoint::{Accepted, Endpoint};
+use fs_kernel_trusted_path::create_private;
+
 use super::unix_dir::{check_ancestors, prepare_private};
 use crate::datadir::DataDirError;
 use fs_kernel_way::{Arrival, Link, Listener};
@@ -61,14 +63,6 @@ fn already_running(path: &Path) -> io::Error {
         io::ErrorKind::AddrInUse,
         format!("already running on {}", path.display()),
     )
-}
-
-/// Create a directory and the missing ones above it for this user alone, whatever the umask.
-pub(super) fn create_private(dir: &Path) -> io::Result<()> {
-    if dir.exists() {
-        return Ok(());
-    }
-    DirBuilder::new().recursive(true).mode(0o700).create(dir)
 }
 
 fn refuse(d: &Path) -> io::Error {
