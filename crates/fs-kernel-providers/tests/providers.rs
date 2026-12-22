@@ -6,17 +6,16 @@ use std::fs;
 use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use fs_kernel_providers::{
-    Clock, InstalledProviders, Journal, Providers, REREAD_AFTER, Refused, Why,
-};
+use fs_kernel_providers::{InstalledProviders, Journal, Providers, REREAD_AFTER, Refused, Why};
 use fs_kernel_trusted_path::{FileRefusal, SystemPlaces};
+use fs_kernel_types::Monotonic;
 use fs_kernel_types::describe::{TypeDescription, TypeRegistry};
 use fs_kernel_types::types_capnp::type_catalog::describe_results;
 
 #[derive(Clone)]
-struct Hand(Arc<Mutex<Instant>>);
+struct Hand(Arc<Mutex<Duration>>);
 
 impl Hand {
     fn forward(&self, by: Duration) {
@@ -24,8 +23,8 @@ impl Hand {
     }
 }
 
-impl Clock for Hand {
-    fn now(&self) -> Instant {
+impl Monotonic for Hand {
+    fn elapsed(&self) -> Duration {
         *self.0.lock().unwrap()
     }
 }
@@ -70,7 +69,7 @@ impl World {
         mode(&tmp.path().join("modules"), 0o755);
         Self {
             tmp,
-            clock: Hand(Arc::new(Mutex::new(Instant::now()))),
+            clock: Hand(Arc::new(Mutex::new(Duration::ZERO))),
             lines: Lines::default(),
         }
     }

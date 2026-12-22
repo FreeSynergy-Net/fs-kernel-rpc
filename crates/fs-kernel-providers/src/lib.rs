@@ -15,6 +15,6 @@ mod repository;
 mod scan;
 mod table;
 
-pub use ports::{Clock, Journal, Stderr, SystemClock};
+pub use ports::{Journal, Stderr};
 pub use repository::{InstalledProviders, REREAD_AFTER};
 pub use table::{ProviderTable, Providers, Refused, Why};

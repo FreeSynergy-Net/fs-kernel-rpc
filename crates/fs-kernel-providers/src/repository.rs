@@ -2,11 +2,12 @@
 
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use fs_kernel_trusted_path::{SystemPlaces, system_modules_dir};
+use fs_kernel_types::{Monotonic, SystemMonotonic};
 
-use crate::ports::{Clock, Journal, Stderr, SystemClock};
+use crate::ports::{Journal, Stderr};
 use crate::scan::scan;
 use crate::table::{ProviderTable, Providers};
 
@@ -16,14 +17,14 @@ pub const REREAD_AFTER: Duration = Duration::from_secs(10);
 
 struct Reading {
     table: ProviderTable,
-    at: Instant,
+    at: Duration,
 }
 
 /// The providers of the installed modules of this system.
 pub struct InstalledProviders {
     modules: Option<PathBuf>,
     places: SystemPlaces,
-    clock: Box<dyn Clock>,
+    clock: Box<dyn Monotonic>,
     journal: Box<dyn Journal>,
     last: Mutex<Reading>,
 }
@@ -35,7 +36,7 @@ impl InstalledProviders {
         Self::new(
             system_modules_dir(),
             SystemPlaces::standard(),
-            Box::new(SystemClock),
+            Box::new(SystemMonotonic::start()),
             Box::new(Stderr),
         )
     }
@@ -46,10 +47,10 @@ impl InstalledProviders {
     pub fn new(
         modules: Option<PathBuf>,
         places: SystemPlaces,
-        clock: Box<dyn Clock>,
+        clock: Box<dyn Monotonic>,
         journal: Box<dyn Journal>,
     ) -> Self {
-        let at = clock.now();
+        let at = clock.elapsed();
         let table = read(modules.as_ref(), &places, journal.as_ref());
         Self {
             modules,
@@ -86,8 +87,8 @@ impl Providers for InstalledProviders {
         if let Some(module) = last.table.get(kind) {
             return Some(module.to_owned());
         }
-        let now = self.clock.now();
-        if now.saturating_duration_since(last.at) < REREAD_AFTER {
+        let now = self.clock.elapsed();
+        if now.saturating_sub(last.at) < REREAD_AFTER {
             return None;
         }
         last.table = read(self.modules.as_ref(), &self.places, self.journal.as_ref());

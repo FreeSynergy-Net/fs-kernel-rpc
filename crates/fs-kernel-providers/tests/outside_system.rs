@@ -3,8 +3,9 @@
 
 use std::fs;
 
-use fs_kernel_providers::{InstalledProviders, Providers, Refused, Stderr, SystemClock, Why};
+use fs_kernel_providers::{InstalledProviders, Providers, Refused, Stderr, Why};
 use fs_kernel_trusted_path::{FileRefusal, SystemPlaces};
+use fs_kernel_types::SystemMonotonic;
 
 #[test]
 fn a_types_bin_outside_the_system_places_is_refused() {
@@ -16,7 +17,7 @@ fn a_types_bin_outside_the_system_places_is_refused() {
     let providers = InstalledProviders::new(
         Some(modules),
         SystemPlaces::standard(),
-        Box::new(SystemClock),
+        Box::new(SystemMonotonic::start()),
         Box::new(Stderr),
     );
     assert_eq!(providers.provider("Person"), None);
