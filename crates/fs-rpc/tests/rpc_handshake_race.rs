@@ -1,7 +1,9 @@
 //! Two clients at once after an update (two windows): one new server, both connect.
 #![cfg(unix)]
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::sync::atomic::Ordering;
 
 use fs_kernel_interfaces::common_capnp::blob;
@@ -35,7 +37,7 @@ fn two_clients_at_once_after_an_update_end_with_one_new_server() {
                         Ok(())
                     };
                     let c = connect_matching::<blob::Client>(
-                        &socket,
+                        &at(&socket),
                         &Expected::new("0.0.3"),
                         &starter,
                     )
@@ -53,11 +55,11 @@ fn two_clients_at_once_after_an_update_end_with_one_new_server() {
     tokio::task::LocalSet::new().block_on(&rt, async {
         // The new server still runs, and is the matching one.
         let never = || -> std::io::Result<()> { panic!("must not restart") };
-        let c = connect_matching::<blob::Client>(&socket, &Expected::new("0.0.3"), &never)
+        let c = connect_matching::<blob::Client>(&at(&socket), &Expected::new("0.0.3"), &never)
             .await
             .unwrap();
         drop(c);
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
     old.wait().unwrap();

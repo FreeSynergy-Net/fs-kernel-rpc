@@ -1,9 +1,11 @@
 //! The program name in `Expected`: a server of another program is never stopped or replaced (a wrong `--socket`).
 #![cfg(unix)]
 
+mod reach_support;
 mod typed_support;
 use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{Expected, HandshakeError, connect_matching, stop_server};
+use reach_support::at;
 
 mod handshake_support;
 use handshake_support::*;
@@ -18,7 +20,7 @@ fn a_server_of_another_program_is_left_alone() {
     tokio::task::LocalSet::new().block_on(&rt, async {
         let never = || -> std::io::Result<()> { panic!("must not start anything") };
         let expected = Expected::new("0.0.9").with_program("fs-people"); // other version AND other program
-        let e = connect_matching::<blob::Client>(&socket, &expected, &never)
+        let e = connect_matching::<blob::Client>(&at(&socket), &expected, &never)
             .await
             .err()
             .unwrap();
@@ -38,8 +40,7 @@ fn a_server_of_another_program_is_left_alone() {
             other => panic!("{other}"),
         }
         // Still running, untouched.
-        let c = connect_matching::<blob::Client>(
-            &socket,
+        let c = connect_matching::<blob::Client>(&at(&socket),
             &Expected::new("0.0.3").with_program("test"),
             &never,
         )
@@ -47,12 +48,12 @@ fn a_server_of_another_program_is_left_alone() {
         .unwrap();
         assert_eq!(seven(&c.client).await, 7);
         // No name expected: as before.
-        let c2 = connect_matching::<blob::Client>(&socket, &Expected::new("0.0.3"), &never)
+        let c2 = connect_matching::<blob::Client>(&at(&socket), &Expected::new("0.0.3"), &never)
             .await
             .unwrap();
         assert_eq!(seven(&c2.client).await, 7);
         drop((c, c2));
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
 }

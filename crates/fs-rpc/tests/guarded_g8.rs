@@ -13,6 +13,7 @@
 #![allow(clippy::result_large_err)] // `module::Refusal` is the error type of the contract `ModuleCore`
 mod filter_support;
 mod guarded_support;
+mod reach_support;
 mod typed_support;
 
 use crate::typed_support::AllowAll;

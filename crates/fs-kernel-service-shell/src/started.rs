@@ -8,8 +8,8 @@
 
 use std::io;
 
-use fs_kernel_types::{CheckedName as _, PersonRef};
-use fs_rpc::{OsUserIsPerson, Serving, Start, default_socket, socket_neighbours};
+use fs_kernel_types::PersonRef;
+use fs_rpc::{OsUserIsPerson, Reach, Serving, SharedWay, Start, socket_neighbours};
 
 use crate::DoorStart;
 use fs_rpc::PrivateDataDir;
@@ -23,6 +23,7 @@ pub(crate) fn start_value<S: DoorStart>(
     data: &PrivateDataDir,
     serving: &Serving,
     me: Option<PersonRef>,
+    way: &SharedWay,
 ) -> io::Result<Start> {
     let mut value = Start::new(data.clone(), OsUserIsPerson).with_serving(serving);
     if let Some(me) = me {
@@ -32,7 +33,7 @@ pub(crate) fn start_value<S: DoorStart>(
     let neighbours = socket_neighbours(
         &service.provider(),
         &service.reads_at(),
-        |module| default_socket(module.as_str()),
+        |module| Reach::default_of(way.clone(), module),
         move |line| eprintln!("{program}: {line}"),
     )?;
     Ok(value.with_neighbours(neighbours))

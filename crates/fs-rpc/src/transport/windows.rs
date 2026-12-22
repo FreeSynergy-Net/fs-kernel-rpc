@@ -1,5 +1,5 @@
 //! Where a program listens, on Windows: a named pipe `\\.\pipe\freesynergy-<sid>-<program>`, `<sid>` being the security
-//! identifier of the user. The Windows side of [`Endpoint`].
+//! identifier of the user. Besides the way itself (`windows/way.rs`), the per-system places and process jobs of Windows.
 //!
 //! Pattern: Factory + RAII — [`bind_socket`] builds a [`BoundSocket`]. The first-instance rule of named pipes decides who owns
 //! the name (a second start fails, like the lock file on Unix), and the pipe goes with the last handle, so there is no file to
@@ -28,7 +28,6 @@ use tokio::sync::Mutex;
 
 use futures::future::LocalBoxFuture;
 
-use super::endpoint::{Accepted, Endpoint};
 use crate::datadir::DataDirError;
 use fs_kernel_trusted_path::windows::sid;
 use fs_kernel_trusted_path::windows::{EndRefused, Ended, PeerExpectation, PeerProcess};
@@ -71,14 +70,6 @@ pub struct BoundSocket {
     next: Mutex<Option<NamedPipeServer>>,
 }
 
-impl BoundSocket {
-    /// The socket's path, as it was given.
-    #[must_use]
-    pub fn path(&self) -> &Path {
-        &self.path
-    }
-}
-
 fn already_running(path: &Path) -> io::Error {
     io::Error::new(
         io::ErrorKind::AddrInUse,
@@ -118,7 +109,7 @@ fn caller_gone(error: &io::Error) -> bool {
 /// [`EndRefused`]: nothing connects (no server, or every instance of the pipe is busy), another user, another program file,
 /// this very process, or the system's refusal. In every case nothing was ended.
 pub(crate) async fn end_server_holding(path: &Path, exe: &Path) -> Result<Ended, EndRefused> {
-    let client = Windows::connect(path).await.map_err(EndRefused::System)?;
+    let client = connect(path).await.map_err(EndRefused::System)?;
     end_peer_of(&client, exe)
 }
 
@@ -134,142 +125,126 @@ fn end_peer_of(
         .terminate(&expected)
 }
 
-/// The Windows transport.
-pub struct Windows;
+pub(crate) fn companion(socket: &Path, extension: &str) -> PathBuf {
+    let stem = my_pipe_name(socket).map_or_else(
+        |_| companion_stem(&socket.to_string_lossy()),
+        |n| companion_stem(&n),
+    );
+    run_dir().join(format!("{stem}.{extension}"))
+}
 
-impl Endpoint for Windows {
-    type ServerStream = ServedPipe;
-    type ClientStream = NamedPipeClient;
-    type Bound = BoundSocket;
+pub(crate) fn default_data_dir(program: &str) -> Option<PathBuf> {
+    let base = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty())?;
+    Some(PathBuf::from(base).join("FreeSynergy").join(program))
+}
 
-    fn default_socket(program: &str) -> Option<PathBuf> {
-        default_socket(program)
-    }
+pub(crate) fn prepare_data_dir(dir: &Path) -> Result<PathBuf, DataDirError> {
+    fs_kernel_trusted_path::windows::acl::make_private(dir)?;
+    Ok(dir.canonicalize().map(plain)?)
+}
 
-    fn companion(socket: &Path, extension: &str) -> PathBuf {
-        let stem = my_pipe_name(socket).map_or_else(
-            |_| companion_stem(&socket.to_string_lossy()),
-            |n| companion_stem(&n),
-        );
-        run_dir().join(format!("{stem}.{extension}"))
-    }
+// A bare number can never end a process here (it may belong to another process by now): the number is not given out,
+// and ending goes through `end_server_holding`, which acts on the process handle itself.
+#[allow(clippy::unused_async)] // the same shape as the Unix side, which asks the socket
+pub(crate) async fn server_pid(_path: &Path) -> io::Result<Option<u32>> {
+    Ok(None)
+}
 
-    fn default_data_dir(program: &str) -> Option<PathBuf> {
-        let base = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty())?;
-        Some(PathBuf::from(base).join("FreeSynergy").join(program))
-    }
+pub(crate) fn terminate(_pid: u32) -> io::Result<()> {
+    Err(io::Error::new(
+        io::ErrorKind::Unsupported,
+        "Windows does not end a process by its number; see end_server_holding",
+    ))
+}
 
-    fn prepare_data_dir(dir: &Path) -> Result<PathBuf, DataDirError> {
-        fs_kernel_trusted_path::windows::acl::make_private(dir)?;
-        Ok(dir.canonicalize().map(plain)?)
-    }
-
-    async fn bind(path: &Path) -> io::Result<BoundSocket> {
-        bind_socket(path).await
-    }
-
-    async fn accept(bound: &BoundSocket) -> io::Result<Accepted<ServedPipe>> {
-        let mut slot = bound.next.lock().await;
-        if slot.is_none() {
-            match create_pipe(&bound.name, false) {
-                Ok(instance) => *slot = Some(instance),
-                Err(_) => return Ok(Accepted::Pause),
+pub(crate) async fn connect(path: &Path) -> io::Result<NamedPipeClient> {
+    let name = my_pipe_name(path)?;
+    let (mut busy, mut missing) = (0, 0);
+    let client = loop {
+        match ClientOptions::new().open(&name) {
+            Err(e) if e.raw_os_error() == Some(PIPE_BUSY) && busy < 100 => {
+                busy += 1;
+                tokio::time::sleep(Duration::from_millis(50)).await;
             }
+            Err(e) if e.kind() == io::ErrorKind::NotFound && missing < NOT_FOUND_TRIES => {
+                missing += 1;
+                tokio::time::sleep(NOT_FOUND_WAIT).await;
+            }
+            Err(e) if e.raw_os_error() == Some(PIPE_BUSY) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    format!("{} is busy", path.display()),
+                ));
+            }
+            other => break other?,
         }
-        let Some(instance) = slot.as_ref() else {
-            return Ok(Accepted::Pause);
-        };
-        // The moment of the accept, read from the precise clock as soon as the client is connected.
-        let connected_at = match instance.connect().await {
-            Ok(()) => ConnectedAt::now(),
-            Err(e) if caller_gone(&e) => {
-                // This instance is spent: a new one takes its place.
-                *slot = None;
-                return Ok(Accepted::Skip);
-            }
-            Err(e) => return Err(e),
-        };
-        // The next instance exists before this one is handed over, so the name is never without one for longer than this;
-        // if the system cannot make it now, the next `accept` pauses and tries again.
-        let next = create_pipe(&bound.name, false).ok();
-        let Some(served) = std::mem::replace(&mut *slot, next) else {
-            return Ok(Accepted::Pause);
-        };
-        if sid::client_is_me(&served) {
-            Ok(Accepted::Peer(ServedPipe::new(served, connected_at)))
-        } else {
-            Ok(Accepted::Skip)
+    };
+    if !sid::server_is_me(&client) {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            format!("{} is served by another user", path.display()),
+        ));
+    }
+    Ok(client)
+}
+
+pub(crate) fn stop_signal() -> io::Result<impl Future<Output = ()>> {
+    use tokio::signal::windows::{ctrl_break, ctrl_c, ctrl_close, ctrl_shutdown};
+    // Registered now, so a stop that comes while the program opens its store is remembered.
+    let (mut c, mut b) = (ctrl_c()?, ctrl_break()?);
+    let (mut close, mut shutdown) = (ctrl_close()?, ctrl_shutdown()?);
+    Ok(async move {
+        tokio::select! {
+            _ = c.recv() => {}
+            _ = b.recv() => {}
+            _ = close.recv() => {}
+            _ = shutdown.recv() => {}
+        }
+    })
+}
+
+/// The next caller of the pipe: a served pipe of this user, a skip, or a pause.
+pub(crate) async fn accept(bound: &BoundSocket) -> io::Result<Arrival<ServedPipe>> {
+    let mut slot = bound.next.lock().await;
+    if slot.is_none() {
+        match create_pipe(&bound.name, false) {
+            Ok(instance) => *slot = Some(instance),
+            Err(_) => return Ok(Arrival::Pause),
         }
     }
-
-    // A bare number can never end a process here (it may belong to another process by now): the number is not given out,
-    // and ending goes through `end_server_holding`, which acts on the process handle itself.
-    #[allow(clippy::unused_async_trait_impl)] // the trait says async; a pipe has nothing to ask
-    async fn server_pid(_path: &Path) -> io::Result<Option<u32>> {
-        Ok(None)
-    }
-
-    fn terminate(_pid: u32) -> io::Result<()> {
-        Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "Windows does not end a process by its number; see end_server_holding",
-        ))
-    }
-
-    async fn connect(path: &Path) -> io::Result<NamedPipeClient> {
-        let name = my_pipe_name(path)?;
-        let (mut busy, mut missing) = (0, 0);
-        let client = loop {
-            match ClientOptions::new().open(&name) {
-                Err(e) if e.raw_os_error() == Some(PIPE_BUSY) && busy < 100 => {
-                    busy += 1;
-                    tokio::time::sleep(Duration::from_millis(50)).await;
-                }
-                Err(e) if e.kind() == io::ErrorKind::NotFound && missing < NOT_FOUND_TRIES => {
-                    missing += 1;
-                    tokio::time::sleep(NOT_FOUND_WAIT).await;
-                }
-                Err(e) if e.raw_os_error() == Some(PIPE_BUSY) => {
-                    return Err(io::Error::new(
-                        io::ErrorKind::TimedOut,
-                        format!("{} is busy", path.display()),
-                    ));
-                }
-                other => break other?,
-            }
-        };
-        if !sid::server_is_me(&client) {
-            return Err(io::Error::new(
-                io::ErrorKind::PermissionDenied,
-                format!("{} is served by another user", path.display()),
-            ));
+    let Some(instance) = slot.as_ref() else {
+        return Ok(Arrival::Pause);
+    };
+    // The moment of the accept, read from the precise clock as soon as the client is connected.
+    let connected_at = match instance.connect().await {
+        Ok(()) => ConnectedAt::now(),
+        Err(e) if caller_gone(&e) => {
+            // This instance is spent: a new one takes its place.
+            *slot = None;
+            return Ok(Arrival::Skip);
         }
-        Ok(client)
-    }
-
-    fn stop_signal() -> io::Result<impl Future<Output = ()>> {
-        use tokio::signal::windows::{ctrl_break, ctrl_c, ctrl_close, ctrl_shutdown};
-        // Registered now, so a stop that comes while the program opens its store is remembered.
-        let (mut c, mut b) = (ctrl_c()?, ctrl_break()?);
-        let (mut close, mut shutdown) = (ctrl_close()?, ctrl_shutdown()?);
-        Ok(async move {
-            tokio::select! {
-                _ = c.recv() => {}
-                _ = b.recv() => {}
-                _ = close.recv() => {}
-                _ = shutdown.recv() => {}
-            }
-        })
+        Err(e) => return Err(e),
+    };
+    // The next instance exists before this one is handed over, so the name is never without one for longer than this;
+    // if the system cannot make it now, the next `accept` pauses and tries again.
+    let next = create_pipe(&bound.name, false).ok();
+    let Some(served) = std::mem::replace(&mut *slot, next) else {
+        return Ok(Arrival::Pause);
+    };
+    if sid::client_is_me(&served) {
+        Ok(Arrival::Peer(ServedPipe::new(served, connected_at)))
+    } else {
+        Ok(Arrival::Skip)
     }
 }
 
 impl Listener for BoundSocket {
     fn accept(&self) -> LocalBoxFuture<'_, io::Result<Arrival<Box<dyn Link>>>> {
         Box::pin(async move {
-            Ok(match Windows::accept(self).await? {
-                Accepted::Peer(pipe) => Arrival::Peer(Box::new(pipe) as Box<dyn Link>),
-                Accepted::Skip => Arrival::Skip,
-                Accepted::Pause => Arrival::Pause,
+            Ok(match accept(self).await? {
+                Arrival::Peer(pipe) => Arrival::Peer(Box::new(pipe) as Box<dyn Link>),
+                Arrival::Skip => Arrival::Skip,
+                Arrival::Pause => Arrival::Pause,
             })
         })
     }

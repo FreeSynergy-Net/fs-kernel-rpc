@@ -5,6 +5,7 @@
 
 mod guarded_support;
 mod linked_support;
+mod reach_support;
 mod typed_support;
 
 use fs_kernel_interfaces::module::Actor;

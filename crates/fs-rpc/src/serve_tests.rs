@@ -9,8 +9,9 @@ use capnp_rpc::new_client;
 use fs_kernel_interfaces::tasks_capnp::tasks;
 use tokio::sync::oneshot;
 
-use super::{ReadLimits, accept_until, bind_socket, connect};
+use super::{ReadLimits, accept_until, connect};
 use crate::transport::{PerConnection, bootstrap_for};
+use crate::way::test_at;
 use fs_kernel_way::{Caller, CallerError, CallerSource};
 
 /// Where the test server listens: a file in a temp folder on Unix, a pipe name of its own on Windows.
@@ -68,12 +69,12 @@ fn a_connection_whose_caller_is_not_told_is_dropped_and_refused_is_called_for_ea
         .build()
         .unwrap();
     let log = tokio::task::LocalSet::new().block_on(&rt, async {
-        let bound = bind_socket(&path).await.unwrap();
+        let bound = test_at(&path).listen().await.unwrap();
         let (stop, stopped) = oneshot::channel::<()>();
         let task = tokio::task::spawn_local(async move {
             let mut per = Log::default();
             let served = accept_until(
-                &bound,
+                &*bound,
                 |_| bootstrap_for(&Unknown, &mut per),
                 async {
                     let _ = stopped.await;
@@ -84,7 +85,7 @@ fn a_connection_whose_caller_is_not_told_is_dropped_and_refused_is_called_for_ea
             (served, per)
         });
         for _ in 0..3 {
-            let conn = connect::<tasks::Client>(&path).await.unwrap();
+            let conn = connect::<tasks::Client>(&test_at(&path)).await.unwrap();
             // Nothing is served to it: the connection ends instead of answering.
             let answer = conn.client.items_request().send().promise.await;
             assert!(answer.is_err(), "a dropped connection answered");

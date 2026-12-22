@@ -25,17 +25,20 @@ pub(super) struct Guard {
     thread: Option<JoinHandle<()>>,
 }
 
-pub(super) fn open(socket: &std::path::Path, shared: &Arc<Shared>) -> io::Result<(PathBuf, Guard)> {
+pub(super) fn open(
+    socket: &crate::way::Reach,
+    shared: &Arc<Shared>,
+) -> io::Result<(PathBuf, Guard)> {
     open_with(socket, shared, beat::CLIENT_IS_ME)
 }
 
 /// [`open`] with the check of the client as an argument (the test of the refusal gives a check that says no).
 pub(super) fn open_with(
-    socket: &std::path::Path,
+    socket: &crate::way::Reach,
     shared: &Arc<Shared>,
     admit: Admit,
 ) -> io::Result<(PathBuf, Guard)> {
-    let name = beat::pipe_name(socket)?;
+    let name = beat::pipe_name(socket.path())?;
     let stop = Arc::new(Notify::new());
     let (started, told) = mpsc::channel::<io::Result<()>>();
     let thread = {

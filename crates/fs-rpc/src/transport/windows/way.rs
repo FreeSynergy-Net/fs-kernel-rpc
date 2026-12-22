@@ -7,8 +7,7 @@ use std::path::PathBuf;
 
 use futures::future::LocalBoxFuture;
 
-use super::super::endpoint::Endpoint;
-use super::{ServerPipe, Windows, bind_socket, default_socket};
+use super::{ServerPipe, bind_socket, connect, default_socket};
 use fs_kernel_types::{CheckedName as _, ProviderName};
 use fs_kernel_way::{Link, Listener, Way, WayAddress};
 
@@ -29,8 +28,6 @@ impl Way for WindowsWay {
 
     fn connect(&self, at: &WayAddress) -> LocalBoxFuture<'_, io::Result<Box<dyn Link>>> {
         let path = PathBuf::from(at.text());
-        Box::pin(async move {
-            Ok(Box::new(ServerPipe(Windows::connect(&path).await?)) as Box<dyn Link>)
-        })
+        Box::pin(async move { Ok(Box::new(ServerPipe(connect(&path).await?)) as Box<dyn Link>) })
     }
 }

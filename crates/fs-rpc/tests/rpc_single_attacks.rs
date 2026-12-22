@@ -4,7 +4,9 @@
 //! Pattern: as `rpc_single.rs` (real child processes, one at a time, a watchdog on every test). `FS_TEST_SCALE` scales the waits.
 #![cfg(target_os = "linux")]
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -52,7 +54,7 @@ fn the_heartbeat_of_another_process_is_no_channel() {
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let _limit = watchdog(60);
     let (dir, socket, mut child, marker) = setup("silent", false);
-    let neighbour = Heartbeat::start(&socket).unwrap();
+    let neighbour = Heartbeat::start(&at(&socket)).unwrap();
     neighbour.on_save({
         let marker = marker.clone();
         move || {

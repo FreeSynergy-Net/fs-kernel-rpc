@@ -9,7 +9,9 @@
 //! `the_socket_is_private_and_goes_with_the_heartbeat` (Unix); the pipe of Windows has its own tests in `heartbeat/server_windows_tests.rs`.
 //! The same tests run on Unix and Windows; only the file mode is Unix.
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -31,13 +33,13 @@ const LIMIT: Duration = Duration::from_secs(2);
 fn a_busy_state_is_told_as_a_text_key_and_goes_away_with_idle() {
     let dir = tempfile::tempdir().unwrap();
     let socket = dir.path().join("p.sock");
-    let hb = Heartbeat::start(&socket).unwrap();
+    let hb = Heartbeat::start(&at(&socket)).unwrap();
     assert_eq!(
-        block_on(ask_beat(&socket, LIMIT)).unwrap().beat,
+        block_on(ask_beat(&at(&socket), LIMIT)).unwrap().beat,
         Beat::Alive
     );
     hb.busy("Importing the Calendar!", 41);
-    let pulse = block_on(ask_beat(&socket, LIMIT)).unwrap();
+    let pulse = block_on(ask_beat(&at(&socket), LIMIT)).unwrap();
     assert_eq!(
         pulse.beat,
         Beat::Busy {
@@ -48,21 +50,21 @@ fn a_busy_state_is_told_as_a_text_key_and_goes_away_with_idle() {
     );
     hb.busy("importing", 42);
     assert!(matches!(
-        block_on(ask_beat(&socket, LIMIT)).unwrap().beat,
+        block_on(ask_beat(&at(&socket), LIMIT)).unwrap().beat,
         Beat::Busy { progress: 42, .. }
     ));
     hb.idle();
     assert_eq!(
-        block_on(ask_beat(&socket, LIMIT)).unwrap().beat,
+        block_on(ask_beat(&at(&socket), LIMIT)).unwrap().beat,
         Beat::Alive
     );
     // A program that never calls `tick()` is counted from its start: tick() is mandatory, the age grows.
-    let first = block_on(ask_beat(&socket, LIMIT))
+    let first = block_on(ask_beat(&at(&socket), LIMIT))
         .unwrap()
         .tick_age
         .expect("always reported");
     std::thread::sleep(Duration::from_millis(200));
-    let later = block_on(ask_beat(&socket, LIMIT))
+    let later = block_on(ask_beat(&at(&socket), LIMIT))
         .unwrap()
         .tick_age
         .unwrap();
@@ -76,14 +78,14 @@ fn a_busy_state_is_told_as_a_text_key_and_goes_away_with_idle() {
 fn the_heartbeat_answers_while_the_work_thread_is_blocked_and_the_tick_age_shows_it() {
     let dir = tempfile::tempdir().unwrap();
     let socket = dir.path().join("p.sock");
-    let hb = Heartbeat::start(&socket).unwrap();
+    let hb = Heartbeat::start(&at(&socket)).unwrap();
     hb.tick();
     // The thread of the test is the work thread and it blocks (in `join`); a thread of its own asks the heartbeat meanwhile.
     let asker = {
         let socket = socket.clone();
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(400));
-            block_on(ask_beat(&socket, LIMIT))
+            block_on(ask_beat(&at(&socket), LIMIT))
         })
     };
     let pulse = asker.join().unwrap().expect("the heartbeat thread answers");
@@ -107,7 +109,7 @@ fn the_heartbeat_answers_while_the_work_thread_is_blocked_and_the_tick_age_shows
     );
     // A work thread that ticks is healthy.
     hb.tick();
-    let fresh = block_on(ask_beat(&socket, LIMIT)).unwrap();
+    let fresh = block_on(ask_beat(&at(&socket), LIMIT)).unwrap();
     assert!(fresh.tick_age.unwrap() < Duration::from_millis(300));
     assert_eq!(watch.observe(Instant::now(), Some(&fresh)), Verdict::Alive);
 }
@@ -116,7 +118,7 @@ fn the_heartbeat_answers_while_the_work_thread_is_blocked_and_the_tick_age_shows
 fn nothing_there_is_an_error_not_a_hang() {
     let dir = tempfile::tempdir().unwrap();
     let began = Instant::now();
-    let e = block_on(ask_beat(&dir.path().join("none.sock"), LIMIT)).unwrap_err();
+    let e = block_on(ask_beat(&at(dir.path().join("none.sock")), LIMIT)).unwrap_err();
     assert!(matches!(e, BeatError::NoAnswer), "{e:?}");
     assert!(began.elapsed() < Duration::from_secs(1));
 }
@@ -125,9 +127,9 @@ fn nothing_there_is_an_error_not_a_hang() {
 fn the_save_runs_on_the_heartbeat_thread() {
     let dir = tempfile::tempdir().unwrap();
     let socket = dir.path().join("p.sock");
-    let hb = Heartbeat::start(&socket).unwrap();
+    let hb = Heartbeat::start(&at(&socket)).unwrap();
     assert_eq!(
-        block_on(ask_save(&socket, LIMIT)).unwrap(),
+        block_on(ask_save(&at(&socket), LIMIT)).unwrap(),
         Saved::Nothing,
         "no hook"
     );
@@ -137,11 +139,17 @@ fn the_save_runs_on_the_heartbeat_thread() {
         *record.lock().unwrap() = Some(std::thread::current().id());
         Saved::Saved
     });
-    assert_eq!(block_on(ask_save(&socket, LIMIT)).unwrap(), Saved::Saved);
+    assert_eq!(
+        block_on(ask_save(&at(&socket), LIMIT)).unwrap(),
+        Saved::Saved
+    );
     let ran_on = seen.lock().unwrap().expect("the hook ran");
     assert_ne!(ran_on, std::thread::current().id());
     hb.on_save(|| Saved::Failed);
-    assert_eq!(block_on(ask_save(&socket, LIMIT)).unwrap(), Saved::Failed);
+    assert_eq!(
+        block_on(ask_save(&at(&socket), LIMIT)).unwrap(),
+        Saved::Failed
+    );
     assert_eq!(
         hb.save_now(),
         Saved::Failed,
@@ -155,19 +163,19 @@ fn the_socket_is_private_and_goes_with_the_heartbeat() {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let socket = dir.path().join("p.sock");
-    let hb = Heartbeat::start(&socket).unwrap();
+    let hb = Heartbeat::start(&at(&socket)).unwrap();
     let path = hb.path().to_path_buf();
     assert_eq!(
         std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
         0o600
     );
     assert!(
-        Heartbeat::start(&socket).is_err(),
+        Heartbeat::start(&at(&socket)).is_err(),
         "one heartbeat per socket"
     );
     drop(hb);
     assert!(!path.exists());
-    drop(Heartbeat::start(&socket).unwrap()); // a new one can start
+    drop(Heartbeat::start(&at(&socket)).unwrap()); // a new one can start
 }
 
 #[test]
@@ -175,10 +183,10 @@ fn the_heartbeat_is_never_a_silent_ok_and_the_error_says_what_it_is() {
     // A heartbeat that is not there is `NoAnswer`, never `Ok` and never `Unsupported` (both ways exist on Unix and Windows).
     let dir = tempfile::tempdir().unwrap();
     let socket = dir.path().join("gone.sock");
-    let hb = Heartbeat::start(&socket).unwrap();
-    assert!(block_on(ask_beat(&socket, LIMIT)).is_ok());
+    let hb = Heartbeat::start(&at(&socket)).unwrap();
+    assert!(block_on(ask_beat(&at(&socket), LIMIT)).is_ok());
     drop(hb);
-    let e = block_on(ask_beat(&socket, LIMIT)).unwrap_err();
+    let e = block_on(ask_beat(&at(&socket), LIMIT)).unwrap_err();
     assert!(matches!(e, BeatError::NoAnswer), "{e:?}");
     assert_ne!(e.to_string(), "");
 }

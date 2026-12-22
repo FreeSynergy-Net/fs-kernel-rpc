@@ -4,7 +4,9 @@
 //! Alone in its file: the run registers the process signal handlers.
 #![cfg(unix)]
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -60,7 +62,7 @@ impl PerConnection for Counting {
 }
 
 async fn which(path: &Path) -> String {
-    let conn = connect::<tasks::Client>(path).await.unwrap();
+    let conn = connect::<tasks::Client>(&at(path)).await.unwrap();
     let reply = conn.client.items_request().send().promise.await.unwrap();
     let items = reply.get().unwrap().get_items().unwrap();
     let e = items.assign_request().send().promise.await.err().unwrap();
@@ -83,7 +85,7 @@ fn each_connection_gets_a_capability_built_for_it_and_control_still_stops_the_ru
     let built = Arc::new(AtomicUsize::new(0));
     let (p, counting) = (path.clone(), Counting(built.clone()));
     let server = std::thread::spawn(move || {
-        run_until_signal_callers(&p, ServerIdentity::new("test", "0.0.0"), || async {
+        run_until_signal_callers(&at(&p), ServerIdentity::new("test", "0.0.0"), || async {
             Ok(counting)
         })
     });
@@ -99,7 +101,7 @@ fn each_connection_gets_a_capability_built_for_it_and_control_still_stops_the_ru
         for _ in 0..N {
             seen.push(which(&path).await);
         }
-        stop_server(&path).await.unwrap();
+        stop_server(&at(&path)).await.unwrap();
         seen
     });
     server.join().unwrap().unwrap();

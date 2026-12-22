@@ -82,7 +82,9 @@ fn a_neighbour_that_hangs_costs_the_limit_and_holds_nobody_else() {
             .build()
             .expect("a runtime");
         let _guard = runtime.enter();
-        let _socket = runtime.block_on(crate::bind_socket(&hung)).expect("bind");
+        let _socket = runtime
+            .block_on(crate::way::test_at(&hung).listen())
+            .expect("bind");
         bound.send(()).expect("the test waits");
         let _ = held.recv();
     });

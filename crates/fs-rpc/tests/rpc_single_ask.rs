@@ -5,7 +5,9 @@
 //! Pattern: Table of options over one hanging child (no signal is sent for `no-control`, so the child serves every row).
 #![cfg(target_os = "linux")]
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::time::Duration;
 
 use fs_kernel_interfaces::common_capnp::blob;
@@ -31,7 +33,7 @@ fn failure(socket: &std::path::Path, options: Option<SingleOptions>) -> Stuck {
         match &options {
             Some(options) => {
                 ensure_single_with::<blob::Client>(
-                    socket,
+                    &at(socket),
                     &expected(),
                     &starter,
                     &times(),
@@ -41,7 +43,8 @@ fn failure(socket: &std::path::Path, options: Option<SingleOptions>) -> Stuck {
                 .await
             }
             None => {
-                ensure_single::<blob::Client>(socket, &expected(), &starter, &times(), None).await
+                ensure_single::<blob::Client>(&at(socket), &expected(), &starter, &times(), None)
+                    .await
             }
         }
         .map(|_| ())

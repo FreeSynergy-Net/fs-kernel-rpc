@@ -5,6 +5,7 @@
 //! slow `save` does not block a ping. Dropping it stops the thread and removes the channel. Only this user is answered. The
 //! lines on the wire are the same on every system (see the module).
 
+use crate::way::Reach;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -77,7 +78,7 @@ impl Heartbeat {
     /// # Errors
     /// Another heartbeat answers on the path (`AddrInUse`), the file system refuses, or the system has no heartbeat channel
     /// (`Unsupported`).
-    pub fn start(socket: &Path) -> io::Result<Self> {
+    pub fn start(socket: &Reach) -> io::Result<Self> {
         let shared = Arc::new(Shared::new());
         let (path, guard) = open(socket, &shared)?;
         Ok(Self {

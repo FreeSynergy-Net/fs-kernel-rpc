@@ -3,6 +3,7 @@
 //! `Items.delete` is the probe: the number in its id picks what the server does with the call.
 #![allow(dead_code)]
 
+use crate::reach_support::at;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -15,7 +16,7 @@ use fs_kernel_interfaces::Capabilities;
 use fs_kernel_interfaces::tasks_capnp::{items, tasks};
 use fs_rpc::client::{Fault, Remote, Timeouts, Worker};
 use fs_rpc::write_uuid;
-use fs_rpc::{Problem, bind_socket, read_uuid, serve};
+use fs_rpc::{Problem, read_uuid, serve};
 use tempfile::TempDir;
 
 /// Answers at once.
@@ -122,7 +123,7 @@ impl TestServer {
                 .unwrap();
             let local = tokio::task::LocalSet::new();
             local.block_on(&runtime, async move {
-                let bound = bind_socket(&p).await.unwrap();
+                let bound = at(&p).listen().await.unwrap();
                 ready.send(()).unwrap();
                 let root: tasks::Client = new_client(Root { gone });
                 let _ = serve(bound, root.client, async {

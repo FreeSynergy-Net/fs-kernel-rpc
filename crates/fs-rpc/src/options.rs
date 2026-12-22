@@ -7,7 +7,9 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use super::transport::{Endpoint, System, default_socket};
+use super::transport::default_data_dir as system_data_dir;
+use super::way::{Reach, SharedWay};
+use fs_kernel_types::{CheckedName as _, ProviderName};
 
 /// The acting person when none is named: the owner of this device.
 pub const LOCAL_OWNER: &str = "https://local.invalid/users/owner";
@@ -15,8 +17,8 @@ pub const LOCAL_OWNER: &str = "https://local.invalid/users/owner";
 /// What a program's server was started with.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ServerOptions {
-    /// The socket to listen on.
-    pub socket: PathBuf,
+    /// The place to listen on: the way this program was started with and the address on it (`--socket TEXT` names one).
+    pub socket: Reach,
     /// The data directory. Raw, as typed: pass it through [`PrivateDataDir::prepare`](crate::PrivateDataDir::prepare) and use what that answers.
     pub data: PathBuf,
     /// IRI of the acting person, written to the log. Not a verified identity.
@@ -77,7 +79,7 @@ pub fn facet_from_args(args: impl IntoIterator<Item = OsString>) -> Result<Optio
 /// `$HOME/.local/share` (Unix); `%LOCALAPPDATA%\FreeSynergy\<program>` (Windows).
 #[must_use]
 pub fn default_data_dir(program: &str) -> Option<PathBuf> {
-    System::default_data_dir(program)
+    system_data_dir(program)
 }
 
 /// A domain as an IRI can carry it: labels of ASCII letters, digits and inner hyphens, 63 bytes each,
@@ -103,7 +105,8 @@ impl ServerOptions {
     /// An unknown argument, a missing or empty value, an instance that is no domain, or a location
     /// that has no default here.
     pub fn parse(
-        program: &str,
+        way: SharedWay,
+        program: &ProviderName,
         args: impl IntoIterator<Item = OsString>,
     ) -> Result<Option<Self>, String> {
         let (mut socket, mut data, mut actor, mut instance, mut facet) =
@@ -126,13 +129,14 @@ impl ServerOptions {
                 .ok_or_else(|| format!("{name} needs a value"))?;
             *slot = Some(value);
         }
-        let socket = socket
-            .map(PathBuf::from)
-            .or_else(|| default_socket(program))
-            .ok_or("no default socket (no $XDG_RUNTIME_DIR on Unix): pass --socket")?;
+        let socket = match socket {
+            Some(text) => Reach::named(way, &text.to_string_lossy()),
+            None => Reach::default_of(way, program)
+                .ok_or("no default socket (no $XDG_RUNTIME_DIR on Unix): pass --socket")?,
+        };
         let data = data
             .map(PathBuf::from)
-            .or_else(|| default_data_dir(program))
+            .or_else(|| default_data_dir(program.as_str()))
             .ok_or("no $XDG_DATA_HOME or $HOME: pass --data")?;
         let actor = actor.map_or_else(
             || LOCAL_OWNER.to_string(),
@@ -157,9 +161,9 @@ impl ServerOptions {
     /// [`ServerOptions::parse`] of the process arguments. Prints help and exits with 0, or prints the
     /// problem and exits with 2.
     #[must_use]
-    pub fn from_env_or_exit(program: &str) -> Self {
+    pub fn from_env_or_exit(way: SharedWay, program: &ProviderName) -> Self {
         let binary = format!("fs-{program}-server");
-        match Self::parse(program, std::env::args_os().skip(1)) {
+        match Self::parse(way, program, std::env::args_os().skip(1)) {
             Ok(Some(options)) => options,
             Ok(None) => {
                 println!(

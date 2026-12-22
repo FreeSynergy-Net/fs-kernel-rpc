@@ -5,6 +5,7 @@
 //! old peer that never set the field reads the same).
 
 mod guarded_support;
+mod reach_support;
 mod typed_support;
 
 use std::cell::RefCell;

@@ -3,8 +3,8 @@
 //! Pattern: RAII + Active object (the ticker as the companion of the [`Heartbeat`]) - holds the sign of life of a service and ticks it
 //! from the loop that serves. Deviation: the thread that answers is the [`Heartbeat`]'s own; only the ticker lives on the serving loop.
 
+use crate::way::Reach;
 use std::io;
-use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -34,7 +34,7 @@ impl Beating {
     ///
     /// # Panics
     /// Not called on a `LocalSet`.
-    pub fn start(socket: &Path) -> io::Result<Self> {
+    pub fn start(socket: &Reach) -> io::Result<Self> {
         let beat = Rc::new(Heartbeat::start(socket)?);
         let tick = Rc::clone(&beat);
         let ticker = tokio::task::spawn_local(async move {

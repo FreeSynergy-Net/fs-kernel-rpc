@@ -147,8 +147,10 @@ pub use single::{
 pub use single::{Decision, Image, Own, Peer, Why, decide_takeover};
 pub use starter::{CommandStarter, ServerStarter};
 pub use stop::Stop;
-pub use transport::{
-    BoundSocket, PerConnection, Shared, bind_socket, companion_path, default_socket, own_user_id,
-};
-pub use way::system_way;
+#[cfg(unix)]
+pub use transport::UnixWay;
+#[cfg(windows)]
+pub use transport::WindowsWay;
+pub use transport::{PerConnection, Shared, companion_path, own_user_id};
+pub use way::{Reach, SharedWay};
 pub use with_form_source::with_form_source;

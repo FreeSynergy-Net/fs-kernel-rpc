@@ -1,6 +1,8 @@
 //! Sockets and connections of the shared RPC side, on every system: Unix socket or named pipe.
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::io::ErrorKind;
 use std::rc::Rc;
 
@@ -8,7 +10,7 @@ use capnp_rpc::new_client;
 use fs_kernel_interfaces::UNSUPPORTED_PROBLEM_TYPE;
 use fs_kernel_interfaces::Unsupported;
 use fs_kernel_interfaces::common_capnp::blob;
-use fs_rpc::{Problem, bind_socket, connect, serve, unsupported};
+use fs_rpc::{Problem, connect, serve, unsupported};
 
 /// A `Blob` that always answers "not possible", to see the problem cross a real connection.
 struct NoBlob;
@@ -33,9 +35,9 @@ async fn a_problem_crosses_a_real_socket_and_the_socket_goes_with_the_server() {
     local(async {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("sub").join("x.sock");
-        let bound = bind_socket(&path).await.unwrap();
+        let bound = at(&path).listen().await.unwrap();
         assert_eq!(
-            bind_socket(&path).await.unwrap_err().kind(),
+            at(&path).listen().await.err().expect("refused").kind(),
             ErrorKind::AddrInUse
         );
         let server: blob::Client = new_client(NoBlob);
@@ -44,7 +46,7 @@ async fn a_problem_crosses_a_real_socket_and_the_socket_goes_with_the_server() {
             let _ = stopped.await;
         }));
 
-        let client = connect::<blob::Client>(&path).await.unwrap();
+        let client = connect::<blob::Client>(&at(&path)).await.unwrap();
         let error = client
             .client
             .size_request()
@@ -67,7 +69,7 @@ async fn a_problem_crosses_a_real_socket_and_the_socket_goes_with_the_server() {
         // free once the client has gone and the connection has noticed (a Unix socket is removed by the server at once).
         drop(client);
         let mut tries = 0;
-        while let Err(e) = bind_socket(&path).await {
+        while let Err(e) = at(&path).listen().await {
             assert_eq!(e.kind(), ErrorKind::AddrInUse, "{e}");
             tries += 1;
             assert!(tries < 100, "still not free: {e}");
@@ -82,10 +84,10 @@ async fn calls_after_the_connection_was_dropped_fail_instead_of_hanging() {
     local(async {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("x.sock");
-        let bound = bind_socket(&path).await.unwrap();
+        let bound = at(&path).listen().await.unwrap();
         let server: blob::Client = new_client(NoBlob);
         tokio::task::spawn_local(serve(bound, server.client, std::future::pending()));
-        let connection = connect::<blob::Client>(&path).await.unwrap();
+        let connection = connect::<blob::Client>(&at(&path)).await.unwrap();
         let client = connection.client.clone();
         drop(connection);
         let answer = tokio::time::timeout(
@@ -106,8 +108,13 @@ async fn calls_after_the_connection_was_dropped_fail_instead_of_hanging() {
 #[test]
 fn options_refuse_what_they_cannot_use() {
     use fs_rpc::ServerOptions;
-    let parse =
-        |args: &[&str]| ServerOptions::parse("x", args.iter().map(std::ffi::OsString::from));
+    let parse = |args: &[&str]| {
+        ServerOptions::parse(
+            reach_support::os_way(),
+            &<fs_kernel_types::ProviderName as fs_kernel_types::CheckedName>::parse("x").unwrap(),
+            args.iter().map(std::ffi::OsString::from),
+        )
+    };
     let full = ["--socket", "/s", "--data", "/d", "--actor", "me"];
     let options = parse(&full).unwrap().unwrap();
     assert_eq!(options.actor, "me");
@@ -123,7 +130,11 @@ fn an_instance_is_a_domain() {
     use fs_rpc::ServerOptions;
     let parse = |name: &str| {
         let args = ["--socket", "/s", "--data", "/d", "--instance", name];
-        ServerOptions::parse("x", args.map(Into::into))
+        ServerOptions::parse(
+            reach_support::os_way(),
+            &<fs_kernel_types::ProviderName as fs_kernel_types::CheckedName>::parse("x").unwrap(),
+            args.map(Into::into),
+        )
     };
     for good in [
         "example.org",

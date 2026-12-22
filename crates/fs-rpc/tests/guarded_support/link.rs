@@ -3,11 +3,12 @@
 //! Pattern: Strategy (`Link`: the capability called directly, a module linked in, and the same wrapper on a socket).
 #![allow(dead_code)]
 
+use crate::reach_support::at;
 use std::rc::Rc;
 
 use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_kernel_way::Caller;
-use fs_rpc::{PerConnection, Run, bind_socket, connect, serve_callers};
+use fs_rpc::{PerConnection, Run, connect, serve_callers};
 use tokio::sync::oneshot;
 
 use crate::guarded_support::Notes;
@@ -39,7 +40,7 @@ impl Link {
             Self::Socket => {
                 let dir = tempfile::tempdir().unwrap();
                 let path = dir.path().join("g.sock");
-                let socket = bind_socket(&path).await.unwrap();
+                let socket = at(&path).listen().await.unwrap();
                 let (stop, stopped) = oneshot::channel::<()>();
                 let until = async move {
                     let _ = stopped.await;
@@ -53,7 +54,7 @@ impl Link {
                         until,
                     ),
                 }
-                let c = connect::<form_source::Client>(&path).await.unwrap();
+                let c = connect::<form_source::Client>(&at(&path)).await.unwrap();
                 let client = c.client.clone();
                 (client, Box::new((c, stop, dir)))
             }
@@ -70,7 +71,7 @@ impl PerConnection for Door {
 }
 
 fn serve<P: PerConnection + 'static>(
-    socket: fs_rpc::BoundSocket,
+    socket: Box<dyn fs_kernel_way::Listener>,
     per: P,
     until: impl Future<Output = ()> + 'static,
 ) {

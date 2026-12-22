@@ -19,6 +19,7 @@ mod stuck;
 #[path = "single/stuck_tests.rs"]
 mod stuck_tests;
 
+use crate::way::Reach;
 use std::path::Path;
 use std::time::Duration;
 
@@ -65,7 +66,7 @@ pub struct Single<C> {
 /// # Errors
 /// [`SingleError`].
 pub async fn ensure_single<C: FromClientHook>(
-    socket: &Path,
+    socket: &Reach,
     expected: &Expected,
     starter: &dyn ServerStarter,
     times: &SingleTimes,
@@ -87,7 +88,7 @@ pub async fn ensure_single<C: FromClientHook>(
 /// # Errors
 /// [`SingleError`].
 pub async fn ensure_single_with<C: FromClientHook>(
-    socket: &Path,
+    socket: &Reach,
     expected: &Expected,
     starter: &dyn ServerStarter,
     times: &SingleTimes,
@@ -109,7 +110,7 @@ pub async fn ensure_single_with<C: FromClientHook>(
 /// The server holds the socket and does not answer. Nothing can end it here (no system call for it): reported.
 #[cfg(not(windows))]
 async fn silent<C: FromClientHook>(
-    _socket: &Path,
+    _socket: &Reach,
     _expected: &Expected,
     _starter: &dyn ServerStarter,
     times: &SingleTimes,
@@ -129,7 +130,7 @@ const LOOK_AGAIN: Duration = Duration::from_millis(200);
 /// the pipe's other end, see `transport::windows::end_server_holding`) and connect again, starting a new one.
 #[cfg(windows)]
 async fn silent<C: FromClientHook>(
-    socket: &Path,
+    socket: &Reach,
     expected: &Expected,
     starter: &dyn ServerStarter,
     times: &SingleTimes,

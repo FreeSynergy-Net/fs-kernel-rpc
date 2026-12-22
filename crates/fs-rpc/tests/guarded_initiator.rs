@@ -7,6 +7,7 @@
 
 mod guarded_profile_support;
 mod guarded_support;
+mod reach_support;
 mod typed_support;
 
 use fs_kernel_interfaces::module::{Declaration, Initiator};

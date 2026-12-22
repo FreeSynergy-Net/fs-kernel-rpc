@@ -1,5 +1,6 @@
 //! `--facet NAME`: one parser for the server and for the apps.
 
+mod reach_support;
 mod typed_support;
 use std::ffi::OsString;
 
@@ -12,15 +13,20 @@ fn args(list: &[&str]) -> Vec<OsString> {
 #[test]
 fn the_server_reads_the_facet() {
     let o = ServerOptions::parse(
-        "people",
+        reach_support::os_way(),
+        &<fs_kernel_types::ProviderName as fs_kernel_types::CheckedName>::parse("people").unwrap(),
         args(&["--socket", "s", "--data", "d", "--facet", "identity"]),
     )
     .unwrap()
     .unwrap();
     assert_eq!(o.facet.as_deref(), Some("identity"));
-    let o = ServerOptions::parse("people", args(&["--socket", "s", "--data", "d"]))
-        .unwrap()
-        .unwrap();
+    let o = ServerOptions::parse(
+        reach_support::os_way(),
+        &<fs_kernel_types::ProviderName as fs_kernel_types::CheckedName>::parse("people").unwrap(),
+        args(&["--socket", "s", "--data", "d"]),
+    )
+    .unwrap()
+    .unwrap();
     assert_eq!(o.facet, None);
 }
 
@@ -43,7 +49,8 @@ fn a_value_that_is_no_facet_name_is_refused_by_both() {
     assert!(facet_from_args(args(&["--facet"])).is_err());
     assert!(
         ServerOptions::parse(
-            "p",
+            reach_support::os_way(),
+            &<fs_kernel_types::ProviderName as fs_kernel_types::CheckedName>::parse("p").unwrap(),
             args(&["--socket", "s", "--data", "d", "--facet", "Bad"])
         )
         .is_err()

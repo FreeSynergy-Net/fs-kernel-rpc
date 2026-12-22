@@ -2,7 +2,7 @@
 //!
 //! Pattern: Builder (a value that grows by appending: more fields later without a break).
 
-use std::path::PathBuf;
+use crate::way::Reach;
 
 use super::{Expected, ReconnectTimes, ServerStarter};
 
@@ -12,7 +12,7 @@ pub struct HoldSpec {
     /// For the thread name `fs-hold-<name>` and error texts.
     pub name: String,
     /// The module's socket.
-    pub socket: PathBuf,
+    pub socket: Reach,
     /// What the server must say about itself (`Expected::new("")` for any).
     pub expected: Expected,
     /// Starts the module again when it is gone; only the service of the module folder.
@@ -26,13 +26,13 @@ impl HoldSpec {
     #[must_use]
     pub fn new(
         name: impl Into<String>,
-        socket: impl Into<PathBuf>,
+        socket: Reach,
         expected: Expected,
         starter: Box<dyn ServerStarter + Send>,
     ) -> Self {
         Self {
             name: name.into(),
-            socket: socket.into(),
+            socket,
             expected,
             starter,
             times: ReconnectTimes::default(),

@@ -6,10 +6,10 @@
 //! `resync_needed` says that changes may have been missed; the library cannot know which, the program compares the
 //! `generation()` of its contract. Must run on a `LocalSet`, like `connect`.
 
+use crate::way::Reach;
 use std::any::Any;
 use std::future::Future;
 use std::io;
-use std::path::Path;
 use std::time::Duration;
 
 use capnp::capability::FromClientHook;
@@ -68,7 +68,7 @@ pub enum ReconnectEnd {
 /// is needed. Every step has a limit; after `times.give_up` without success `resync.gave_up` is told and the loop ends.
 /// Returns when `stop` resolves.
 pub async fn keep_connected<C>(
-    socket: &Path,
+    socket: &Reach,
     expected: &Expected,
     starter: &dyn ServerStarter,
     plan: &ReconnectPlan,
@@ -123,7 +123,7 @@ where
 
 /// One try, within `times.attempt`: connect with the handshake, then subscribe.
 async fn try_once<C>(
-    socket: &Path,
+    socket: &Reach,
     expected: &Expected,
     starter: &dyn ServerStarter,
     times: &ReconnectTimes,

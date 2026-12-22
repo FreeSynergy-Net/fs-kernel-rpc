@@ -11,6 +11,7 @@
 mod guarded_blob_support;
 mod guarded_support;
 mod handled_support;
+mod reach_support;
 mod typed_support;
 
 use crate::typed_support::{facts, key, keys, kind};

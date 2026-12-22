@@ -4,6 +4,7 @@
 //! Pattern: Test (in-process, one `LocalSet` per test).
 
 mod guarded_support;
+mod reach_support;
 mod typed_support;
 
 use crate::typed_support::{key, kind};

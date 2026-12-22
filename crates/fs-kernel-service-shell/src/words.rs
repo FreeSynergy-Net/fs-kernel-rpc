@@ -5,7 +5,7 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use fs_rpc::ServerOptions;
+use fs_rpc::{Reach, ServerOptions, SharedWay};
 
 use crate::{ModuleName, Switch};
 
@@ -29,7 +29,7 @@ pub(crate) enum Asked {
     Help,
     Serve {
         sample: bool,
-        socket: PathBuf,
+        socket: Reach,
         data: PathBuf,
     },
 }
@@ -67,6 +67,7 @@ impl Words {
         self,
         module: ModuleName,
         default_data: Option<PathBuf>,
+        way: SharedWay,
     ) -> Result<Asked, String> {
         let mut words = self.0;
         if words.first().is_some_and(|w| w == "serve") {
@@ -89,7 +90,7 @@ impl Words {
             words.extend(["--data".into(), dir.into_os_string()]);
             named = true;
         }
-        let Some(options) = ServerOptions::parse(&module.socket(sample), words)? else {
+        let Some(options) = ServerOptions::parse(way, &module.socket(sample), words)? else {
             return Ok(Asked::Help);
         };
         if !named && !sample {
@@ -107,14 +108,25 @@ impl Words {
 mod tests {
     use std::path::PathBuf;
 
+    use fs_kernel_types::{CheckedName as _, ProviderName};
+    use fs_rpc::Reach;
+
     use super::{Asked, Words};
+    use crate::edge::edge_way;
     use crate::{ModuleName, Switch};
 
     const NOTE: ModuleName = ModuleName::new("note");
 
+    fn provider(name: &str) -> ProviderName {
+        ProviderName::parse(name).unwrap()
+    }
+
     fn asked(words: &[&str]) -> Result<Asked, String> {
         let data = fs_rpc::default_data_dir(&NOTE.data());
-        words.iter().collect::<Words>().asked(NOTE, data)
+        words
+            .iter()
+            .collect::<Words>()
+            .asked(NOTE, data, edge_way())
     }
 
     #[test]
@@ -130,13 +142,13 @@ mod tests {
                 data,
             }) = asked(words)
             else {
-                assert!(fs_rpc::default_socket("note").is_none());
+                assert!(Reach::default_of(edge_way(), &provider("note")).is_none());
                 continue;
             };
             // The system's own form of the name: a socket file on Unix, a pipe on Windows.
             assert_eq!(
                 (s, Some(socket)),
-                (sample, fs_rpc::default_socket(name)),
+                (sample, Reach::default_of(edge_way(), &provider(name))),
                 "{name}"
             );
             assert!(data.ends_with("modules/note"), "{data:?}");
@@ -146,10 +158,10 @@ mod tests {
     #[test]
     fn without_a_data_folder_nothing_else_is_taken() {
         let words: Words = ["--socket", "/x/s"].iter().collect();
-        let got = words.asked(NOTE, None);
+        let got = words.asked(NOTE, None, edge_way());
         assert!(got.is_err_and(|e| e.contains("--data")));
         let words: Words = ["--socket", "/x/s"].iter().collect();
-        let got = words.asked(NOTE, Some(PathBuf::from("/x/d")));
+        let got = words.asked(NOTE, Some(PathBuf::from("/x/d")), edge_way());
         assert!(matches!(got, Ok(Asked::Serve { data, .. }) if data.as_os_str() == "/x/d"));
     }
 

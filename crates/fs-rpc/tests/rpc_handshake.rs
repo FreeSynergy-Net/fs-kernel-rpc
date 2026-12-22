@@ -2,7 +2,9 @@
 //! failed replacement is a typed error. Unix: the old server is a child process (this test binary), ended by SIGTERM.
 #![cfg(unix)]
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
@@ -27,7 +29,7 @@ fn stop_server_reports_an_old_server_as_unsupported() {
     let mut child = spawn_old_server(&socket);
     let rt = runtime();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        let e = stop_server(&socket).await.unwrap_err();
+        let e = stop_server(&at(&socket)).await.unwrap_err();
         assert_eq!(e.kind(), std::io::ErrorKind::Unsupported, "{e}");
     });
     child.kill().unwrap();
@@ -48,13 +50,13 @@ fn an_old_server_without_control_is_replaced() {
             start_new(&socket, "0.0.3");
             Ok(())
         };
-        let c = connect_matching::<blob::Client>(&socket, &Expected::new("0.0.3"), &starter)
+        let c = connect_matching::<blob::Client>(&at(&socket), &Expected::new("0.0.3"), &starter)
             .await
             .unwrap();
         assert!(called.load(Ordering::SeqCst));
         assert_eq!(seven(&c.client).await, 7);
         drop(c);
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
     assert!(old.wait().unwrap().success() || old.try_wait().unwrap().is_some());
@@ -71,7 +73,7 @@ fn a_matching_server_is_not_interrupted() {
         // A first client, held open across the second one.
         let began = Instant::now();
         let first = loop {
-            match connect::<blob::Client>(&socket).await {
+            match connect::<blob::Client>(&at(&socket)).await {
                 Ok(c) => break c,
                 Err(e) => {
                     assert!(began.elapsed() < Duration::from_secs(10), "no server: {e}");
@@ -80,13 +82,13 @@ fn a_matching_server_is_not_interrupted() {
             }
         };
         let never = || -> std::io::Result<()> { panic!("a matching server must not be restarted") };
-        let c = connect_matching::<blob::Client>(&socket, &Expected::new("0.0.3"), &never)
+        let c = connect_matching::<blob::Client>(&at(&socket), &Expected::new("0.0.3"), &never)
             .await
             .unwrap();
         assert_eq!(seven(&c.client).await, 7);
         assert_eq!(seven(&first.client).await, 7);
         drop((c, first));
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
 }
@@ -104,7 +106,7 @@ fn a_server_of_another_version_is_stopped_by_request_and_replaced() {
             Ok(())
         };
         let c = connect_matching_with::<blob::Client>(
-            &socket,
+            &at(&socket),
             &Expected::new("0.0.3"),
             &starter,
             fast(),
@@ -113,7 +115,7 @@ fn a_server_of_another_version_is_stopped_by_request_and_replaced() {
         .unwrap();
         assert_eq!(seven(&c.client).await, 7);
         drop(c);
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
 }
@@ -127,7 +129,7 @@ fn a_failed_start_is_a_typed_error() {
     let rt = runtime();
     tokio::task::LocalSet::new().block_on(&rt, async {
         let starter = || Err(std::io::Error::other("no executable"));
-        let e = connect_matching::<blob::Client>(&socket, &Expected::new("0.0.3"), &starter)
+        let e = connect_matching::<blob::Client>(&at(&socket), &Expected::new("0.0.3"), &starter)
             .await
             .err()
             .unwrap();
@@ -166,7 +168,7 @@ fn a_replacement_that_is_still_wrong_is_a_mismatch() {
             start_new(&socket, "0.0.2");
             Ok(())
         };
-        let e = connect_matching::<blob::Client>(&socket, &Expected::new("0.0.3"), &starter)
+        let e = connect_matching::<blob::Client>(&at(&socket), &Expected::new("0.0.3"), &starter)
             .await
             .err()
             .unwrap();
@@ -177,7 +179,7 @@ fn a_replacement_that_is_still_wrong_is_a_mismatch() {
             }
             other => panic!("{other}"),
         }
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
 }

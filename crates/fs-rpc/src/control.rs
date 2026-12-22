@@ -7,7 +7,6 @@
 //! rights of the pipe and the check of the process on Windows), so every caller that reaches this is the owner.
 
 use std::io;
-use std::path::Path;
 use std::time::Duration;
 
 use capnp::any_pointer;
@@ -18,6 +17,7 @@ use capnp::traits::HasTypeId;
 
 use super::serve::connect;
 use super::stop::Stop;
+use super::way::Reach;
 use fs_kernel_interfaces::common_capnp::control;
 
 /// The time the answer gets to leave before the server goes.
@@ -143,8 +143,8 @@ pub(super) fn with_control(capability: Client, identity: ServerIdentity, stop: S
 /// Nothing listens on `socket`, it is served by another user, or the server refused. A server older than `Control` answers
 /// `unimplemented`, which comes back as [`io::ErrorKind::Unsupported`] (then only a signal can end it, see
 /// [`connect_matching`](super::connect_matching)).
-pub async fn stop_server(socket: &Path) -> io::Result<()> {
-    let connection = connect::<control::Client>(socket).await?;
+pub async fn stop_server(reach: &Reach) -> io::Result<()> {
+    let connection = connect::<control::Client>(reach).await?;
     match connection.client.stop_request().send().promise.await {
         Ok(_) => Ok(()),
         Err(e) if e.kind == capnp::ErrorKind::Disconnected => Ok(()),

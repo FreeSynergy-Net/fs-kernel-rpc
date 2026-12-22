@@ -5,7 +5,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use std::path::PathBuf;
+use crate::way::Reach;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -32,7 +32,7 @@ impl SocketLink {
         reader: &ProviderName,
         neighbour: &ProviderName,
         kinds: KindSet,
-        socket: Option<PathBuf>,
+        socket: Option<Reach>,
         limit: Duration,
         report: Rc<dyn Fn(&str)>,
     ) -> Self {

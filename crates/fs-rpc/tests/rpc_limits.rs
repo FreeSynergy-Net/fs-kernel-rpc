@@ -1,6 +1,8 @@
 //! What does not fit one message, over a real connection: the connection stays and what is behind stays readable.
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::path::Path;
 use std::rc::Rc;
 
@@ -8,7 +10,7 @@ use capnp_rpc::new_client;
 use fs_kernel_interfaces::places_capnp::places;
 use fs_rpc::{
     MAX_DETAIL_BYTES, MAX_ITEM_BYTES, MAX_MESSAGE_BYTES, MAX_PAGE_BYTES, Page, Problem, ReadLimits,
-    TOO_LARGE, bind_socket, connect, connect_with, failed, invalid_request, serve,
+    TOO_LARGE, connect, connect_with, failed, invalid_request, serve,
 };
 
 const MIB: usize = 1024 * 1024;
@@ -82,7 +84,7 @@ where
         .run_until(async {
             let dir = tempfile::tempdir().unwrap();
             let path = dir.path().join("x.sock");
-            let bound = bind_socket(&path).await.unwrap();
+            let bound = at(&path).listen().await.unwrap();
             let root: places::Client = new_client(Texts(texts));
             let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
             let serving = tokio::task::spawn_local(serve(bound, root.client, async {
@@ -110,7 +112,7 @@ async fn page(client: &places::Client, cursor: &[u8]) -> capnp::Result<(Vec<usiz
 }
 
 async fn client_on(path: &Path) -> fs_rpc::Connection<places::Client> {
-    connect::<places::Client>(path).await.unwrap()
+    connect::<places::Client>(&at(path)).await.unwrap()
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -217,7 +219,9 @@ async fn read_limits_are_those_of_the_end_that_reads() {
             traversal_limit_in_words: Some(2 * MAX_MESSAGE_BYTES / 8),
             ..ReadLimits::default()
         };
-        let raised = connect_with::<places::Client>(&path, larger).await.unwrap();
+        let raised = connect_with::<places::Client>(&at(&path), larger)
+            .await
+            .unwrap();
         let answer = raised.client.within_request().send().promise.await.unwrap();
         let items = answer
             .get()

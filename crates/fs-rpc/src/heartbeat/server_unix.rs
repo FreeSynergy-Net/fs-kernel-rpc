@@ -7,11 +7,12 @@
 //! The pipe MUST be created close-on-exec (`PipeFlags::CLOEXEC`): else a child process of the program holds the write end, the poll
 //! never sees the hang-up and `drop` waits for the child. The loop (poll, accept, faults) is in `server_unix_loop`.
 
+use crate::way::Reach;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::os::fd::OwnedFd;
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -56,13 +57,13 @@ pub(super) struct Guard {
 /// A check of the process on the other end of a connection: `true` if it is this user.
 pub(super) type Admit = fn(&UnixStream) -> bool;
 
-pub(super) fn open(socket: &Path, shared: &Arc<Shared>) -> io::Result<(PathBuf, Guard)> {
+pub(super) fn open(socket: &Reach, shared: &Arc<Shared>) -> io::Result<(PathBuf, Guard)> {
     open_with(socket, shared, is_me)
 }
 
 /// [`open`] with the check of the client as an argument (the test of the refusal gives a check that says no).
 pub(super) fn open_with(
-    socket: &Path,
+    socket: &Reach,
     shared: &Arc<Shared>,
     admit: Admit,
 ) -> io::Result<(PathBuf, Guard)> {

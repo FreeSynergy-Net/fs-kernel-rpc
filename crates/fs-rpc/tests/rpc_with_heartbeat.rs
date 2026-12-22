@@ -6,7 +6,9 @@
 //! `Beating::start`: `a_loop_that_serves_ticks_and_a_loop_that_stands_still_does_not`; M2 the start in `run_until_signal_serving` is moved
 //! after `open`: `with_the_option_the_heartbeat_answers_alive_before_open_ends`.
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::io;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -44,10 +46,10 @@ fn serve_asking(socket: &std::path::Path, serving: Serving) -> Result<Beat, Beat
     let put = answer.clone();
     let socket_owned = socket.to_path_buf();
     run_until_signal_serving(
-        socket,
+        &at(socket),
         serving.with_idle_timeout(Duration::from_millis(300)),
         move || async move {
-            *put.borrow_mut() = Some(ask_beat(&socket_owned, LIMIT).await.map(|p| p.beat));
+            *put.borrow_mut() = Some(ask_beat(&at(&socket_owned), LIMIT).await.map(|p| p.beat));
             let root: blob::Client = new_client(NoBlob);
             Ok::<Shared, io::Error>(Shared(root.client))
         },
@@ -88,7 +90,7 @@ fn the_heartbeat_is_gone_when_the_serving_ends() {
         .enable_all()
         .build()
         .unwrap();
-    let after = rt.block_on(ask_beat(&path, LIMIT));
+    let after = rt.block_on(ask_beat(&at(&path), LIMIT));
     assert!(after.is_err(), "the heartbeat outlived the serving");
 }
 
@@ -100,9 +102,9 @@ fn a_loop_that_serves_ticks_and_a_loop_that_stands_still_does_not() {
         .build()
         .unwrap();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        let beating = Beating::start(&path).unwrap();
+        let beating = Beating::start(&at(&path)).unwrap();
         tokio::time::sleep(Duration::from_millis(2300)).await;
-        let healthy = ask_beat(&path, LIMIT).await.unwrap();
+        let healthy = ask_beat(&at(&path), LIMIT).await.unwrap();
         assert!(
             healthy.tick_age.unwrap() < Duration::from_millis(1500),
             "{healthy:?}"
@@ -117,7 +119,7 @@ fn a_loop_that_serves_ticks_and_a_loop_that_stands_still_does_not() {
                     .enable_all()
                     .build()
                     .unwrap();
-                rt.block_on(ask_beat(&path, LIMIT)).unwrap()
+                rt.block_on(ask_beat(&at(&path), LIMIT)).unwrap()
             })
         };
         std::thread::sleep(Duration::from_millis(1800));
@@ -150,6 +152,6 @@ fn on_windows_the_heartbeat_answers_on_the_pipe_with_beat_appended() {
                 .starts_with(r"\\.\pipe\")
         );
         assert!(beating.heart().path().to_string_lossy().ends_with(".beat"));
-        assert_eq!(ask_beat(&path, LIMIT).await.unwrap().beat, Beat::Alive);
+        assert_eq!(ask_beat(&at(&path), LIMIT).await.unwrap().beat, Beat::Alive);
     });
 }

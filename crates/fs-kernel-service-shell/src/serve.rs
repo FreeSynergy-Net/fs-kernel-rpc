@@ -9,8 +9,9 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use fs_kernel_interfaces::owner::LocalOwner;
-use fs_rpc::{Serving, run_until_signal_serving};
+use fs_rpc::{Reach, Serving, SharedWay, run_until_signal_serving};
 
+use crate::edge::edge_way;
 use crate::owner::OwnerNeed;
 use crate::started::start_value;
 use crate::words::Asked;
@@ -35,6 +36,7 @@ pub fn serve<S: DoorStart>(
         sample,
         socket,
         data,
+        way,
     } = match Wanted::of(start, args, err) {
         Ok(wanted) => wanted,
         Err(code) => return code,
@@ -68,7 +70,7 @@ pub fn serve<S: DoorStart>(
             return start.sample_doors();
         }
         let data = PrivateDataDir::prepare(&data)?;
-        let value = start_value(start, &data, &ending, me)?;
+        let value = start_value(start, &data, &ending, me, &way)?;
         start.doors(&value).await
     });
     exit_of(served, &name, err)
@@ -77,8 +79,10 @@ pub fn serve<S: DoorStart>(
 /// Pattern: Value Object - what the words of a start asked for: a sample or the real thing, the socket and the data folder.
 pub(crate) struct Wanted {
     pub(crate) sample: bool,
-    pub(crate) socket: PathBuf,
+    pub(crate) socket: Reach,
     pub(crate) data: PathBuf,
+    /// The way of this system, built here once and handed to everything that needs it.
+    pub(crate) way: SharedWay,
 }
 
 impl Wanted {
@@ -90,7 +94,8 @@ impl Wanted {
         err: &mut dyn Write,
     ) -> Result<Self, ExitCode> {
         let name = start.identity().program;
-        match args.asked(start.module(), start.default_data()) {
+        let way = edge_way();
+        match args.asked(start.module(), start.default_data(), way.clone()) {
             Ok(Asked::Serve {
                 sample,
                 socket,
@@ -99,6 +104,7 @@ impl Wanted {
                 sample,
                 socket,
                 data,
+                way,
             }),
             Ok(Asked::Help) => {
                 println!(

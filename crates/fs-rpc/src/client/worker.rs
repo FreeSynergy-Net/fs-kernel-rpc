@@ -10,9 +10,10 @@
 //! its call deadline. Dropped on the connection thread itself (a command held the last handle),
 //! nothing is joined.
 
+use crate::way::Reach;
 use std::future::Future;
 use std::io;
-use std::path::{Path, PathBuf};
+
 use std::pin::Pin;
 use std::sync::mpsc;
 use std::thread::JoinHandle;
@@ -45,7 +46,7 @@ fn other(server: &str, e: impl std::fmt::Display) -> io::Error {
 /// The connection, and what the thread learned on it.
 async fn handshake<R: Remote>(
     server: &'static str,
-    socket: &Path,
+    socket: &Reach,
 ) -> io::Result<(R, Capabilities, impl Sized)> {
     let connection = connect::<R::Root>(socket).await?;
     let root = connection.client.clone();
@@ -55,7 +56,7 @@ async fn handshake<R: Remote>(
 
 fn run<R: Remote>(
     server: &'static str,
-    socket: &Path,
+    socket: &Reach,
     limit: Duration,
     mut queue: tokio::sync::mpsc::UnboundedReceiver<Job<R>>,
     ready: &mpsc::Sender<io::Result<Capabilities>>,
@@ -105,12 +106,12 @@ impl<R: Remote> Worker<R> {
     /// it stays silent for `timeouts.connect` (`TimedOut`, the text names the deadline).
     pub fn start(
         server: &'static str,
-        socket: &Path,
+        socket: &Reach,
         timeouts: Timeouts,
     ) -> io::Result<(Self, Capabilities)> {
         let (jobs, queue) = unbounded_channel::<Job<R>>();
         let (ready, answer) = mpsc::channel::<io::Result<Capabilities>>();
-        let socket: PathBuf = socket.to_path_buf();
+        let socket: Reach = socket.clone();
         let thread = std::thread::Builder::new()
             .name(format!("fs-{server}-client"))
             .spawn(move || run::<R>(server, &socket, timeouts.connect, queue, &ready))?;

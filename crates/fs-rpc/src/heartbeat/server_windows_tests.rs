@@ -8,7 +8,6 @@
 //! `a_server_that_is_not_this_user_is_not_believed`.
 
 use std::os::windows::io::RawHandle;
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 use std::time::Duration;
@@ -18,24 +17,27 @@ use super::super::server::Shared;
 use super::super::{Beat, BeatError, ask_beat, ask_save};
 use super::{Guard, open_with};
 use crate::transport::beat::SERVER_IS_ME;
-use crate::{Heartbeat, Saved};
+use crate::{Heartbeat, Reach, Saved, WindowsWay};
 
 const LIMIT: Duration = Duration::from_secs(2);
 
-fn unique(tag: &str) -> PathBuf {
+fn unique(tag: &str) -> Reach {
     static COUNT: AtomicU32 = AtomicU32::new(0);
-    PathBuf::from(format!(
-        r"\\.\pipe\freesynergy-test-beat-{tag}-{}-{}",
-        std::process::id(),
-        COUNT.fetch_add(1, Ordering::SeqCst)
-    ))
+    Reach::named(
+        Arc::new(WindowsWay),
+        &format!(
+            r"\\.\pipe\freesynergy-test-beat-{tag}-{}-{}",
+            std::process::id(),
+            COUNT.fetch_add(1, Ordering::SeqCst)
+        ),
+    )
 }
 
 fn nobody(_pipe: RawHandle) -> bool {
     false
 }
 
-fn open_nobody(socket: &std::path::Path, shared: &Arc<Shared>) -> Guard {
+fn open_nobody(socket: &Reach, shared: &Arc<Shared>) -> Guard {
     open_with(socket, shared, nobody).unwrap().1
 }
 

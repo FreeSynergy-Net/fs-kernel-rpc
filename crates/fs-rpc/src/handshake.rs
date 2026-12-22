@@ -9,7 +9,6 @@
 //! typed [`HandshakeError`], which the window shows as a visible message (ADR 0065), never a black screen.
 
 use std::io;
-use std::path::Path;
 use std::time::{Duration, Instant};
 
 use capnp::capability::FromClientHook;
@@ -19,7 +18,8 @@ use super::control::{io_error, stop_server};
 use super::expected::{Expected, HandshakeError, RestartTimes, ServerInfo};
 use super::serve::{Connection, connect};
 use super::starter::ServerStarter;
-use super::transport::{Endpoint, System};
+use super::transport::{server_pid, terminate};
+use super::way::Reach;
 use fs_kernel_interfaces::common_capnp::control;
 
 const POLL: Duration = Duration::from_millis(50);
@@ -29,11 +29,11 @@ const POLL: Duration = Duration::from_millis(50);
 /// # Errors
 /// See [`HandshakeError`].
 pub async fn connect_matching<C: FromClientHook>(
-    socket: &Path,
+    reach: &Reach,
     expected: &Expected,
     starter: &dyn ServerStarter,
 ) -> Result<Connection<C>, HandshakeError> {
-    connect_matching_with(socket, expected, starter, RestartTimes::default()).await
+    connect_matching_with(reach, expected, starter, RestartTimes::default()).await
 }
 
 /// Reaches the server on `socket` that is the one `expected`. A matching server is used as it is, without any interruption.
@@ -43,12 +43,12 @@ pub async fn connect_matching<C: FromClientHook>(
 /// # Errors
 /// [`HandshakeError`]: the replacement failed (`CannotRestart`), did not help (`ServerMismatch`), or the connection failed.
 pub async fn connect_matching_with<C: FromClientHook>(
-    socket: &Path,
+    reach: &Reach,
     expected: &Expected,
     starter: &dyn ServerStarter,
     times: RestartTimes,
 ) -> Result<Connection<C>, HandshakeError> {
-    let running = match ask::<C>(socket, times.call).await {
+    let running = match ask::<C>(reach, times.call).await {
         Ok((_, info)) if expected.is_other_program(&info) => {
             // Never ends the server of another program: the socket is wrong.
             return Err(HandshakeError::CannotRestart {
@@ -72,7 +72,7 @@ pub async fn connect_matching_with<C: FromClientHook>(
     };
     if running.is_some() {
         // Another client may have replaced the server meanwhile (two windows after an update): then this is the one.
-        if let Some(connection) = end_server::<C>(socket, expected, times)
+        if let Some(connection) = end_server::<C>(reach, expected, times)
             .await
             .map_err(cannot)?
         {
@@ -84,7 +84,7 @@ pub async fn connect_matching_with<C: FromClientHook>(
         .map_err(|e| cannot(RestartCause::NotStarted(e)))?;
     let began = Instant::now();
     let (connection, info) = loop {
-        match ask::<C>(socket, times.call).await {
+        match ask::<C>(reach, times.call).await {
             Ok(found) => break found,
             Err(e) if is_absent(&e) && began.elapsed() < times.start => {
                 tokio::time::sleep(POLL).await;
@@ -123,11 +123,11 @@ pub(crate) fn is_absent(e: &io::Error) -> bool {
 
 /// Connects and asks `Control.version`; a server that does not know it is [`ServerInfo::default`].
 pub(crate) async fn ask<C: FromClientHook>(
-    socket: &Path,
+    reach: &Reach,
     call: Duration,
 ) -> io::Result<(Connection<C>, ServerInfo)> {
     let timed_out = || io::Error::new(io::ErrorKind::TimedOut, "the server did not answer");
-    let connection = tokio::time::timeout(call, connect::<C>(socket))
+    let connection = tokio::time::timeout(call, connect::<C>(reach))
         .await
         .map_err(|_| timed_out())??;
     let control = control::Client::new(connection.client.as_client_hook().add_ref());
@@ -161,11 +161,11 @@ pub(crate) async fn ask<C: FromClientHook>(
 /// while it waits: a server that fits (started by another client in the meantime) is left alone and returned. A server that
 /// is gone already counts as ended.
 async fn end_server<C: FromClientHook>(
-    socket: &Path,
+    reach: &Reach,
     expected: &Expected,
     times: RestartTimes,
 ) -> Result<Option<Connection<C>>, RestartCause> {
-    match ask::<C>(socket, times.call).await {
+    match ask::<C>(reach, times.call).await {
         Ok((_, info)) if expected.is_other_program(&info) => {
             return Err(other_program(expected, &info)); // replaced by another program meanwhile: leave it
         }
@@ -174,7 +174,7 @@ async fn end_server<C: FromClientHook>(
         Err(e) if is_absent(&e) => return Ok(None),
         Err(e) => return Err(RestartCause::CannotAsk(e)),
     }
-    let stopped = tokio::time::timeout(times.call, stop_server(socket))
+    let stopped = tokio::time::timeout(times.call, stop_server(reach))
         .await
         .unwrap_or_else(|_| Err(io::Error::new(io::ErrorKind::TimedOut, "no answer")));
     match stopped {
@@ -182,24 +182,23 @@ async fn end_server<C: FromClientHook>(
         Err(e) if is_absent(&e) => return Ok(None),
         Err(e) if e.kind() == io::ErrorKind::Unsupported => {
             // Older than `Control` (also a server of `serve` alone): only the system can end it.
-            let pid = match System::server_pid(socket).await {
+            let pid = match server_pid(reach.path()).await {
                 Err(e) if is_absent(&e) => return Ok(None), // another client ended it meanwhile
                 other => other.ok().flatten(),
             };
             let Some(pid) = pid else {
-                if System::connect(socket).await.is_err() {
+                if reach.connect().await.is_err() {
                     return Ok(None); // gone while we looked
                 }
                 return Err(RestartCause::TooOldToStop);
             };
-            System::terminate(pid)
-                .map_err(|source| RestartCause::CannotTerminate { pid, source })?;
+            terminate(pid).map_err(|source| RestartCause::CannotTerminate { pid, source })?;
         }
         Err(e) => return Err(RestartCause::StopRefused(e)),
     }
     let began = Instant::now();
     loop {
-        match ask::<C>(socket, times.call).await {
+        match ask::<C>(reach, times.call).await {
             Err(e) if is_absent(&e) => return Ok(None),
             Ok((connection, info)) if expected.accepts(&info) => return Ok(Some(connection)),
             _ => {}

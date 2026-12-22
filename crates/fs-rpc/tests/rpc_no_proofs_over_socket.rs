@@ -7,6 +7,7 @@
 #![allow(clippy::field_reassign_with_default, clippy::unused_async_trait_impl)]
 
 mod guarded_support;
+mod reach_support;
 mod typed_support;
 
 use capnp::any_pointer;
@@ -14,9 +15,10 @@ use capnp::capability::FromClientHook;
 use capnp::traits::HasTypeId;
 use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_rpc::handled::ReadForms;
-use fs_rpc::{Guarded, bind_socket, connect, serve_callers};
+use fs_rpc::{Guarded, connect, serve_callers};
 use guarded_support::client::{ports, run};
 use guarded_support::{Notes, Rules};
+use reach_support::at;
 
 /// The first method id the wire does not have.
 const PAST_THE_LAST: u16 = 13;
@@ -28,12 +30,14 @@ fn a_socket_connection_has_no_method_for_a_proof() {
     run(async {
         let g = Guarded::new(Notes::new(Rules::default()), ports());
         let g = g.provable("Note", &ReadForms::new("rows@1", "one@1"));
-        let socket = bind_socket(&path).await.expect("bound");
+        let socket = at(&path).listen().await.expect("bound");
         let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
         let server = tokio::task::spawn_local(serve_callers(socket, g, async {
             let _ = stopped.await;
         }));
-        let there = connect::<form_source::Client>(&path).await.expect("there");
+        let there = connect::<form_source::Client>(&at(&path))
+            .await
+            .expect("there");
         there
             .client
             .hello_request()

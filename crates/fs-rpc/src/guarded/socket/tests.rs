@@ -113,7 +113,7 @@ fn a_kind_not_declared_is_not_read_even_when_the_pair_lists_it() {
             &name("packages"),
             &name("catalog"),
             kinds(&[OFFER]),
-            Some(path.clone()),
+            Some(crate::way::test_at(&path)),
             std::time::Duration::from_secs(5),
             Rc::new(|_: &str| {}),
         );

@@ -3,7 +3,9 @@
 //!
 //! Pattern: Error-path test. Mutant: the error of `open` is dropped (`per.ok()`), the run then serves nothing and waits for ever.
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::io;
 use std::time::Duration;
 
@@ -18,7 +20,7 @@ fn a_failing_open_is_the_error_of_the_run_and_leaves_no_socket() {
     });
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("x.sock");
-    let error = run_until_signal(&path, || async {
+    let error = run_until_signal(&at(&path), || async {
         Err::<capnp::capability::Client, _>(io::Error::new(
             io::ErrorKind::PermissionDenied,
             "no store",

@@ -59,6 +59,7 @@ pub(crate) fn serve_late_with<S: DoorStart + 'static>(
         sample,
         socket,
         data,
+        way,
     } = match Wanted::of(&start, args, &mut log.clone()) {
         Ok(wanted) => wanted,
         Err(code) => return code,
@@ -83,6 +84,7 @@ pub(crate) fn serve_late_with<S: DoorStart + 'static>(
                 late: late.clone(),
                 data,
                 serving: watch_serving,
+                way,
                 log: watch_log,
                 ending: watch_ending,
             }

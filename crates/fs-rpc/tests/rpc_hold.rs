@@ -5,7 +5,9 @@
 //! so the tests take `ONE_AT_A_TIME`.
 #![cfg(unix)]
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::io;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -104,7 +106,7 @@ fn a_lost_module_is_started_again_and_the_session_attaches_again() {
     ));
     let rt = runtime();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
     match next(&rx) {
@@ -114,7 +116,7 @@ fn a_lost_module_is_started_again_and_the_session_attaches_again() {
     assert_eq!(attached.load(Ordering::SeqCst), 2);
     drop(held);
     tokio::task::LocalSet::new().block_on(&rt, async {
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
 }
@@ -127,7 +129,7 @@ fn a_hold_without_a_module_fails_and_leaves_no_thread() {
     let socket = dir.path().join("h4.sock");
     let starter = || -> io::Result<()> { Err(io::Error::other("cannot start")) };
     let expected = Expected::new("0.0.3").with_program("test");
-    let spec = HoldSpec::new("h4", &socket, expected, Box::new(starter)).with_times(quick(200));
+    let spec = HoldSpec::new("h4", at(&socket), expected, Box::new(starter)).with_times(quick(200));
     let (tx, rx) = events();
     let began = Instant::now();
     let failed = hold(spec, move |e| drop(tx.send(e)));
@@ -157,7 +159,7 @@ fn a_drop_while_connecting_again_returns_fast() {
     let held = hold(spec, move |e| drop(tx.send(e))).unwrap();
     let rt = runtime();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
     std::thread::sleep(Duration::from_millis(250));

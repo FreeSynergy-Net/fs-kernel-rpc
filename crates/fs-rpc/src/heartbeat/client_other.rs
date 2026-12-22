@@ -3,12 +3,13 @@
 //! Pattern: Null object (the wire of a system that has none).
 //! (`heartbeat-unsupported`: the only case left for `Unsupported`.)
 
+use crate::way::Reach;
 use std::io;
 use std::path::Path;
 use std::time::Duration;
 
 pub(super) async fn exchange(
-    _socket: &Path,
+    _socket: &Reach,
     _line: &str,
     _limit: Duration,
     _expect_pid: Option<i32>,

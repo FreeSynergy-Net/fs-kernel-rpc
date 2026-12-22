@@ -6,7 +6,9 @@
 //! Mutant: the serving stage listens to a new stop future instead of the one that heard the signal (the signal is lost: it hangs).
 #![cfg(unix)] // signals sent with `kill`
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::time::Duration;
 
 use capnp_rpc::new_client;
@@ -31,7 +33,7 @@ fn a_signal_during_open_where_open_then_ends_stops_the_serving_all_the_same() {
         for (name, signal) in [("x.sock", Signal::TERM), ("y.sock", Signal::INT)] {
             let dir = tempfile::tempdir().unwrap();
             let path = dir.path().join(name);
-            run_until_signal(&path, || async move {
+            run_until_signal(&at(&path), || async move {
                 kill_process(getpid(), signal).unwrap();
                 let root: blob::Client = new_client(NoBlob);
                 Ok(root.client)
