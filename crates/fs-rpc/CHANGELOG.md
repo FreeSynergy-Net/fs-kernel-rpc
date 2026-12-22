@@ -2,8 +2,9 @@
 
 Version = tag (`fs-rpc-v<x.y.z>`).
 
-## Unreleased (0.15.0, breaking, branch next/0.15)
+## 0.15.0
 
+- This breaking release carries the whole wave of the way port: the door takes the Way port (`Way`, `Listener`, `Link`, `Reach`; `Endpoint`, `System`, `BoundSocket`, `Accepted`, `SystemWay`, `system_way` removed), a sealed `Caller` (in the new crate `fs-kernel-way`), UTF-8 sockets, `PrivateDataDir`, the removal of the settings floor names, the trusted-path rename, the `fs-types` -> `fs-kernel-types` switch and more: the full list is in the root CHANGELOG 0.15.0. The two items below are only the first two of it.
 - **Removed (breaking): `fs_rpc::Clock` (`Rc<dyn Fn() -> Utc>`); the door holds the shared `fs_types::Clock` (`Arc<dyn Clock>`: the trait is `Send + Sync`, so `Arc` is fine in the door and spares closure wrappers; every golden wire file stays byte-equal).** `Ports::with_clock`, `Guarded::with_clock`, `Start::with_clock` and `Composition::with_clock` take `Arc<dyn fs_types::Clock>` instead of a closure; `Start::clock()` returns it. A caller that passed a closure uses `fs_types::SystemClock` / `FixedClock` or its own `Clock` impl (the test doubles `StepClock` and `TickClock` in `tests/guarded_support/clock.rs` show the shape; they are `Send + Sync`, no `Cell`). Consumers change in the same wave (fs-kernel-forms, fs-forms-layout and layouts-rpc tests). Written with AI help, Claude Sonnet 5.5.
 - **Removed (breaking): `Expected::other_program_reason` (deprecated since 0.0.3; the typed cause is `RestartCause::OtherProgram`, a window shows the `RpcError`).** Checked: no use in any kernel repo head. Written with AI help, Claude Sonnet 5.5.
 

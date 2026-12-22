@@ -1,7 +1,7 @@
 [package]
 name = "fs-record-words"
 description = "The shared write words of every record kind (create, update, delete, restore, purge), written once as objects behind one trait; a kind is data (a resolved description plus the sets it joined), the store is a port"
-version = "0.14.4"
+version = "0.15.0"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true

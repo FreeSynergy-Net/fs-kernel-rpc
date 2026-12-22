@@ -1,7 +1,7 @@
 [package]
 name = "fs-kernel-service-shell"
 description = "How every FreeSynergy module service starts: its words, the sample, the data folder, the socket, the signal and the exit code"
-version = "0.14.5"
+version = "0.15.0"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
@@ -9,12 +9,12 @@ repository.workspace = true
 publish = ["freesynergy"]
 
 [dependencies]
-fs-rpc = { path = "../fs-rpc", version = "0.14.4", registry = "freesynergy" }
-fs-kernel-way = { path = "../fs-kernel-way", version = "0.14.4", registry = "freesynergy" }
+fs-rpc = { path = "../fs-rpc", version = "0.15.0", registry = "freesynergy" }
+fs-kernel-way = { path = "../fs-kernel-way", version = "0.15.0", registry = "freesynergy" }
 fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy" }
 fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 # The place of the service program of the module person (`service_program`) and the version check of its id.
-fs-kernel-trusted-path = { path = "../fs-kernel-trusted-path", version = "0.14.4", registry = "freesynergy" }
+fs-kernel-trusted-path = { path = "../fs-kernel-trusted-path", version = "0.14.5", registry = "freesynergy" }
 uuid = "1"
 serde_json = "1"
 # The shipped asking times (`data/owner_watch.toml`), read once; `time` for the windows, `sync` for the one-shot answer of an ask.
@@ -30,7 +30,7 @@ kit = ["fs-kernel-interfaces/fake", "dep:tempfile", "dep:capnp"]
 
 [dev-dependencies]
 # `Caller::made_up` for tests (feature `fake`, never in a release tree).
-fs-kernel-way = { path = "../fs-kernel-way", version = "0.14.4", registry = "freesynergy", features = ["fake"] }
+fs-kernel-way = { path = "../fs-kernel-way", version = "0.15.0", registry = "freesynergy", features = ["fake"] }
 # `test-support`: a test folder stands in for the system places (tests only).
 fs-kernel-trusted-path = { path = "../fs-kernel-trusted-path", features = ["test-support"] }
 fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy", features = ["fake"] }

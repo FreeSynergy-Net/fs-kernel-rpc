@@ -2,7 +2,9 @@
 
 Version = tag.
 
-## Unreleased
+## 0.15.0
+
+Crates released with this wave: fs-rpc, fs-kernel-way (new), fs-kernel-service-shell, fs-kernel-providers, fs-kernel-rights, fs-kernel-service-kit, fs-record-words, fs-settings-rpc at 0.15.0; fs-kernel-trusted-path at 0.14.5 (additive, tagged first).
 
 - Added (additive; AI-written, Claude Sonnet 5.5, c11): `fs_kernel_service_shell::edge_way() -> SharedWay` is public: the ONE way of this system for a program's start (consumers hand it to `ServerOptions::parse`, `Reach::default_of`); #7 changes only its body. The docs of `ServerOptions::parse` and `from_env_or_exit` point at it. Gate row `crates/fs-rpc/tests/gate_consumers.rs`: no other crate names `UnixWay`, `WindowsWay` or `own_user_id` in its `src` (the shell's `edge.rs` is the one allowed place).
 

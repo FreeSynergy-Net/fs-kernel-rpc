@@ -2,7 +2,7 @@
 
 Version = tag (`fs-kernel-trusted-path-v<x.y.z>`).
 
-## Unreleased
+## 0.14.5
 
 (version 0.14.5 in the manifest: the additive `create_private` and `first_open_ancestor` below are a patch; fs-rpc requires it.)
 

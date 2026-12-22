@@ -832,7 +832,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-providers"
-version = "0.14.4"
+version = "0.15.0"
 dependencies = [
  "capnp",
  "fs-kernel-trusted-path",
@@ -848,7 +848,7 @@ checksum = "a542889c64771c28e1392fdfda8ad2b14c6296b6c24cf1ab6afcf202279ef65e"
 
 [[package]]
 name = "fs-kernel-rights"
-version = "0.14.4"
+version = "0.15.0"
 dependencies = [
  "fs-kernel-interfaces",
  "fs-kernel-types",
@@ -856,7 +856,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-kit"
-version = "0.14.4"
+version = "0.15.0"
 dependencies = [
  "capnp",
  "fs-kernel-interfaces",
@@ -870,7 +870,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-shell"
-version = "0.14.5"
+version = "0.15.0"
 dependencies = [
  "capnp",
  "fs-kernel-interfaces",
@@ -952,7 +952,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-way"
-version = "0.14.4"
+version = "0.15.0"
 dependencies = [
  "fs-kernel-trusted-path",
  "fs-kernel-types",
@@ -996,7 +996,7 @@ dependencies = [
 
 [[package]]
 name = "fs-record-words"
-version = "0.14.4"
+version = "0.15.0"
 dependencies = [
  "fs-kernel-interfaces",
  "fs-kernel-types",
@@ -1005,7 +1005,7 @@ dependencies = [
 
 [[package]]
 name = "fs-rpc"
-version = "0.14.4"
+version = "0.15.0"
 dependencies = [
  "capnp",
  "capnp-rpc",

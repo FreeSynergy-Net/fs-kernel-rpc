@@ -2,8 +2,9 @@
 
 Version = tag (`fs-kernel-service-shell-v<x.y.z>`).
 
-## Unreleased
+## 0.15.0
 
+- Changed (AI-written, Claude Sonnet 5.5, c1; details: root CHANGELOG 0.15.0): `edge_way()` is public and is the ONE way of this system for a program's start (consumers go through it); requires `fs-rpc` and `fs-kernel-way` 0.15.0 and `fs-kernel-trusted-path` 0.14.5.
 - Changed (behaviour; AI-written, Claude Sonnet 5.5, c11; K2 of the Way port): `ModuleName::socket` answers a `ProviderName`; a module whose name starts with a digit now listens on `module-<name>.sock` (and `module-<name>-sample.sock`) instead of `<name>.sock`. Harmless: only a digit-leading name changes, and the `expect` cannot fire (a name is at most 40 bytes, `module-` and `-sample` make at most 54 bytes, the provider limit is 128).
 
 ## 0.14.5
