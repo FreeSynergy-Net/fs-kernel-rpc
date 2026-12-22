@@ -202,7 +202,7 @@ impl Ports {
 
     /// The in-process link of `run`: the seat made from the run ALONE (its person, a BOT, its initiator, its profile, its one
     /// shared budget; the run mark of THIS run). No caller anywhere: nothing measured, nothing named. `None`: the run is ended.
-    /// Never served on a listener: only [`Guarded::connect_run_link`](super::Guarded::connect_run_link) calls it.
+    /// Never served on a listener: only [`Guarded::connect_run_link`](super::Guarded::connect_run_link) and [`Guarded::run_link`](super::Guarded::run_link) call it (through one private helper).
     pub(super) fn run_link_seat(&self, run: &Rc<Run>) -> Option<Seat> {
         // The contract's `Context` needs some origin; this one names the run and no system user.
         let who = WhoCaller::Connection {
