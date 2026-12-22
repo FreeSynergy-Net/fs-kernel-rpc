@@ -14,7 +14,7 @@ use fs_kernel_interfaces::module::{
 };
 use fs_kernel_interfaces::object::{CheckedName as _, KindName, ObjectRef, ProfileRef};
 use fs_kernel_interfaces::owner::fake::person;
-use fs_rpc::Caller;
+use fs_kernel_way::Caller;
 use guarded_profile_support::{guarded, permit, start};
 use guarded_support::CREATE;
 use guarded_support::client::{ALICE, BOB, invoke, run};

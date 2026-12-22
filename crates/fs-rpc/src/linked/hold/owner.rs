@@ -15,8 +15,9 @@ use fs_kernel_interfaces::owner::OwnerProblem;
 use fs_types::{CheckedName as _, PersonRef};
 
 use super::super::{Made, Maker, OwnerNeed, Start};
-use crate::transport::{Caller, PerConnection};
+use crate::transport::PerConnection;
 use crate::{Attested, NotSetUpYet, ProviderName};
+use fs_kernel_way::Caller;
 
 /// What the owner source told, as far as it was asked.
 #[derive(Default)]

@@ -17,8 +17,9 @@ use super::{Living, make_all};
 use crate::guarded::guarded_support::client::ALICE;
 use crate::guarded::guarded_support::{Notes, Rules};
 use crate::linked::{CatalogFile, Composition, Made, Maker, Redeemable, Start, hold_linked};
-use crate::{Attested, Caller, FixedPerson, Guarded, PerConnection, ProviderName};
+use crate::{Attested, FixedPerson, Guarded, PerConnection, ProviderName};
 use fs_kernel_interfaces::owner::fake::person;
+use fs_kernel_way::Caller;
 
 /// How each connection of each module was made: `(module, program of the window)`; `None` = the plain way.
 type Log = Arc<Mutex<Vec<(String, Option<ProgramName>)>>>;

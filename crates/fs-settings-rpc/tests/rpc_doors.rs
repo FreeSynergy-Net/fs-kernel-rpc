@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use doors_senders::{SENDERS, serve_sender};
-use fs_rpc::Caller;
+use fs_kernel_way::Caller;
 use fs_settings::{
     Actor, Coded, Health, InstanceStore, LockChange, MemoryStore, Place, Raw, Scope, SettingCode,
     SettingsStore,

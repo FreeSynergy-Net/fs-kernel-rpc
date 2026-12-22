@@ -24,9 +24,10 @@ use tokio::sync::oneshot;
 
 use crate::typed_support::{AllowAll, kind};
 use crate::{
-    Caller, FixedPerson, Guarded, NeighbourRead, NoPermits, PerConnection, Ports, ReaderList,
-    bind_socket, serve_callers,
+    FixedPerson, Guarded, NeighbourRead, NoPermits, PerConnection, Ports, ReaderList, bind_socket,
+    serve_callers,
 };
+use fs_kernel_way::Caller;
 
 pub(super) const OFFER: &str = "SoftwareOffer";
 const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";

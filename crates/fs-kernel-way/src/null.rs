@@ -4,10 +4,10 @@
 
 use std::io;
 
-use fs_types::ProviderName;
+use fs_kernel_types::ProviderName;
 use futures::future::LocalBoxFuture;
 
-use super::{Link, Listener, Way, WayAddress};
+use crate::{Link, Listener, Way, WayAddress};
 
 /// The token of the refusal, in the text of the `io::Error` (kind `Unsupported`).
 const REFUSED: &str = "way-unsupported";

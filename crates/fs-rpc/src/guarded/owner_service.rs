@@ -16,7 +16,8 @@ use fs_kernel_interfaces::module::ModuleCore;
 use fs_types::PersonRef;
 
 use super::{FixedPerson, Guarded, OsUserIsPerson, Ports};
-use crate::transport::{Caller, CallerError, PerConnection};
+use crate::transport::PerConnection;
+use fs_kernel_way::{Caller, CallerError};
 
 impl Ports {
     /// The ports of a module of one installation: the actor is [`OsUserIsPerson`], every connection acts for `owner`,

@@ -1,0 +1,18 @@
+[package]
+name = "fs-kernel-way"
+description = "FreeSynergy way port: how a program is reached (Way, Listener, Link, the address, the Null way) and who is on a connection (Caller, CallerSource); no operating-system code, the OS crates implement it"
+version = "0.14.4"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+
+[dependencies]
+# The moment of an accept (`ConnectedAt`) and the program file of a peer (`ImagePath`) are types of it.
+fs-kernel-trusted-path = { path = "../fs-kernel-trusted-path", version = "0.14.4", registry = "freesynergy" }
+# `ProviderName`: the program a way makes an address for (the crate `fs-kernel-types`, never the pointer crate `fs-types`).
+fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
+futures = "0.3"
+# Only the two byte-stream traits: no `net`, no `signal`, so the port builds for wasm32.
+tokio = { version = "1", default-features = false, features = ["io-util"] }

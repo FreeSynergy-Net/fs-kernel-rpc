@@ -16,9 +16,9 @@ use super::guarded_support::client::ALICE;
 use super::neighbour::{NeighbourMark, NeighbourRead};
 use super::published::Published;
 use super::{Attested, Ports, Seat, SeatProfiles};
-use crate::transport::Caller;
 use crate::typed_support::{facts, kind};
 use crate::{FixedPerson, NoPermits};
+use fs_kernel_way::Caller;
 
 const FACTS: &str = "person.facts";
 const PLAIN: &str = "person.plain";

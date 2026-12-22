@@ -27,11 +27,12 @@ use std::sync::Arc;
 use fs_types::Clock;
 
 use crate::clock::system_clock;
-use crate::transport::{Caller, own_user_id};
+use crate::transport::own_user_id;
 use crate::{
     ActorOfConnection, FixedPerson, PersonOfConnection, Ports, PrivateDataDir, Serving, Stop,
     Underway,
 };
+use fs_kernel_way::Caller;
 
 /// Pattern: Parameter Object - what one module is handed at its start. One value per module, never shared by two.
 #[must_use]

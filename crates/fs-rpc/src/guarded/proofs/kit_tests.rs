@@ -29,7 +29,7 @@ use super::receive::shown;
 use super::{Linked, Redeemer};
 use crate::handled::ReadForms;
 use crate::linked::Redeemable;
-use crate::transport::Caller;
+use fs_kernel_way::Caller;
 
 const ALICE: &str = "urn:uuid:00000000-0000-0000-0000-00000000000a";
 const BOB: &str = "urn:uuid:00000000-0000-0000-0000-00000000000b";

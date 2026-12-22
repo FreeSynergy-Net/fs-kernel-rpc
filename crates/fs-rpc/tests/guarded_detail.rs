@@ -15,7 +15,8 @@ use fs_kernel_interfaces::module::{PageQuery, Refusal};
 use fs_kernel_interfaces::object::{
     Budget, Command, DEPTH, Dispatch, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS,
 };
-use fs_rpc::{Caller, Problem, START_COMMAND};
+use fs_kernel_way::Caller;
+use fs_rpc::{Problem, START_COMMAND};
 use fs_types::Utc;
 use guarded_support::client::*;
 use guarded_support::held::Held;

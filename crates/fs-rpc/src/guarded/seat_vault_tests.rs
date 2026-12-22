@@ -18,8 +18,8 @@ use fs_types::{CheckedName as _, ObjectId, ProviderName, SecretId, Utc};
 use super::guarded_support::client::{ALICE, run};
 use super::{Attested, Ports, Seat};
 use crate::linked::Start;
-use crate::transport::Caller;
 use crate::typed_support::facts;
+use fs_kernel_way::Caller;
 
 fn caller() -> Caller {
     Caller::new("1000", None)

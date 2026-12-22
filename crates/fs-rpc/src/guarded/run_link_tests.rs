@@ -15,8 +15,8 @@ use fs_types::Utc;
 
 use super::guarded_support::client::ALICE;
 use super::{FixedPerson, Ports, Run};
-use crate::transport::Caller;
 use crate::typed_support::{facts, keys};
+use fs_kernel_way::Caller;
 
 const SET: &str = "note.set";
 

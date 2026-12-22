@@ -40,7 +40,7 @@ use fs_kernel_module::{
     DeclaredCommand, DeclaredForm, FakeCore, FakeFixture, FilterCase, FormSourceFixture, Mode,
     Sample,
 };
-use fs_rpc::{Caller, Guarded, PerConnection, Ports};
+use fs_rpc::{Guarded, PerConnection, Ports};
 use fs_types::{PersonRef, Utc};
 use guarded_support::client::{invoke, run};
 
@@ -51,13 +51,13 @@ const STRANGER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e99";
 fn ports_of(who: &Rc<RefCell<PersonRef>>) -> Ports {
     let who = who.clone();
     Ports::new(
-        |_: &Caller| Actor::Person,
-        move |_: &Caller| Some(who.borrow().clone()),
+        |_: &fs_kernel_way::Caller| Actor::Person,
+        move |_: &fs_kernel_way::Caller| Some(who.borrow().clone()),
     )
 }
 
 fn open<M: ModuleCore>(g: &mut Guarded<M>) -> form_source::Client {
-    FromClientHook::new(g.bootstrap(&Caller::new("1000", None)).hook)
+    FromClientHook::new(g.bootstrap(&fs_kernel_way::Caller::new("1000", None)).hook)
 }
 
 /// The suite against one `Guarded`: `client` and `second` are two connections of the same wrapper.

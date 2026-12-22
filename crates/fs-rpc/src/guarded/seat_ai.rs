@@ -9,7 +9,7 @@ use super::ai::{AI_READER, AiName};
 use super::attested::Attested;
 use super::ports::{AllBots, Ports};
 use super::seat::Seat;
-use crate::transport::Caller;
+use fs_kernel_way::Caller;
 
 impl Ports {
     /// NARROW the connection of `from` to the AI `name`: the seat of a bot standing for the PERSON of the connection (never more than that person's own seat), held to the standing profile

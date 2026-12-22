@@ -15,10 +15,9 @@ use fs_types::{CheckedName, KindName};
 use super::Living;
 use super::links::neighbours_of;
 use crate::guarded::guarded_support::{CREATE, Notes, Rules};
-use crate::{
-    Caller, FixedPerson, Guarded, NeighbourRead, NoPermits, Ports, ReaderList, Stop, Underway,
-};
+use crate::{FixedPerson, Guarded, NeighbourRead, NoPermits, Ports, ReaderList, Stop, Underway};
 use fs_kernel_interfaces::owner::fake::person;
+use fs_kernel_way::Caller;
 
 use crate::guarded::guarded_support::client::ALICE;
 

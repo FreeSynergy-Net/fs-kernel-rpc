@@ -23,7 +23,7 @@ use super::serving::Serving;
 use super::transport::{
     BoundSocket, Endpoint, PerConnection, Shared, System, bind_socket, bootstrap_for,
 };
-use super::way::Link;
+use fs_kernel_way::Link;
 
 /// What this end of a connection reads at most in one message; the default is
 /// [`MAX_MESSAGE_BYTES`](super::MAX_MESSAGE_BYTES). It says nothing about what the other end reads, so

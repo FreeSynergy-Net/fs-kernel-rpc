@@ -7,7 +7,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use fs_kernel_interfaces::module::Actor as Connected;
-use fs_rpc::{Caller, CallerError, PerConnection, Ports, READ_COMMAND, Run, Seat};
+use fs_kernel_way::{Caller, CallerError};
+use fs_rpc::{PerConnection, Ports, READ_COMMAND, Run, Seat};
 use fs_settings::{Actor, InstanceStore, ProgramName, SettingsStore};
 
 use super::SettingsService;

@@ -10,7 +10,8 @@ use fs_kernel_rights::KindSet;
 use fs_types::CheckedName;
 
 use super::Living;
-use crate::{Caller, ProviderName};
+use crate::ProviderName;
+use fs_kernel_way::Caller;
 
 /// Where the door of the module `key` redeems: one redeem-only link per needed module, stamped with `key`.
 ///

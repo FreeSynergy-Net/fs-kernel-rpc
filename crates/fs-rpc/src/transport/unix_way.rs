@@ -9,7 +9,7 @@ use futures::future::LocalBoxFuture;
 
 use super::endpoint::Endpoint;
 use super::unix::{Unix, bind_socket, default_socket};
-use crate::way::{Link, Listener, Way, WayAddress};
+use fs_kernel_way::{Link, Listener, Way, WayAddress};
 use fs_types::{CheckedName as _, ProviderName};
 
 /// Pattern: Strategy - the Unix socket way: an address is a path (`$XDG_RUNTIME_DIR/freesynergy/<program>.sock`), the caller of a

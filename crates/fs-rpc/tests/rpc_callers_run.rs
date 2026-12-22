@@ -14,9 +14,8 @@ use std::time::{Duration, Instant};
 use capnp::capability::Client;
 use capnp_rpc::new_client;
 use fs_kernel_interfaces::tasks_capnp::{items, tasks};
-use fs_rpc::{
-    Caller, PerConnection, ServerIdentity, connect, run_until_signal_callers, stop_server,
-};
+use fs_kernel_way::Caller;
+use fs_rpc::{PerConnection, ServerIdentity, connect, run_until_signal_callers, stop_server};
 
 /// Says which connection it was built for (its number, counted from 1) in the error of `assign`.
 struct Items(usize, String);

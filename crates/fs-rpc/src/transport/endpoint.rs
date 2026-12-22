@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 
 use tokio::io::{AsyncRead, AsyncWrite};
 
-use super::peer::CallerSource;
 use crate::datadir::DataDirError;
+use fs_kernel_way::CallerSource;
 
 /// What the listener of a server found when it looked at the next caller.
 pub enum Accepted<S> {

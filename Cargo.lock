@@ -876,6 +876,7 @@ dependencies = [
  "fs-kernel-interfaces",
  "fs-kernel-rights",
  "fs-kernel-trusted-path",
+ "fs-kernel-way",
  "fs-rpc",
  "fs-types",
  "rustix 1.1.7",
@@ -950,6 +951,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-kernel-way"
+version = "0.14.4"
+dependencies = [
+ "fs-kernel-trusted-path",
+ "fs-kernel-types",
+ "futures",
+ "tokio",
+]
+
+[[package]]
 name = "fs-object-model"
 version = "0.5.1"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
@@ -1002,6 +1013,7 @@ dependencies = [
  "fs-kernel-module",
  "fs-kernel-rights",
  "fs-kernel-trusted-path",
+ "fs-kernel-way",
  "fs-objects",
  "fs-types",
  "futures",

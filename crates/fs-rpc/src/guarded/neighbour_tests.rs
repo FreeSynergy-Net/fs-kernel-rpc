@@ -11,7 +11,8 @@ use fs_types::{CheckedName as _, ProviderName, Utc};
 use super::guarded_support::client::ALICE;
 use super::neighbour::{NEIGHBOUR_READ, NeighbourMark, NeighbourRead};
 use super::published::Published;
-use crate::{Caller, FixedPerson, NoPermits, Ports};
+use crate::{FixedPerson, NoPermits, Ports};
+use fs_kernel_way::Caller;
 
 fn ports() -> Ports {
     Ports::new(|_: &Caller| Actor::Person, FixedPerson(person(ALICE)))

@@ -4,7 +4,8 @@
 
 use std::sync::Arc;
 
-use fs_rpc::{Caller, PerConnection};
+use fs_kernel_way::{Caller};
+use fs_rpc::{PerConnection};
 use fs_settings::{Actor, InstanceStore, SettingsStore};
 use fs_settings_rpc::{SettingsCallers, SettingsService};
 

@@ -11,7 +11,8 @@ mod typed_support;
 
 use fs_kernel_interfaces::module::{Declaration, Initiator};
 use fs_kernel_interfaces::object::{Budget, DEPTH, Frame, Permit, SECONDS, STEPS};
-use fs_rpc::{AiName, AiReaderProfile, Attested, Caller, Ports, START_COMMAND, Seat, Shipped};
+use fs_kernel_way::Caller;
+use fs_rpc::{AiName, AiReaderProfile, Attested, Ports, START_COMMAND, Seat, Shipped};
 use fs_types::{CheckedName as _, ProviderName, Utc};
 use guarded_profile_support::{FakePermits, ports, profile};
 use typed_support::{facts, keys};

@@ -9,7 +9,8 @@ mod typed_support;
 
 use fs_kernel_interfaces::decision::{Pending, Ruling};
 use fs_kernel_interfaces::owner::fake::person;
-use fs_rpc::{Caller, Ports};
+use fs_kernel_way::Caller;
+use fs_rpc::Ports;
 use fs_types::Utc;
 use guarded_support::client::{connect, invoke, run};
 use guarded_support::held::Held;

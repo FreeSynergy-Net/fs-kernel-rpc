@@ -118,12 +118,12 @@ pub fn serve_per<P: fs_rpc::PerConnection>(
 /// users would tell. The service is built for them exactly as for the real ones.
 pub struct Faked<P> {
     pub inner: P,
-    pub callers: Vec<fs_rpc::Caller>,
+    pub callers: Vec<fs_kernel_way::Caller>,
     pub seen: usize,
 }
 
 impl<P: fs_rpc::PerConnection> fs_rpc::PerConnection for Faked<P> {
-    fn bootstrap(&mut self, _real: &fs_rpc::Caller) -> capnp::capability::Client {
+    fn bootstrap(&mut self, _real: &fs_kernel_way::Caller) -> capnp::capability::Client {
         let who = self.callers[self.seen.min(self.callers.len() - 1)].clone();
         self.seen += 1;
         self.inner.bootstrap(&who)

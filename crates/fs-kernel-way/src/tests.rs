@@ -7,12 +7,12 @@ use std::io;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 
-use fs_types::{CheckedName as _, ProviderName};
+use fs_kernel_types::{CheckedName as _, ProviderName};
 use futures::future::LocalBoxFuture;
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
-use super::{Arrival, Link, Listener, NullWay, Way, WayAddress};
-use crate::transport::{Caller, CallerError};
+use crate::{Arrival, Link, Listener, NullWay, Way, WayAddress};
+use crate::{Caller, CallerError};
 
 /// A link that cannot say who it is: the door must drop it (checked in step b), here only that the error travels.
 struct Nameless;

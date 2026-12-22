@@ -11,7 +11,8 @@ use std::rc::Rc;
 use fs_kernel_interfaces::module::Actor;
 use fs_kernel_interfaces::vault::conformance::{Sender, sender_stamp};
 use fs_kernel_interfaces::vault::{NoVaultAccess, VaultReason};
-use fs_rpc::{Caller, Start, hold_linked};
+use fs_kernel_way::Caller;
+use fs_rpc::{Start, hold_linked};
 use fs_types::Utc;
 use linked_support::{composition, maker, registry, source};
 

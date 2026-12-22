@@ -15,7 +15,8 @@ use fs_kernel_interfaces::module::Actor;
 use fs_kernel_interfaces::module::RevisionToken;
 use fs_kernel_interfaces::module::fake::{CREATE, OwnerOnlyModule, SET};
 use fs_kernel_interfaces::owner::fake::person;
-use fs_rpc::{Caller, Ports};
+use fs_kernel_way::Caller;
+use fs_rpc::Ports;
 use guarded_support::client::{connect, invoke, notes, page, run};
 use guarded_support::held::Held;
 

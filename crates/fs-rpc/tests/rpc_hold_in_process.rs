@@ -13,7 +13,8 @@ use capnp::capability::FromClientHook;
 use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_kernel_interfaces::module::Actor;
 use fs_kernel_interfaces::owner::fake::person;
-use fs_rpc::{Caller, FixedPerson, Guarded, Hold, PerConnection, Ports, hold_in_process};
+use fs_kernel_way::Caller;
+use fs_rpc::{FixedPerson, Guarded, Hold, PerConnection, Ports, hold_in_process};
 use guarded_support::client::*;
 use guarded_support::{CREATE, Notes, Rules, SET};
 
