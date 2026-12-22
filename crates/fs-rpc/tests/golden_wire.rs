@@ -20,6 +20,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use filter_support::{OWNER, SHELF, Shelf};
+use fs_kernel_interfaces::decision::Ruling;
 use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_kernel_interfaces::module::Actor;
 use fs_kernel_interfaces::owner::fake::person;
@@ -129,13 +130,28 @@ fn golden_narrow_to_ai() {
     });
 }
 
-/// (c) Refusal `forbidden` `denied`: a command no permit lists.
+/// (c) Refusal `forbidden` `denied`: the rules of a known record answer nothing (a ruling without a say), the door's own reason.
 #[test]
 fn golden_refusal_forbidden_denied() {
     run(async {
+        let rules = Rules::default();
+        *rules.ruling.lock().unwrap() = Some(Ruling::Nothing);
+        let mut g = Held::new(Notes::new(rules), guarded_support::client::ports());
+        let wire = over_wire(g.bootstrap(&Caller::new("alice", None)));
+        invoke_if(&wire.client, UNLISTED, "r1", &[]).await;
+        wire.matches_refusal("refusal_forbidden_denied", "denied")
+            .await;
+    });
+}
+
+/// (c) Refusal `forbidden` `unknown-record`: the rules know no owner of the record.
+#[test]
+fn golden_refusal_forbidden_unknown_record() {
+    run(async {
         let wire = notes("alice");
         invoke_if(&wire.client, UNLISTED, "r1", &[]).await;
-        wire.matches_golden("refusal_forbidden_denied").await;
+        wire.matches_refusal("refusal_forbidden_unknown_record", "unknown-record")
+            .await;
     });
 }
 
@@ -145,7 +161,8 @@ fn golden_refusal_forbidden_no_person() {
     run(async {
         let wire = notes("carol");
         invoke_if(&wire.client, CREATE, "", &[("text", "x")]).await;
-        wire.matches_golden("refusal_forbidden_no_person").await;
+        wire.matches_refusal("refusal_forbidden_no_person", "no-person")
+            .await;
     });
 }
 
@@ -155,7 +172,8 @@ fn golden_refusal_unknown_command() {
     run(async {
         let wire = notes("alice");
         invoke_if(&wire.client, "note.nowhere", "", &[]).await;
-        wire.matches_golden("refusal_unknown_command").await;
+        wire.matches_refusal("refusal_unknown_command", "Unknown command note nowhere")
+            .await;
     });
 }
 
@@ -165,7 +183,8 @@ fn golden_refusal_bad_arguments() {
     run(async {
         let wire = shelf(Rc::new(Cell::new(false)));
         assert!(narrow(&wire.client, "a/b").await.is_err());
-        wire.matches_golden("refusal_bad_arguments").await;
+        wire.matches_refusal("refusal_bad_arguments", "not the name of an AI")
+            .await;
     });
 }
 
@@ -175,7 +194,8 @@ fn golden_refusal_forbidden_not_narrowed() {
     run(async {
         let wire = shelf(Rc::new(Cell::new(true)));
         assert!(narrow(&wire.client, AI).await.is_err());
-        wire.matches_golden("refusal_forbidden_not_narrowed").await;
+        wire.matches_refusal("refusal_forbidden_not_narrowed", "not-narrowed")
+            .await;
     });
 }
 
@@ -186,7 +206,8 @@ fn golden_refusal_forbidden_hidden_field() {
         let wire = shelf(Rc::new(Cell::new(false)));
         let narrowed = narrow(&wire.client, AI).await.expect("narrowed");
         assert!(!page(&narrowed, 2, Some(("secret", "s3"))).await);
-        wire.matches_golden("refusal_forbidden_hidden_field").await;
+        wire.matches_refusal("refusal_forbidden_hidden_field", "hidden-field")
+            .await;
     });
 }
 
@@ -205,7 +226,8 @@ fn golden_refusal_forbidden_ai_read_only() {
         let wire = over_wire(g.bootstrap(&Caller::new("alice", None)));
         let narrowed = narrow(&wire.client, AI).await.expect("narrowed");
         invoke_if(&narrowed, CREATE, "", &[("text", "x")]).await;
-        wire.matches_golden("refusal_forbidden_ai_read_only").await;
+        wire.matches_refusal("refusal_forbidden_ai_read_only", "ai-read-only")
+            .await;
     });
 }
 

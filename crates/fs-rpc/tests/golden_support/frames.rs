@@ -79,6 +79,14 @@ fn direction(out: &mut String, label: &str, bytes: &[u8]) {
     }
 }
 
+/// The readable text of the last message the door sent: the refusal, when the scene ends in one.
+pub fn last_reply_gloss(tapped: &Tapped) -> String {
+    cut(&tapped.received)
+        .last()
+        .map(|(message, _)| gloss(message))
+        .unwrap_or_default()
+}
+
 /// The text of a capture.
 pub fn render(name: &str, tapped: &Tapped) -> String {
     let mut out = format!(

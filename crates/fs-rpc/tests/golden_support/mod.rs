@@ -129,4 +129,22 @@ impl Wire {
         let text = frames::render(name, &tapped);
         frames::compare(name, &text);
     }
+
+    /// As `matches_golden`, for a refusal: the last answer frame must carry exactly `reason` at its end, and a file named
+    /// `refusal_forbidden_<reason>` must be that reason, so a name and its content cannot drift apart.
+    pub async fn matches_refusal(&self, name: &str, reason: &str) {
+        self.matches_golden(name).await;
+        let shown = frames::last_reply_gloss(&self.seen.borrow());
+        assert!(
+            shown.ends_with(reason),
+            "{name}: the answer frame says `{shown}`, not `{reason}`"
+        );
+        if let Some(word) = name.strip_prefix("refusal_forbidden_") {
+            assert_eq!(
+                word,
+                reason.replace('-', "_"),
+                "{name}: name and reason differ"
+            );
+        }
+    }
 }
