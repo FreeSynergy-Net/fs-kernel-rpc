@@ -134,3 +134,42 @@ fn a_door_the_root_set_to_the_null_object_gives_nothing_to_any_seat() {
         }
     });
 }
+
+/// The REAL AI seat (made by `narrow_to_ai` with the switch ON, STOP KI free and a profile wired) is a bot in no run, and the door
+/// of a start gives it nothing: the floor "the vault is never reachable through MCP, whatever the switch says" (the removed key
+/// comment). The host decorator refuses bot stamps itself (contract kit K4/K5); what THIS crate must keep is that the seat is
+/// stamped as a bot, never as a person, so that refusal applies. Hand mutants: `narrow_to_ai` keeps the person's actor (red here
+/// at the actor assert); the door of a start answers for a bot (red at `gives_nothing`).
+#[test]
+fn the_real_ai_seat_with_the_switch_on_is_a_bot_and_the_start_door_gives_it_nothing() {
+    use super::{AiName, AiReaderProfile, NoPermits, Shipped};
+    run(async {
+        let ports = Ports::new(
+            |_: &Caller| Actor::Person,
+            super::FixedPerson(person(ALICE)),
+        )
+        .with_permits(Shipped(
+            NoPermits,
+            AiReaderProfile::from_lines("note.list\n").expect("a list"),
+        ))
+        .with_ai_switch(|| true)
+        .with_stop_ki(|| false);
+        let by = ports.seat(&caller(), None).expect("a person seat");
+        assert_eq!(
+            by.context().actor(),
+            Actor::Person,
+            "the control is a person"
+        );
+        let ai = ports
+            .narrow_to_ai(
+                &caller(),
+                &by,
+                AiName::parse("claude-strategy").expect("a name"),
+            )
+            .await
+            .expect("an AI seat: the switch is ON");
+        assert_eq!(ai.context().actor(), Actor::Bot, "an AI seat is a bot");
+        assert!(ai.run().is_none(), "and in no run");
+        assert!(gives_nothing(&start_door(), &stamp(&ai)).await);
+    });
+}
