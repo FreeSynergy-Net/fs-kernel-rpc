@@ -184,3 +184,63 @@ mod unix {
         });
     }
 }
+
+#[cfg(windows)]
+mod windows {
+    //! The real named-pipe way (W1 of Advisor1 and Advisor2): the door serves nobody if the SID text of the caller it reads from a
+    //! pipe differs in form from the SID text of this process (`own_user_id`), so the row compares the two on a real pipe.
+
+    use std::io;
+
+    use fs_kernel_trusted_path::windows::sid;
+
+    use super::super::{Arrival, Way};
+    use crate::transport::{SystemWay, own_user_id};
+
+    fn run<F: std::future::Future>(f: F) -> F::Output {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        tokio::task::LocalSet::new().block_on(&rt, f)
+    }
+
+    /// A second listen at a taken name refuses with `AddrInUse` and leaves the first alone; both ends of a real pipe say who is on
+    /// the other end, and the text is the SID text of this process, character for character (what `bootstrap_for` compares).
+    #[test]
+    fn both_ends_of_a_real_pipe_name_this_user_by_the_text_the_door_compares() {
+        let name = format!(r"\\.\pipe\freesynergy-test-way-{}", std::process::id());
+        run(async {
+            let way = SystemWay;
+            let at = way.parse_address(&name).expect("a pipe name");
+            let first = way.listen(&at).await.expect("the first listen");
+            let Err(second) = way.listen(&at).await else {
+                panic!("a second listen took the name of a live server")
+            };
+            assert_eq!(second.kind(), io::ErrorKind::AddrInUse);
+            let (client, arrival) = tokio::join!(way.connect(&at), first.accept());
+            let client = client.expect("the first listener answers");
+            let Arrival::Peer(server) = arrival.expect("an arrival") else {
+                panic!("a peer of this user came")
+            };
+            let me = sid::me()
+                .expect("this process has a user")
+                .user
+                .text()
+                .expect("a SID text");
+            let served = server.caller().expect("the caller of a pipe is read");
+            assert_eq!(
+                served.id(),
+                me,
+                "the door compares this text with own_user_id"
+            );
+            assert_eq!(own_user_id().as_deref(), Some(me.as_str()));
+            let server_seen = client.caller().expect("the server of a pipe is read");
+            assert_eq!(
+                server_seen.id(),
+                me,
+                "the client sees this user as the server"
+            );
+        });
+    }
+}
