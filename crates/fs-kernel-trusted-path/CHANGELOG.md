@@ -1,6 +1,6 @@
 # Changelog
 
-Version = tag (`fs-trusted-path-v<x.y.z>`).
+Version = tag (`fs-kernel-trusted-path-v<x.y.z>`).
 
 ## 0.14.4
 

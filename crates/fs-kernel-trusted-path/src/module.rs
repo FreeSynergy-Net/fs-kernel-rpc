@@ -116,7 +116,7 @@ impl ModulePlaces {
         let choice = self.choose(name);
         for (folder, why) in &choice.refused {
             eprintln!(
-                "fs-trusted-path: module folder {} refused ({why})",
+                "fs-kernel-trusted-path: module folder {} refused ({why})",
                 folder.display()
             );
         }

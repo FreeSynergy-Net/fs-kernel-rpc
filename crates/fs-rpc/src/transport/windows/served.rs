@@ -13,8 +13,8 @@ use std::task::{Context, Poll};
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::net::windows::named_pipe::NamedPipeServer;
 
-use fs_trusted_path::ConnectedAt;
-use fs_trusted_path::windows::{PeerProcess, sid};
+use fs_kernel_trusted_path::ConnectedAt;
+use fs_kernel_trusted_path::windows::{PeerProcess, sid};
 
 use super::super::peer::{Caller, CallerError, CallerSource};
 

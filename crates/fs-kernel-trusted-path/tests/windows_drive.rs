@@ -9,7 +9,7 @@ use std::path::Path;
 use std::process::Command;
 
 use common::file_with;
-use fs_trusted_path::{Level, PlaceRefusal, system_owned};
+use fs_kernel_trusted_path::{Level, PlaceRefusal, system_owned};
 
 /// A `subst` drive for the length of a test (an alias of a folder, as a drive letter): removed when dropped.
 struct Subst(String);

@@ -9,8 +9,8 @@ use std::path::Path;
 use std::process::Command;
 
 use common::{file_with, icacls};
-use fs_trusted_path::windows::sid::{my_owners, my_sid_text};
-use fs_trusted_path::{Level, Owner, PlaceRefusal, Trust, system_owned};
+use fs_kernel_trusted_path::windows::sid::{my_owners, my_sid_text};
+use fs_kernel_trusted_path::{Level, Owner, PlaceRefusal, Trust, system_owned};
 
 fn p(text: &str) -> &Path {
     Path::new(text)

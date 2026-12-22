@@ -31,7 +31,7 @@ impl Drop for PipeChild {
     }
 }
 
-fn is_powershell(image: &fs_trusted_path::ImagePath) -> bool {
+fn is_powershell(image: &fs_kernel_trusted_path::ImagePath) -> bool {
     image
         .as_path()
         .file_name()
@@ -51,7 +51,7 @@ async fn the_caller_carries_the_image_of_a_proven_peer() {
     let image = caller.peer_image().expect("a proven peer has an image");
     assert!(is_powershell(image), "{image:?}");
     assert!(!image.is_same_file_as(
-        &fs_trusted_path::ImagePath::from_path(&std::env::current_exe().unwrap()).unwrap()
+        &fs_kernel_trusted_path::ImagePath::from_path(&std::env::current_exe().unwrap()).unwrap()
     ));
 }
 
@@ -60,7 +60,7 @@ async fn the_caller_carries_the_image_of_a_proven_peer() {
 async fn a_process_that_began_after_the_accept_has_no_image() {
     let path = unique("peer-late");
     let bound = bind_socket(&path).await.unwrap();
-    let before_child = fs_trusted_path::ConnectedAt::now();
+    let before_child = fs_kernel_trusted_path::ConnectedAt::now();
     let _child = PipeChild::connect_to(&path);
     let Accepted::Peer(served) = Windows::accept(&bound).await.unwrap() else {
         panic!("the child is this user");

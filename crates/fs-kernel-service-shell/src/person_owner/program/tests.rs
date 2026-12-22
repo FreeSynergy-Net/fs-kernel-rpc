@@ -5,7 +5,7 @@ use std::fs;
 use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 
-use fs_trusted_path::{ModulePlaces, Owner, SystemPlaces, Trust};
+use fs_kernel_trusted_path::{ModulePlaces, Owner, SystemPlaces, Trust};
 
 use super::{Places, find};
 

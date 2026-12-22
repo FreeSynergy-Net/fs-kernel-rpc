@@ -6,7 +6,7 @@ use std::fs;
 use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 
-use fs_trusted_path::{
+use fs_kernel_trusted_path::{
     ModulePlaces, ModuleRefusal, PROGRAMS_DIR, PlaceRefusal, ProgramPlaces, ProgramRefusal,
     SystemPlaces, SystemRefusal, has_suffix, plain_name, system_programs_dir,
 };
