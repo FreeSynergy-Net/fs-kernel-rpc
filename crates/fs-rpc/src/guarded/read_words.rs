@@ -15,7 +15,7 @@ use fs_kernel_interfaces::module::{Applied, ModuleCore, Page, PageQuery, Refusal
 use fs_kernel_interfaces::object::{Reply, Stamped};
 use fs_types::{CheckedName as _, Utc};
 
-use super::conn::Conn;
+use super::conn_state::Conn;
 use super::{Guarded, Seat};
 use crate::handled::{PageDoor, ReadForms, word};
 

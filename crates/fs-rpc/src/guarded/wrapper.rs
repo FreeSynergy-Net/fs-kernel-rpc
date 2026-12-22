@@ -23,7 +23,7 @@ use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_kernel_interfaces::module::{ChangeRef, ModuleCore};
 
 use super::attested::Attested;
-use super::conn::Conn;
+use super::conn_state::Conn;
 use super::proofs::Proofs;
 use super::published::Published;
 use super::pull::BlobLimits;

@@ -15,6 +15,7 @@ mod pipe;
 mod served;
 #[cfg(test)]
 mod tests;
+mod way;
 
 use std::future::Future;
 use std::io;
@@ -28,14 +29,14 @@ use futures::future::LocalBoxFuture;
 
 use super::endpoint::{Accepted, Endpoint};
 use crate::datadir::DataDirError;
-use crate::way::{Arrival, Link, Listener, Way, WayAddress};
+use crate::way::{Arrival, Link, Listener};
 use fs_kernel_trusted_path::windows::sid;
 use fs_kernel_trusted_path::windows::{EndRefused, Ended, PeerExpectation, PeerProcess};
 use fs_kernel_trusted_path::{ConnectedAt, ImagePath};
-use fs_types::{CheckedName as _, ProviderName};
 use name::{companion_stem, default_name, pipe_name};
 use pipe::create_pipe;
 pub use served::{ServedPipe, ServerPipe};
+pub use way::WindowsWay;
 
 /// `ERROR_PIPE_BUSY`: every instance is in use at this moment; try again shortly.
 const PIPE_BUSY: i32 = 231;
@@ -295,29 +296,6 @@ impl Listener for BoundSocket {
                 Accepted::Skip => Arrival::Skip,
                 Accepted::Pause => Arrival::Pause,
             })
-        })
-    }
-}
-
-/// Pattern: Strategy - the Windows named pipe way: an address is the pipe name `\\.\pipe\freesynergy-<sid>-<program>`, the caller of
-/// a link is the token of the pipe client's process.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct WindowsWay;
-
-impl Way for WindowsWay {
-    fn address(&self, program: &ProviderName) -> Option<WayAddress> {
-        default_socket(program.as_str()).map(|path| WayAddress::of_way(path.to_string_lossy()))
-    }
-
-    fn listen(&self, at: &WayAddress) -> LocalBoxFuture<'_, io::Result<Box<dyn Listener>>> {
-        let path = PathBuf::from(at.text());
-        Box::pin(async move { Ok(Box::new(bind_socket(&path).await?) as Box<dyn Listener>) })
-    }
-
-    fn connect(&self, at: &WayAddress) -> LocalBoxFuture<'_, io::Result<Box<dyn Link>>> {
-        let path = PathBuf::from(at.text());
-        Box::pin(async move {
-            Ok(Box::new(ServerPipe(Windows::connect(&path).await?)) as Box<dyn Link>)
         })
     }
 }

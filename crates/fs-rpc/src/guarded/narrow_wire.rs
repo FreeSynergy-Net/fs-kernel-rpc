@@ -12,7 +12,7 @@ use std::rc::Rc;
 use fs_kernel_interfaces::module::{ModuleCore, Refusal};
 
 use super::ai::AiName;
-use super::conn::Conn;
+use super::conn_state::Conn;
 use super::exits::leaving;
 use super::wire::{NAME, bad_arguments};
 

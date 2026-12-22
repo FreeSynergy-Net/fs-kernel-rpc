@@ -22,12 +22,9 @@ use fs_kernel_interfaces::module::{
 };
 
 use super::blob::Bytes;
+use super::conn_state::Conn;
 use super::exits::leaving;
-use super::proofs::{Beside, RecordForms};
-use super::pull::BlobLimits;
-use super::read_words::ReadKinds;
-use super::seat::Seat;
-use super::tree_cursors::TreeCursors;
+use super::proofs::Beside;
 use super::tree_wire::{read_tree_ask, write_node};
 use super::where_wire::read_where;
 use super::wire::{
@@ -35,31 +32,9 @@ use super::wire::{
     write_cursor, write_page,
 };
 use super::wire_read::{cursor_text, invocation, name, read_change_id, read_step, source_type};
-use super::{Ports, WatchHub};
-use std::sync::Arc;
 
 use crate::page::check_answer;
 use crate::problem::invalid_request;
-use fs_types::Clock;
-
-pub(super) struct Conn<M: ModuleCore> {
-    pub(super) core: Rc<M>,
-    pub(super) hub: Rc<WatchHub>,
-    pub(super) clock: Arc<dyn Clock>,
-    /// The seat of this connection, dropped with it. `None`: the connection has no known person; everything is refused
-    /// (fail closed).
-    pub(super) seat: Option<Rc<Seat>>,
-    /// The ports (the permits of profiles and the conditions are asked through them).
-    pub(super) ports: Rc<Ports>,
-    /// The record forms of the module: its own read door for a `sees` parameter of an own kind. NOT the proof table.
-    pub(super) forms: RecordForms,
-    /// The places of the cursors of `tree`: ONE store for all links of the module.
-    pub(super) cursors: Rc<TreeCursors>,
-    /// The kinds whose read words the door answers, with their forms.
-    pub(super) reads: ReadKinds,
-    /// What one `invokeWithBlob` may pull; `None`: this door takes no bytes (refused `unsupported` before anything is read).
-    pub(super) blob_limits: Option<BlobLimits>,
-}
 
 /// An answer of a write: `failed` + `problem`; a refusal leaves `result` empty.
 macro_rules! answer {
