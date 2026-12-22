@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 
 /// The id of the "me" a script hands out.
 pub const SCRIPTED_ME: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";

@@ -142,7 +142,7 @@ fn a_foreign_caller_is_no_person_by_the_shape_of_its_id() {
 fn the_actor_is_the_id_not_the_name() {
     let caller = Caller::new("77", Some("urn:fs:os-user:1".to_owned()));
     assert_eq!(
-        fs_types::BasicValue::canonical(&fs_settings_rpc::actor_of(&caller)),
+        fs_kernel_types::BasicValue::canonical(&fs_settings_rpc::actor_of(&caller)),
         "urn:fs:os-user:77"
     );
     assert_eq!(
@@ -156,7 +156,7 @@ fn the_actor_is_the_id_not_the_name() {
     // an id that is no IRI part never becomes an actor of its own making
     let odd = fs_settings_rpc::actor_of(&Caller::new("a b/../c", None));
     assert_eq!(
-        fs_types::BasicValue::canonical(&odd),
+        fs_kernel_types::BasicValue::canonical(&odd),
         "urn:fs:os-user:unknown"
     );
 }

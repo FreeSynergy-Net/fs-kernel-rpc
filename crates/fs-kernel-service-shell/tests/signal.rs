@@ -12,7 +12,7 @@ use std::time::Duration;
 use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_kernel_service_shell::{Words, serve};
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 use rustix::process::{Signal, getpid, kill_process};
 use support::{ME, Me, Start};
 

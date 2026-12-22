@@ -8,7 +8,7 @@ use fs_settings::{
     Coded, Health, IndexFn, Instance, InstanceLogEntry, InstanceStore, LockChange, Place,
     ProfileSet, Raw, Scope, SettingCode, SettingKey, SettingsStore, Snapshot, Stamp, Stampd,
 };
-use fs_types::{ObjectId, Utc};
+use fs_kernel_types::{ObjectId, Utc};
 
 /// The port behind an `Arc`.
 pub(crate) struct Held<T: ?Sized> {

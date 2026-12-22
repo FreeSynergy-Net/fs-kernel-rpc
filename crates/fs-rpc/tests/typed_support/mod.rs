@@ -8,7 +8,7 @@ use fs_kernel_interfaces::module::{
     Allowed, Ask, CommandFacts, Context, Denied, HiddenReason, RightsRules, Verdict,
 };
 use fs_kernel_interfaces::object::{ObjectRef, Sight};
-use fs_types::{CheckedName as _, CommandKey, KindName};
+use fs_kernel_types::{CheckedName as _, CommandKey, KindName};
 
 /// The kind name of `word`.
 pub fn kind(word: &str) -> KindName {

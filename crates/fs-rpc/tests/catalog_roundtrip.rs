@@ -14,12 +14,12 @@ use std::rc::Rc;
 use capnp_rpc::rpc_twoparty_capnp::Side;
 use capnp_rpc::{RpcSystem, new_client, twoparty};
 use fs_kernel_interfaces::people_capnp::{people, persons};
-use fs_rpc::catalog::CatalogServer;
-use fs_types::values::ContactValue;
-use fs_types::{
+use fs_kernel_types::values::ContactValue;
+use fs_kernel_types::{
     BasicType, Edit, EmailAddress, FieldDescription, LocalDateTime, PhoneNumber, TypeDescription,
     TypeRegistry, Utc, Zone,
 };
+use fs_rpc::catalog::CatalogServer;
 use tokio_util::compat::{TokioAsyncReadCompatExt, TokioAsyncWriteCompatExt};
 
 /// The canonical texts of the example values: what a client sends in an `Edit`.

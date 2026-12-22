@@ -3,8 +3,8 @@
 //! Pattern: Test double (none needed) - plain values.
 
 use fs_kernel_interfaces::object::ConditionSpec;
+use fs_kernel_types::TypeDescription;
 use fs_record_words::ResolvedKind;
-use fs_types::TypeDescription;
 
 fn spec(kind: &str) -> ConditionSpec {
     let mut spec = ConditionSpec::default();
@@ -29,9 +29,9 @@ fn a_kind_without_rules_has_none() {
 
 #[test]
 fn a_naming_field_the_description_lacks_is_refused_at_build() {
-    use fs_types::{CheckedName as _, PartName};
+    use fs_kernel_types::{CheckedName as _, PartName};
     let description = TypeDescription::new("Note", "notes", "as2:Note", "Note").field(
-        fs_types::FieldDescription::new("title", fs_types::BasicType::Text),
+        fs_kernel_types::FieldDescription::new("title", fs_kernel_types::BasicType::Text),
     );
     let good = ResolvedKind::new(description.clone())
         .naming(PartName::parse("title").unwrap())

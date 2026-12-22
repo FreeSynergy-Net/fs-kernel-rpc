@@ -11,7 +11,7 @@
 use fs_kernel_interfaces::module::Actor;
 use fs_kernel_interfaces::object::ProfileRef;
 use fs_kernel_interfaces::owner::fake::person;
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 use super::ai_seat_support::*;
 use super::guarded_support::CREATE;
@@ -50,7 +50,7 @@ fn a2_narrowing_only_removes_rights() {
                 &caller(),
                 None,
                 Some(super::Attested::Module(
-                    fs_types::CheckedName::parse("group").expect("a name"),
+                    fs_kernel_types::CheckedName::parse("group").expect("a name"),
                 )),
             )
             .expect("a module seat");

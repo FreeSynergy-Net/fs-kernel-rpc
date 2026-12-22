@@ -6,7 +6,7 @@ use fs_kernel_interfaces::common_capnp::condition_spec;
 use fs_kernel_interfaces::formsource_capnp::{form_source, tree_ask};
 use fs_kernel_interfaces::module::PageQuery;
 use fs_kernel_interfaces::object::{ConditionSpec, TreeAsk};
-use fs_types::CheckedName as _;
+use fs_kernel_types::CheckedName as _;
 
 use super::super::wire::write_cursor;
 use super::super::{where_wire, wire};

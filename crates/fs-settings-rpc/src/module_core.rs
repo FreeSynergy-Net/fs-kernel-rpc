@@ -25,7 +25,7 @@ use fs_kernel_interfaces::module::{
 };
 use fs_kernel_module::{CommandKind, declaration, read_commands};
 use fs_settings::{Actor, Catalog, NoSystem, ProgramName, Settings, SettingsStore, Surface};
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 
 use crate::caller::scoped;
 use crate::identity::os_user_of_module;

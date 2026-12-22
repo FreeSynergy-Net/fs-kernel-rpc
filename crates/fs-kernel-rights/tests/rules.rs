@@ -14,7 +14,7 @@ use fs_kernel_rights::{
     CommandSet, FieldRef, InstallationOwner, NO_CONNECTION, NOT_A_PERSON, NOT_THE_OWNER, Nothing,
     OnlyCommands, OwnerExtra, OwnerOnly, READ_ONLY, RefusalCode,
 };
-use fs_types::{PersonRef, Utc};
+use fs_kernel_types::{PersonRef, Utc};
 
 /// The words of the door, commands of a module and one nobody declares.
 const KEYS: [&str; 8] = [

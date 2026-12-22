@@ -6,7 +6,7 @@
 use std::fmt;
 
 use fs_kernel_interfaces::owner::OwnerProblem;
-use fs_types::{BasicValue, PersonRef};
+use fs_kernel_types::{BasicValue, PersonRef};
 
 /// Whether the one line was said (a two-value object, not a `bool`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

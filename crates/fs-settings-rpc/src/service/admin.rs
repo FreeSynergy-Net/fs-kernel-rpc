@@ -13,7 +13,7 @@ use fs_settings::{
     Admin, InstanceStore, Layer, Raw, SettingCode, SettingKey, SettingsStore, Value, keys,
     system_clock,
 };
-use fs_types::Reference;
+use fs_kernel_types::Reference;
 
 use super::port::Held;
 use super::{Door, Shared, blocking, err};

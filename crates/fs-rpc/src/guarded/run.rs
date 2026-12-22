@@ -15,7 +15,7 @@ use fs_kernel_interfaces::module::{Actor, Initiator, Refusal, RunMark, START_COM
 use fs_kernel_interfaces::object::{
     DEPTH, Frame, ObjectRef, Permit, Permits, ProfileRef, SECONDS, STEPS, Trail, Used,
 };
-use fs_types::{CheckedName as _, KindName, PersonRef, Utc};
+use fs_kernel_types::{CheckedName as _, KindName, PersonRef, Utc};
 
 use super::exits::leaving;
 use super::ports::Ports;

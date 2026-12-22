@@ -16,16 +16,16 @@ mod typed_support;
 use crate::typed_support::{facts, key, keys, kind};
 use fs_kernel_interfaces::module::RevisionToken;
 use fs_kernel_interfaces::object::Keyed as _;
-use fs_types::CheckedName as _;
+use fs_kernel_types::CheckedName as _;
 use std::rc::Rc;
 
 use fs_kernel_interfaces::module::{Actor, Declaration, ModuleCore};
 use fs_kernel_interfaces::object::Reply;
 use fs_kernel_interfaces::owner::fake::person;
+use fs_kernel_types::Utc;
 use fs_kernel_way::Caller;
 use fs_rpc::handled::Handled;
 use fs_rpc::{Guarded, Ports, REVERT_COMMAND};
-use fs_types::Utc;
 use guarded_support::client::{connect, invoke_if, run};
 use handled_support::*;
 

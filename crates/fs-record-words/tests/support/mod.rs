@@ -11,8 +11,8 @@ use fs_kernel_interfaces::module::{
 use fs_kernel_interfaces::object::{
     CheckedName, Command, CommandKey, ConditionSpec, KindName, Reply, Stamped,
 };
+use fs_kernel_types::{BasicType, BasicValue, FieldDescription, TypeDescription, Utc};
 use fs_record_words::{Fields, MemoryUnit, RecordUnit, ResolvedKind, Stored, Write, record_words};
-use fs_types::{BasicType, BasicValue, FieldDescription, TypeDescription, Utc};
 
 pub fn now<T>(future: impl Future<Output = T>) -> T {
     match pin!(future).poll(&mut Poll::from_waker(Waker::noop())) {
@@ -26,9 +26,9 @@ pub fn who(actor: Actor) -> Context {
         system_id: "1000".into(),
         system_name: None,
     };
-    let person = fs_types::PersonRef {
-        id: fs_types::Reference::parse("https://example.net/people/ada").unwrap(),
-        art: fs_types::PersonArt::Person,
+    let person = fs_kernel_types::PersonRef {
+        id: fs_kernel_types::Reference::parse("https://example.net/people/ada").unwrap(),
+        art: fs_kernel_types::PersonArt::Person,
         abzug: None,
     };
     Context::from_connection(caller, actor, person)

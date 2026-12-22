@@ -13,7 +13,7 @@ use fs_kernel_interfaces::module::{Applied, ModuleCore, Page, PageQuery, Refusal
 use fs_kernel_interfaces::object::{
     Command, Dispatch, Keyed, Link, Node, Proof, ProofAsk, Redeem, Reply, Sight, TreeAsk,
 };
-use fs_types::{CheckedName as _, KindName};
+use fs_kernel_types::{CheckedName as _, KindName};
 
 use super::super::conn_state::Conn;
 use super::super::{Guarded, Seat};

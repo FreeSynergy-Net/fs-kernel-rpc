@@ -4,7 +4,7 @@
 
 use crate::Coded;
 use fs_settings::{InstanceLogEntry, Lock, Raw, SettingCode, SettingKey};
-use fs_types::{ObjectId, Utc};
+use fs_kernel_types::{ObjectId, Utc};
 
 use crate::settings_capnp::{self as w, raw};
 use crate::wire::{broken, read_raw, write_raw};

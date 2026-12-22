@@ -20,7 +20,7 @@ use fs_kernel_interfaces::module::{
 use fs_kernel_interfaces::object::{
     Keyed as _, SPEC_ARGS_MAX, SPEC_DEPTH_MAX, SPEC_NODES_MAX, SPEC_TEXT_MAX,
 };
-use fs_types::CheckedName;
+use fs_kernel_types::CheckedName;
 use uuid::Uuid;
 
 use crate::ids::write_uuid;

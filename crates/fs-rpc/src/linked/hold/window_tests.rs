@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use capnp::capability::Client;
 use fs_kernel_interfaces::module::ProgramName;
 use fs_kernel_interfaces::object::{Keyed, Registry};
-use fs_types::CheckedName as _;
+use fs_kernel_types::CheckedName as _;
 use futures::future::LocalBoxFuture;
 
 use super::{Living, make_all};
@@ -44,7 +44,7 @@ impl PerConnection for SpyDoor {
 }
 
 impl Made for SpyDoor {
-    fn me(&self) -> Option<fs_types::PersonRef> {
+    fn me(&self) -> Option<fs_kernel_types::PersonRef> {
         (self.key == "a").then(|| person(ALICE))
     }
 

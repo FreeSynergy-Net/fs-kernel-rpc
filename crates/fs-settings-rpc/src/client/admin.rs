@@ -11,8 +11,8 @@ use fs_settings::{
     Health, HistoryPage, Instance, InstanceLogEntry, InstanceStore, LockChange, Place, ProfileSet,
     Raw, Scope, SettingCode, SettingKey, SettingsStore, Snapshot, Stamp, Stampd, keys,
 };
-use fs_types::ObjectId;
-use fs_types::coded::Param;
+use fs_kernel_types::ObjectId;
+use fs_kernel_types::coded::Param;
 
 use super::RpcSettingsStore;
 use super::stuck::Stuck;

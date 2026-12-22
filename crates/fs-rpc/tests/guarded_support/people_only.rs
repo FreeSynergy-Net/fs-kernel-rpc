@@ -11,9 +11,9 @@ use fs_kernel_interfaces::object::{
 use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_module::conformance::{Report, run_conformance};
 use fs_kernel_module::{FakeCore, FakeFixture, FakeSource, PeopleOnlyCase, Sample};
+use fs_kernel_types::Utc;
 use fs_kernel_way::Caller;
 use fs_rpc::{Ports, REVERT_COMMAND};
-use fs_types::Utc;
 
 use super::client::connect;
 use super::held::Held;

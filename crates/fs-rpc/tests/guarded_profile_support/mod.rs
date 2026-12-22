@@ -13,9 +13,9 @@ use fs_kernel_interfaces::object::{
     Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS,
 };
 use fs_kernel_interfaces::owner::fake::person;
+use fs_kernel_types::Utc;
 use fs_kernel_way::Caller;
 use fs_rpc::{Ports, Run};
-use fs_types::Utc;
 
 use crate::guarded_support::client::{ALICE, BOB};
 use crate::guarded_support::held::Held;

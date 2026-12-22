@@ -17,7 +17,7 @@ use fs_kernel_interfaces::formsource_capnp::form_source::{
 };
 use fs_kernel_interfaces::module::{Page, Refusal};
 use fs_kernel_interfaces::owner::OwnerProblem;
-use fs_types::ProviderName;
+use fs_kernel_types::ProviderName;
 
 use super::wire::{problem_of, refusal_error, write_cursor, write_page};
 

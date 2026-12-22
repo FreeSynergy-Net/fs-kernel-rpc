@@ -7,7 +7,7 @@
 
 use fs_kernel_interfaces::module::kinds;
 use fs_kernel_interfaces::module::{Declaration, Invocation, Refusal};
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 use super::WATCH_COMMAND;
 use super::exits::leaving;

@@ -11,7 +11,7 @@ use fs_kernel_interfaces::object::{
     Budget, DEPTH, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS,
 };
 use fs_kernel_interfaces::owner::fake::person;
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 use super::guarded_support::client::ALICE;
 use super::{FixedPerson, Ports, Run};

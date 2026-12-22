@@ -20,7 +20,7 @@ use fs_settings::{
     SettingKey, Stampd, Value,
 };
 use fs_settings_rpc::SettingsCore;
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 #[allow(unused_imports)] // not every test file uses the fixture
 pub use fixture::SettingsFixture;
@@ -73,8 +73,8 @@ pub fn catalog() -> Catalog {
 /// The admin pins `PINNED` to `true` (a lock: a state of the data).
 pub fn lock_pinned(store: &MemoryStore) {
     let who = Stampd {
-        by: fs_types::BasicValue::parse("https://example.org/people/boss").unwrap(),
-        at: fs_types::Utc::from_millis(1_700_000_000_123),
+        by: fs_kernel_types::BasicValue::parse("https://example.org/people/boss").unwrap(),
+        at: fs_kernel_types::Utc::from_millis(1_700_000_000_123),
     };
     let lock = LockChange::Lock {
         value: Raw::Bool(true),

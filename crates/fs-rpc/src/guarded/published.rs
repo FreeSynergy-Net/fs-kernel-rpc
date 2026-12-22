@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use fs_kernel_interfaces::module::Page;
 use fs_kernel_rights::{KindSet, RecordKinds};
-use fs_types::KindName;
+use fs_kernel_types::KindName;
 
 use super::ReaderList;
 

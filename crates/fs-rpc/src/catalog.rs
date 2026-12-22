@@ -1,13 +1,13 @@
 //! `CatalogServer`: answers `TypeCatalog.describe` from a registry.
 //!
 //! Pattern: Adapter, the generated `type_catalog::Server` trait over a [`TypeRegistry`]. A program adds it to its
-//! own RPC bootstrap (or serves it on its own capability); it holds no logic of its own. It was `fs_types::describe::CatalogServer`
+//! own RPC bootstrap (or serves it on its own capability); it holds no logic of its own. It was `fs_kernel_types::describe::CatalogServer`
 //! up to `fs-kernel-interfaces` v0.0.26 (feature `rpc`); the registry and the schema stay in `fs-types`, the transport is here (ADR 0093).
 
 use std::rc::Rc;
 
-use fs_types::TypeRegistry;
-use fs_types::types_capnp::type_catalog;
+use fs_kernel_types::TypeRegistry;
+use fs_kernel_types::types_capnp::type_catalog;
 
 /// Serves the descriptions of a registry.
 pub struct CatalogServer(Rc<TypeRegistry>);

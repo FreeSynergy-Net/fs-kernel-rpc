@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use fs_settings::{InstanceStore, Raw};
 use fs_settings_rpc::{RpcInstanceAdmin, SettingsService};
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 use support::{Spy, dir, key, nobody, serve_on, times};
 
 #[test]

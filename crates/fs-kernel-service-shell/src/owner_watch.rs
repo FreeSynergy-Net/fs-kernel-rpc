@@ -9,8 +9,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
+use fs_kernel_types::PersonRef;
 use fs_rpc::{NotSetUpYet, Serving};
-use fs_types::PersonRef;
 
 use crate::kept_me::KeptMe;
 use crate::log::Log;

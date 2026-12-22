@@ -13,7 +13,7 @@ use fs_kernel_interfaces::object::{
     Budget, Command, DEPTH, Dispatch, Frame, Permit, Permits, ProfileRef, Proof, ProofAsk, Reply,
     Router, SECONDS, STEPS, not_shown,
 };
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 use super::super::super::{Guarded, Ports, Run};
 use super::module::{Log, Rules, Tasks};

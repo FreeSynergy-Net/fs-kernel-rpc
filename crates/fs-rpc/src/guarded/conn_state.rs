@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use fs_kernel_interfaces::module::ModuleCore;
-use fs_types::Clock;
+use fs_kernel_types::Clock;
 
 use super::proofs::RecordForms;
 use super::pull::BlobLimits;

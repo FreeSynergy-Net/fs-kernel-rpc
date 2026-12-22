@@ -7,7 +7,7 @@ use fs_kernel_interfaces::module::{
 };
 use fs_kernel_interfaces::object::Handlers;
 use fs_kernel_interfaces::object::Stamped;
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 /// Pattern: Strategy - the parts of ONE module: its reading half ([`ModuleRead`], with its rules and its declaration),
 /// its commands as handler objects, its unit of work and its way back (with the name of the command of a change). Everything else of a module core is written once

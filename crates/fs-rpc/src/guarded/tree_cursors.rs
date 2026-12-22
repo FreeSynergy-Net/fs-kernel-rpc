@@ -4,13 +4,13 @@
 //! with. Deviation: the kept ones are bounded; a dropped one is refused like an unknown one and the caller reads from the
 //! start.
 
-use fs_types::KindName;
+use fs_kernel_types::KindName;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 
 use fs_kernel_interfaces::module::Actor;
 use fs_kernel_interfaces::object::{Disclosure, TreeAsk};
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 
 use super::Seat;
 

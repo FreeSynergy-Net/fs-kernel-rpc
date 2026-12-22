@@ -14,7 +14,7 @@ use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_kernel_interfaces::module::Actor;
 use fs_kernel_interfaces::object::{Keyed, Registry};
 use fs_kernel_interfaces::owner::fake::person;
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 use futures::future::LocalBoxFuture;
 
 use super::{Living, make_all};

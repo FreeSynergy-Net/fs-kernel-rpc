@@ -8,7 +8,7 @@ use fs_kernel_interfaces::module::{
 };
 use fs_kernel_interfaces::object::Stamped;
 use fs_settings::{SettingKey, Settings, SettingsStore, Surface, Target};
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 use super::{RESET, SET, SettingsCore};
 use crate::module_rows::{refusal_of, refuse, value_of};

@@ -5,11 +5,11 @@
 use std::io;
 use std::path::PathBuf;
 
+use fs_kernel_types::PersonRef;
+use fs_kernel_types::ProviderName;
+use fs_kernel_types::contract_name::CheckedName;
 use fs_rpc::ServerIdentity;
 use fs_rpc::handled::Parts;
-use fs_types::PersonRef;
-use fs_types::ProviderName;
-use fs_types::contract_name::CheckedName;
 
 use crate::ModuleName;
 use fs_rpc::PrivateDataDir;

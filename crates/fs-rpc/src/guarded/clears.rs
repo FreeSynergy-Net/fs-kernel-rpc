@@ -10,7 +10,7 @@ use fs_kernel_interfaces::object::{Permit, ProfileRef, Stamped, Used};
 use super::conditions::{ABOUT_RUN, ABOUT_SENDER};
 use super::ports::Ports;
 use super::seat::Seat;
-use fs_types::BasicValue as _;
+use fs_kernel_types::BasicValue as _;
 
 impl Ports {
     /// Step (2b) for `stamped`, made on `seat` ([`Seat::stamp`]). A seat without a run: a person is unchanged, anyone else gets the empty

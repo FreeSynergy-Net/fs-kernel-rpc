@@ -3,7 +3,7 @@
 //! Pattern: Value Object - a module name and the kinds read there.
 
 use fs_kernel_rights::KindSet;
-use fs_types::ProviderName;
+use fs_kernel_types::ProviderName;
 
 /// Pattern: Value Object - "I read these kinds at that module". A declaration grants nothing: the pair must also be listed
 /// (`data/socket_links.toml`), and only the kinds listed there are read.

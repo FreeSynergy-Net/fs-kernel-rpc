@@ -4,7 +4,7 @@
 //! Pattern: Adapter (system answer -> actor reference). The caller is NEVER read from a field of the client, an argument or the environment.
 
 use fs_kernel_way::Caller;
-use fs_types::{BasicValue, PersonArt, PersonRef, Reference};
+use fs_kernel_types::{BasicValue, PersonArt, PersonRef, Reference};
 
 /// The OS user of the log: the NAME the system has for the caller (display), the number (`Caller::id`) when it has none. One form.
 #[must_use]

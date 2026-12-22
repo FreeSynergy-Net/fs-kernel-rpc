@@ -21,7 +21,7 @@ use fs_kernel_interfaces::object::{
     ProofWorld, Redeem, Reply, Router, SECONDS, STEPS, Sight, SocketSide, WrittenDown, run_proofs,
 };
 use fs_kernel_interfaces::owner::fake::person;
-use fs_types::{PersonRef, Utc};
+use fs_kernel_types::{PersonRef, Utc};
 
 use self::module::{Log, Rules, Tasks};
 use super::super::{Guarded, Ports, Run, Seat};

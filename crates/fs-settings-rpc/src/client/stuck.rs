@@ -6,7 +6,7 @@
 use std::sync::{Mutex, PoisonError};
 
 use fs_settings::{Coded, SettingCode};
-use fs_types::ObjectId;
+use fs_kernel_types::ObjectId;
 
 use crate::problem::{HISTORY_STUCK, broken_with};
 

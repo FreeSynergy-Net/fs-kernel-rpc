@@ -1,11 +1,11 @@
 //! Test clocks for the door: a clock the test moves by hand and a clock that ticks at every read.
 //!
-//! Pattern: Test double (Fake) over `fs_types::Clock` (the door holds `Arc<dyn Clock>`, so the doubles are `Send + Sync`: an atomic, no `Cell`).
+//! Pattern: Test double (Fake) over `fs_kernel_types::Clock` (the door holds `Arc<dyn Clock>`, so the doubles are `Send + Sync`: an atomic, no `Cell`).
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
-use fs_types::{Clock, Utc};
+use fs_kernel_types::{Clock, Utc};
 
 /// A clock that says the milliseconds a test last set.
 #[derive(Clone, Default)]

@@ -14,7 +14,7 @@ use fs_kernel_interfaces::object::{
     Command, Dispatch, Keyed, Link, Node, Proof, ProofAsk, Redeem, Reply, Sight, TreeAsk,
 };
 use fs_kernel_rights::KindSet;
-use fs_types::{CheckedName as _, KindName, ProviderName};
+use fs_kernel_types::{CheckedName as _, KindName, ProviderName};
 
 use super::super::reader::refused;
 use super::dial::Dial;

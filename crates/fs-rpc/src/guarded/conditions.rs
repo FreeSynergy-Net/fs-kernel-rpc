@@ -13,7 +13,7 @@ use fs_kernel_interfaces::object::{
     Answer, Bound, Condition, ConditionMaker, ConditionSpec, Dispatch, Keyed, Makers, Refused,
     Registry,
 };
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 /// The fact "which run is asking".
 pub const ABOUT_RUN: &str = "about.run";

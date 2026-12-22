@@ -5,8 +5,8 @@
 //! Deviation: none. An AI seat only NARROWS (it is a bot of the connection's person held to `seat.ai.reader`); nothing here widens a right.
 
 use fs_kernel_interfaces::object::ProfileRef;
-use fs_types::CheckedName as _;
-use fs_types::CommandKey;
+use fs_kernel_types::CheckedName as _;
+use fs_kernel_types::CommandKey;
 
 use super::shipped::ShippedProfiles;
 

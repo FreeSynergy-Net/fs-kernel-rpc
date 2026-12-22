@@ -12,7 +12,7 @@ use std::io;
 
 use capnp::capability::Client;
 use fs_kernel_interfaces::owner::OwnerProblem;
-use fs_types::{CheckedName as _, PersonRef};
+use fs_kernel_types::{CheckedName as _, PersonRef};
 
 use super::super::{Made, Maker, OwnerNeed, Start};
 use crate::transport::PerConnection;

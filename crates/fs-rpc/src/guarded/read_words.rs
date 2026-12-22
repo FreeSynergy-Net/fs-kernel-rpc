@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use fs_kernel_interfaces::module::{Applied, ModuleCore, Page, PageQuery, Refusal, TargetType};
 use fs_kernel_interfaces::object::{Reply, Stamped};
-use fs_types::{CheckedName as _, Utc};
+use fs_kernel_types::{CheckedName as _, Utc};
 
 use super::conn_state::Conn;
 use super::{Guarded, Seat};

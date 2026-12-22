@@ -12,7 +12,7 @@ use crate::DoorStart;
 pub(super) const NOT_SET_UP: &str = "form-source-not-set-up-yet";
 pub(super) const UNAVAILABLE: &str = "form-source-unavailable";
 
-fn no_me() -> Result<fs_types::PersonRef, OwnerProblem> {
+fn no_me() -> Result<fs_kernel_types::PersonRef, OwnerProblem> {
     Err(OwnerProblem::NoMe {
         hint: "scripted".into(),
     })

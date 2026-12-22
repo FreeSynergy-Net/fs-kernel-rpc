@@ -8,7 +8,7 @@
 
 use fs_kernel_interfaces::module::{Actor, Context};
 use fs_kernel_interfaces::object::{Permit, Permits, ProfileRef, Reply};
-use fs_types::{CheckedName as _, CommandKey};
+use fs_kernel_types::{CheckedName as _, CommandKey};
 
 use super::shipped::{ShippedProfiles, answer};
 

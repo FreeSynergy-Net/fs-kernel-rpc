@@ -59,20 +59,20 @@ impl SettingsStore for Flaky {
     }
 }
 
-pub fn reference(text: &str) -> fs_types::Reference {
-    <fs_types::Reference as fs_types::BasicValue>::parse(text).unwrap()
+pub fn reference(text: &str) -> fs_kernel_types::Reference {
+    <fs_kernel_types::Reference as fs_kernel_types::BasicValue>::parse(text).unwrap()
 }
 
 /// Who and when, as the port takes them (the service fills them; the client's is not sent).
 pub fn nobody() -> fs_settings::Stampd {
     fs_settings::Stampd {
         by: reference("https://example.net/nobody"),
-        at: fs_types::Utc::from_millis(0),
+        at: fs_kernel_types::Utc::from_millis(0),
     }
 }
 
 /// What a spying instance port saw per write: the OS user of the caller (`current_os_user`), the time, the actor.
-pub type Seen = (Option<String>, fs_types::Utc, String);
+pub type Seen = (Option<String>, fs_kernel_types::Utc, String);
 
 /// A memory store that notes the caller context of every instance write (the port itself has no place for the OS user).
 pub struct Spy {
@@ -88,7 +88,7 @@ impl Spy {
         })
     }
     fn note(&self, who: &fs_settings::Stampd) {
-        let canonical = <fs_types::Reference as fs_types::BasicValue>::canonical(&who.by);
+        let canonical = <fs_kernel_types::Reference as fs_kernel_types::BasicValue>::canonical(&who.by);
         self.seen
             .lock()
             .unwrap()
@@ -151,7 +151,7 @@ impl InstanceStore for Spy {
     }
     fn instance_log(
         &self,
-        after: Option<fs_types::ObjectId>,
+        after: Option<fs_kernel_types::ObjectId>,
         size: u32,
     ) -> Vec<fs_settings::InstanceLogEntry> {
         self.inner.instance_log(after, size)

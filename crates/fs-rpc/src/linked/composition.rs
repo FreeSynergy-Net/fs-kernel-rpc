@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use fs_kernel_interfaces::object::Registry;
-use fs_types::Clock;
+use fs_kernel_types::Clock;
 
 use super::Maker;
 use crate::{ActorOfConnection, AllBots, Attested};

@@ -3,7 +3,7 @@
 //! Pattern: Strategy - a value read once, or shared state that is read again on every question; the rules do not know which.
 //! Extends: `fs_kernel_rights::OwnerOnly`
 
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 
 /// Pattern: Strategy - the owner of this installation as of NOW. [`OwnerOnly`](crate::OwnerOnly) asks on EVERY question, so a
 /// source whose owner changes (the module `person` settling its anchor) refuses from then on whoever acts for the former one.

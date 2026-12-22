@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use fs_kernel_interfaces::module::ChangeRef;
 use fs_kernel_interfaces::object::Reply;
-use fs_types::Reference;
+use fs_kernel_types::Reference;
 
 use crate::copy::{CopyOf, Derived, Target};
 

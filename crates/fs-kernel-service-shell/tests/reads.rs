@@ -14,8 +14,8 @@ use std::sync::{Arc, Mutex};
 use fs_kernel_interfaces::object::{Command, Dispatch};
 use fs_kernel_interfaces::owner::LocalOwner;
 use fs_kernel_service_shell::{DoorStart, ModuleName, ModuleService, Words, serve, serve_late};
+use fs_kernel_types::{CheckedName as _, CommandKey, KindName, ProviderName};
 use fs_rpc::{KindSet, ReadsAt, ServerIdentity, Shared, Start};
-use fs_types::{CheckedName as _, CommandKey, KindName, ProviderName};
 use support::Me;
 
 /// Declares it reads `neighbour`; records what the link of its start value says to a command, then ends the start.

@@ -10,7 +10,7 @@ use crate::typed_support::{key, kind, sight};
 use fs_kernel_interfaces::module::kinds;
 use fs_kernel_interfaces::object::ObjectRef;
 use fs_kernel_rights::KindSet;
-use fs_types::{CheckedName, KindName};
+use fs_kernel_types::{CheckedName, KindName};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::io;
@@ -23,7 +23,7 @@ use fs_kernel_interfaces::object::{
     Command, Disclosure, Dispatch, Keyed, ProofAsk, Registry, Router, TreeAsk,
 };
 use fs_kernel_interfaces::owner::fake::person;
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 use futures::future::LocalBoxFuture;
 
 use super::{Living, make_all};

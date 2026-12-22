@@ -40,8 +40,8 @@ use fs_kernel_module::{
     DeclaredCommand, DeclaredForm, FakeCore, FakeFixture, FilterCase, FormSourceFixture, Mode,
     Sample,
 };
+use fs_kernel_types::{PersonRef, Utc};
 use fs_rpc::{Guarded, PerConnection, Ports};
-use fs_types::{PersonRef, Utc};
 use guarded_support::client::{invoke, run};
 
 const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";

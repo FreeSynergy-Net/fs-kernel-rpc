@@ -19,7 +19,7 @@ use fs_kernel_interfaces::module::{
 use fs_kernel_interfaces::object::Stamped;
 use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_rights::RecordKinds;
-use fs_types::{KindName, Utc};
+use fs_kernel_types::{KindName, Utc};
 use tokio::sync::oneshot;
 
 use crate::typed_support::{AllowAll, kind};

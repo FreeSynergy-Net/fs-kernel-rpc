@@ -25,7 +25,7 @@ fn an_unusable_id_is_unknown_never_the_name() {
             let caller = Caller::new(id, name.map(str::to_owned));
             assert!(!fs_settings_rpc::id_usable(id));
             assert_eq!(
-                fs_types::BasicValue::canonical(&fs_settings_rpc::actor_of(&caller)),
+                fs_kernel_types::BasicValue::canonical(&fs_settings_rpc::actor_of(&caller)),
                 "urn:fs:os-user:unknown",
                 "id {id:?} with name {name:?}"
             );

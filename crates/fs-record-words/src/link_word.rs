@@ -9,7 +9,7 @@
 
 use fs_kernel_interfaces::module::{AiAccess, Applied, Refusal, kinds};
 use fs_kernel_interfaces::object::{CheckedName as _, Keyed, KindName, Reply, Stamped};
-use fs_types::{BasicType, BasicValue, Reference};
+use fs_kernel_types::{BasicType, BasicValue, Reference};
 
 use crate::ask::ask;
 use crate::edit::merged;

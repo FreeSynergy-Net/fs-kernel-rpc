@@ -86,7 +86,7 @@ pub use feed::{
 };
 pub use finish::{FINISH_TIMEOUT, Underway};
 pub use fs_kernel_rights::{KindSet, RecordKinds};
-pub use fs_types::ProviderName;
+pub use fs_kernel_types::ProviderName;
 pub use guarded::{
     ABOUT_RUN, ABOUT_SENDER, ActorOfConnection, AllBots, Conditions, FixedActor, FixedPerson,
     Guarded, Linked, LocalPerson, NoPermits, OsUserIsPerson, OwnerService, PersonOfConnection,

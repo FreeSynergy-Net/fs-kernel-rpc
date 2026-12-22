@@ -16,7 +16,7 @@ use guarded_support::held::Held;
 use std::time::Duration;
 
 use fs_kernel_interfaces::formsource_capnp::form_source;
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 use guarded_support::client::*;
 use guarded_support::{CREATE, Notes, Rules, SET};
 

@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use fs_kernel_interfaces::module::{ChangeKind, ChangeRef, Origin, Refusal, kinds};
 use fs_kernel_interfaces::object::Reply;
 use fs_kernel_interfaces::object::{CheckedName as _, KindName};
-use fs_types::{BasicValue, Reference, Utc};
+use fs_kernel_types::{BasicValue, Reference, Utc};
 
 use crate::copy::{Derived, Target};
 use crate::{RecordUnit, Stored, Write, WriteKind};

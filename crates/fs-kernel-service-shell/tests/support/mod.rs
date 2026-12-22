@@ -22,9 +22,9 @@ use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_kernel_rights::OwnerOnly;
 use fs_kernel_service_shell::{ModuleName, ModuleService, ServiceStart};
+use fs_kernel_types::{PersonRef, Utc};
 use fs_rpc::ServerIdentity;
 use fs_rpc::handled::Parts;
-use fs_types::{PersonRef, Utc};
 
 pub const ME: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";
 

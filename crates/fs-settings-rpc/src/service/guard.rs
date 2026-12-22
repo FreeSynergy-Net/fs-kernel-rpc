@@ -14,8 +14,8 @@ use fs_settings::{
     Actor, Admin, Catalog, Coded, Instance, InstanceLogEntry, InstanceStore, NoLockRights,
     ProgramName, SettingCode, SettingKey, SettingsStore, Snapshot, Surface, keys, system_clock,
 };
-use fs_types::coded::Param;
-use fs_types::{BasicValue, ObjectId, Reference};
+use fs_kernel_types::coded::Param;
+use fs_kernel_types::{BasicValue, ObjectId, Reference};
 
 use super::port::Held;
 

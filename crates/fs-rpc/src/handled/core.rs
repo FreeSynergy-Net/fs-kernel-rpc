@@ -11,7 +11,7 @@ use fs_kernel_interfaces::module::{
     StepRef,
 };
 use fs_kernel_interfaces::object::{ConditionMaker, Registry, Stamped};
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 use super::Parts;
 

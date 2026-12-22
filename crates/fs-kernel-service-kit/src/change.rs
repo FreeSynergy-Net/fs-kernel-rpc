@@ -5,8 +5,8 @@
 use fs_kernel_interfaces::module::{
     Applied, ChangeKind, ChangeRef, Conflict, FieldClash, Origin, Refusal,
 };
+use fs_kernel_types::{BasicValue as _, Utc};
 use fs_objects::Activity;
-use fs_types::{BasicValue as _, Utc};
 
 /// What a `ChangeRef` says about the record, and for an undo the head of the unit it takes back. The module fills it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

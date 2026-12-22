@@ -16,7 +16,7 @@ use fs_kernel_interfaces::module::{
 use fs_kernel_interfaces::object::{Keyed as _, Node, TreeAsk};
 
 use crate::problem::Problem;
-use fs_types::CheckedName as _;
+use fs_kernel_types::CheckedName as _;
 
 /// What a failed call means. A neighbour that waits for "me" (or for its own person source) has not read yet:
 /// `not-ready`, never "no way to it".

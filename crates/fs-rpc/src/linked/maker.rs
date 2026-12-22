@@ -11,7 +11,7 @@ use capnp::capability::Client;
 use fs_kernel_interfaces::module::ModuleCore;
 use fs_kernel_interfaces::object::Keyed;
 use fs_kernel_rights::KindSet;
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 use futures::future::LocalBoxFuture;
 
 use super::Start;

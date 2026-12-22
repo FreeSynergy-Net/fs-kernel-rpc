@@ -5,7 +5,7 @@
 
 use std::fmt;
 
-use fs_types::{
+use fs_kernel_types::{
     BasicRules, BasicType, CheckedName as _, DimensionName, PartName, QuantityProblem,
     TypeDescription, TypeProblem,
 };

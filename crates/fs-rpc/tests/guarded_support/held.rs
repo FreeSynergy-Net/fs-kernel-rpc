@@ -12,9 +12,9 @@ use fs_kernel_interfaces::module::{
     StepRef,
 };
 use fs_kernel_interfaces::object::{ConditionMaker, Registry, Stamped};
+use fs_kernel_types::Utc;
 use fs_rpc::handled::ReadForms;
 use fs_rpc::{Guarded, Ports};
-use fs_types::Utc;
 
 /// The module `M`, shared between the wrapper and the test.
 pub struct Shared<M>(Rc<M>);
@@ -100,7 +100,11 @@ impl<M: ModuleCore> Held<M> {
         Self { guarded, core }
     }
 
-    pub fn with_clock(core: M, ports: Ports, clock: std::sync::Arc<dyn fs_types::Clock>) -> Self {
+    pub fn with_clock(
+        core: M,
+        ports: Ports,
+        clock: std::sync::Arc<dyn fs_kernel_types::Clock>,
+    ) -> Self {
         let core = Rc::new(core);
         let guarded = Guarded::with_clock(Shared(core.clone()), ports, clock);
         Self { guarded, core }

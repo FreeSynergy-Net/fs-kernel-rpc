@@ -6,7 +6,7 @@
 use std::cell::{Cell, RefCell};
 
 use fs_kernel_interfaces::module::{ChangeKind, ChangeRef, Conflict, FieldClash, Origin, Refusal};
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 pub struct Undo {
     /// What `command_of` answers.
