@@ -72,6 +72,20 @@ impl SystemPlaces {
         }
     }
 
+    /// The places of a tool run over a user's OWN checkout: `root` is the only place, the user of the process (and the system) owns and
+    /// writes it, nobody else may write it, no link on the way, checked from `root` itself down.
+    ///
+    /// For a read-only tool run over a user's own checkout (the sheet kit); never for a service: a service takes [`Self::standard`].
+    /// A user that cannot be told is left out of the circle (fewer owners are trusted, never more).
+    #[must_use]
+    pub fn checkout(root: PathBuf) -> Self {
+        Self {
+            roots: vec![root],
+            trust: Trust::own(),
+            from_fs_root: false,
+        }
+    }
+
     /// Other places and another circle of trust, checked from the place itself down. Only for tests (a test folder is never the
     /// system's); behind the feature `test-support`, which no program switches on.
     #[cfg(feature = "test-support")]
