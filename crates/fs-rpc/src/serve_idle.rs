@@ -15,9 +15,8 @@ use tokio::sync::Notify;
 use tokio::time::Instant;
 
 use super::serve::{ACCEPT_PAUSE, ReadLimits, system};
-use super::transport::{
-    Accepted, BoundSocket, Endpoint, PerConnection, Shared, System, bootstrap_for,
-};
+use super::transport::{BoundSocket, PerConnection, Shared, bootstrap_for};
+use super::way::{Arrival, Link, Listener};
 use capnp_rpc::rpc_twoparty_capnp::Side;
 
 /// What `serve_options` and `serve_callers_options` add to [`serve`](super::serve): the read limits and the optional end.
@@ -101,7 +100,18 @@ impl Drop for Live {
 
 pub(super) async fn accept_idle(
     socket: &BoundSocket,
-    mut bootstrap: impl FnMut(&<System as Endpoint>::ServerStream) -> Option<Client>,
+    bootstrap: impl FnMut(&dyn Link) -> Option<Client>,
+    shutdown: impl Future<Output = ()>,
+    options: ServeOptions,
+) -> io::Result<()> {
+    accept_loop(socket, bootstrap, shutdown, options).await
+}
+
+/// The loop of the door over ANY listener of a way: accept, ask who is on it ([`bootstrap`] reads `Link::caller`, the floor of
+/// another user is in `bootstrap_for`), serve. The listener's own checks are a second wall, never the only one.
+pub(crate) async fn accept_loop(
+    listener: &dyn Listener,
+    mut bootstrap: impl FnMut(&dyn Link) -> Option<Client>,
     shutdown: impl Future<Output = ()>,
     options: ServeOptions,
 ) -> io::Result<()> {
@@ -111,7 +121,7 @@ pub(super) async fn accept_idle(
     // Since when nobody is connected (`None` while a connection is served).
     let mut quiet_since = Some(Instant::now());
     // One `accept` is kept until it answers: another arm waking the loop must not drop a half done accept.
-    let mut accept = Box::pin(System::accept(socket));
+    let mut accept = listener.accept();
     loop {
         let idle_over = async {
             match (options.idle_timeout, quiet_since) {
@@ -128,10 +138,10 @@ pub(super) async fn accept_idle(
                 }
             }
             accepted = &mut accept => {
-                accept = Box::pin(System::accept(socket));
+                accept = listener.accept();
                 match accepted? {
-                    Accepted::Peer(stream) => {
-                        if let Some(client) = bootstrap(&stream) {
+                    Arrival::Peer(stream) => {
+                        if let Some(client) = bootstrap(&*stream) {
                             quiet_since = None;
                             let guard = Live::begin(&live, &ended);
                             let rpc = system(stream, Side::Server, Some(client), options.limits);
@@ -141,8 +151,8 @@ pub(super) async fn accept_idle(
                             });
                         }
                     }
-                    Accepted::Skip => {}
-                    Accepted::Pause => {
+                    Arrival::Skip => {}
+                    Arrival::Pause => {
                         tokio::select! {
                             () = &mut shutdown => return Ok(()),
                             () = tokio::time::sleep(ACCEPT_PAUSE) => {}

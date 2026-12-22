@@ -7,6 +7,7 @@ use std::io;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 
+use fs_types::{CheckedName as _, ProviderName};
 use futures::future::LocalBoxFuture;
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
@@ -51,7 +52,7 @@ impl Listener for FakeListener {
     }
 }
 impl Way for Fake {
-    fn address(&self, program: &str) -> Option<WayAddress> {
+    fn address(&self, program: &ProviderName) -> Option<WayAddress> {
         Some(WayAddress::of_way(format!("fake:{program}")))
     }
     fn listen(&self, _: &WayAddress) -> LocalBoxFuture<'_, io::Result<Box<dyn Listener>>> {
@@ -67,7 +68,9 @@ impl Way for Fake {
 #[test]
 fn a_way_is_object_safe_and_a_link_that_cannot_name_its_caller_says_so() {
     let way: Box<dyn Way> = Box::new(Fake);
-    let at = way.address("notes").expect("an address");
+    let at = way
+        .address(&ProviderName::parse("notes").unwrap())
+        .expect("an address");
     assert_eq!(at.text(), "fake:notes");
     futures::executor::block_on(async {
         let listener = way.listen(&at).await.expect("a listener");
@@ -84,7 +87,7 @@ fn a_way_is_object_safe_and_a_link_that_cannot_name_its_caller_says_so() {
 #[test]
 fn the_null_way_has_no_address_and_refuses_every_listen_and_connect() {
     let way: &dyn Way = &NullWay;
-    assert_eq!(way.address("notes"), None);
+    assert_eq!(way.address(&ProviderName::parse("notes").unwrap()), None);
     let at = WayAddress::of_way("anywhere");
     futures::executor::block_on(async {
         for refused in [

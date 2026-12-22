@@ -24,11 +24,15 @@ use std::time::Duration;
 use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient, NamedPipeServer};
 use tokio::sync::Mutex;
 
+use futures::future::LocalBoxFuture;
+
 use super::endpoint::{Accepted, Endpoint};
 use crate::datadir::DataDirError;
+use crate::way::{Arrival, Link, Listener, Way, WayAddress};
 use fs_kernel_trusted_path::windows::sid;
 use fs_kernel_trusted_path::windows::{EndRefused, Ended, PeerExpectation, PeerProcess};
 use fs_kernel_trusted_path::{ConnectedAt, ImagePath};
+use fs_types::{CheckedName as _, ProviderName};
 use name::{companion_stem, default_name, pipe_name};
 use pipe::create_pipe;
 pub use served::ServedPipe;
@@ -280,5 +284,38 @@ impl Endpoint for Windows {
                 _ = shutdown.recv() => {}
             }
         })
+    }
+}
+
+impl Listener for BoundSocket {
+    fn accept(&self) -> LocalBoxFuture<'_, io::Result<Arrival<Box<dyn Link>>>> {
+        Box::pin(async move {
+            Ok(match Windows::accept(self).await? {
+                Accepted::Peer(pipe) => Arrival::Peer(Box::new(pipe) as Box<dyn Link>),
+                Accepted::Skip => Arrival::Skip,
+                Accepted::Pause => Arrival::Pause,
+            })
+        })
+    }
+}
+
+/// Pattern: Strategy - the Windows named pipe way: an address is the pipe name `\\.\pipe\freesynergy-<sid>-<program>`, the caller of
+/// a link is the token of the pipe client's process.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WindowsWay;
+
+impl Way for WindowsWay {
+    fn address(&self, program: &ProviderName) -> Option<WayAddress> {
+        default_socket(program.as_str()).map(|path| WayAddress::of_way(path.to_string_lossy()))
+    }
+
+    fn listen(&self, at: &WayAddress) -> LocalBoxFuture<'_, io::Result<Box<dyn Listener>>> {
+        let path = PathBuf::from(at.text());
+        Box::pin(async move { Ok(Box::new(bind_socket(&path).await?) as Box<dyn Listener>) })
+    }
+
+    fn connect(&self, at: &WayAddress) -> LocalBoxFuture<'_, io::Result<Box<dyn Link>>> {
+        let path = PathBuf::from(at.text());
+        Box::pin(async move { Ok(Box::new(Windows::connect(&path).await?) as Box<dyn Link>) })
     }
 }
