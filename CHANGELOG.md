@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+## 0.14.1
+
 - Working version, only lightly tested, may change (written with AI help, Claude Sonnet 5.5, worker). Added: additive only. `fs-record-words` makes its field checks public so a host that composes records (owned parts) stops writing them again: `checked_fields(kind, asked, ReadOnly) -> Result<Fields, Refusal>` (unknown field, read-only as `ReadOnly::Refused` or `OnceStored`, except that the store-made `id` is refused under every lock, two values for a one-value field, value refused by the type; texts in, canonical values out) and `require_complete(kind, all) -> Result<(), Refusal>` (required fields; the store-made `id` is not missing). The words call the same two functions. Fixed (security): the store-made `id` is now refused by name, also on a kind that does not mark it read-only (no shipped kind does), with the detail `a field the store makes` (before: `a read-only field`). Kit rows `tests/check_public.rs`.
 
 ## 0.14.0
