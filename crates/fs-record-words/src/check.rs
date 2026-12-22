@@ -25,12 +25,14 @@ pub enum ReadOnly {
     /// Always: the shared words never write a read-only field (natives do).
     Refused,
     /// Only when the record is stored already; a new record may set it once (an owned part is made with its fields).
+    /// `OnceStored` is only for the owned parts a host composes, never for the parent of a generic create (K1).
     OnceStored,
 }
 
 /// The checked values `asked` (texts by field name) for a write on `kind`, canonical, by field name.
 ///
-/// Refuses (`bad-arguments`) a name the description lacks, a read-only field as `lock` says, two values for a one-value field and a
+/// Refuses (`bad-arguments`) a name the description lacks, a read-only field as `lock` says (the id the store makes is refused under
+/// every lock: a caller never picks it), two values for a one-value field and a
 /// value the field's type refuses; the first refusal fails the whole call. Whether the record is stored is the caller's to say, as
 /// `lock`; the required fields are asked by [`require_complete`] on the whole state.
 ///
@@ -47,6 +49,9 @@ pub fn checked_fields(
             .description()
             .find_field(name)
             .ok_or_else(|| bad("an unknown field"))?;
+        if name == MADE_BY_THE_STORE {
+            return Err(bad("a field the store makes"));
+        }
         if field.read_only && lock == ReadOnly::Refused {
             return Err(bad("a read-only field"));
         }
