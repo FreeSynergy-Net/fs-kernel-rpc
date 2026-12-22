@@ -6,11 +6,12 @@
 
 use std::io;
 
+use fs_types::ProviderName;
 use futures::future::LocalBoxFuture;
 use tokio::io::{AsyncRead, AsyncWrite};
 
 use super::WayAddress;
-use crate::transport::{Caller, CallerError};
+use crate::transport::{Caller, CallerError, CallerSource};
 
 /// What a [`Listener`] found when it looked at the next caller.
 pub enum Arrival<L> {
@@ -26,7 +27,7 @@ pub enum Arrival<L> {
 pub trait Way {
     /// Where a server of `program` listens when nobody says otherwise. `None`: this way has no such place here (the person
     /// names one).
-    fn address(&self, program: &str) -> Option<WayAddress>;
+    fn address(&self, program: &ProviderName) -> Option<WayAddress>;
 
     /// Listens at `at`, so that a second start never touches the data of the first.
     ///
@@ -58,4 +59,18 @@ pub trait Link: AsyncRead + AsyncWrite + Unpin {
     /// # Errors
     /// The system does not tell.
     fn caller(&self) -> Result<Caller, CallerError>;
+}
+
+/// Every stream the system makes and that can say its caller (`SO_PEERCRED`, the pipe client's token) is a link.
+impl<S: CallerSource + AsyncRead + AsyncWrite + Unpin> Link for S {
+    fn caller(&self) -> Result<Caller, CallerError> {
+        CallerSource::caller(self)
+    }
+}
+
+/// A link as an object says who is on it as the link does, so the door's one function for a new connection takes either.
+impl CallerSource for dyn Link + '_ {
+    fn caller(&self) -> Result<Caller, CallerError> {
+        Link::caller(self)
+    }
 }

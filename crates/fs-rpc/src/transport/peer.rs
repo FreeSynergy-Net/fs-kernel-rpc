@@ -189,12 +189,24 @@ impl PerConnection for Shared {
 }
 
 /// The capability for one new connection: the caller is asked for each connection anew, never kept from an earlier one.
-pub(crate) fn bootstrap_for<S: CallerSource, P: PerConnection>(
+///
+/// The floor of "another user" is HERE, in the door, whatever the listener did (Advisor1 B2): a caller whose id is not the id of
+/// the user this process runs as is dropped like one the system did not name ([`PerConnection::refused`]), so a listener that
+/// hands over a foreign peer (a way crate with a mistake, a future way) cannot get it served. Where this process does not know
+/// its own id (`own_user_id` is `None`) nobody is served: fail closed.
+pub(crate) fn bootstrap_for<S: CallerSource + ?Sized, P: PerConnection>(
     stream: &S,
     per: &mut P,
 ) -> Option<Client> {
     match stream.caller() {
-        Ok(caller) => Some(per.bootstrap(&caller)),
+        Ok(caller) if own_user_id().as_deref() == Some(caller.id()) => Some(per.bootstrap(&caller)),
+        Ok(_) => {
+            per.refused(&CallerError::Credentials(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "the caller is another user",
+            )));
+            None
+        }
         Err(why) => {
             per.refused(&why);
             None

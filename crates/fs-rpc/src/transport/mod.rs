@@ -15,11 +15,11 @@ mod windows;
 #[cfg(windows)]
 pub(crate) use windows::{beat, end_server_holding};
 
-pub(super) use endpoint::{Accepted, Endpoint};
+pub(super) use endpoint::Endpoint;
 pub(super) use peer::bootstrap_for;
 pub use peer::{Caller, CallerError, CallerSource, PerConnection, Shared, own_user_id};
 pub use socket::{BoundSocket, bind_socket, companion_path, default_socket};
 #[cfg(unix)]
-pub(super) use unix::Unix as System;
+pub(super) use unix::{Unix as System, UnixWay as SystemWay};
 #[cfg(windows)]
-pub(super) use windows::Windows as System;
+pub(super) use windows::{Windows as System, WindowsWay as SystemWay};

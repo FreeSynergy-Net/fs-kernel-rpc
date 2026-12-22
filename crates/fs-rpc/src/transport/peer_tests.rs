@@ -5,7 +5,7 @@ use std::io;
 use capnp_rpc::new_client;
 use fs_kernel_interfaces::tasks_capnp::tasks;
 
-use super::{Caller, CallerError, CallerSource, PerConnection, bootstrap_for};
+use super::{Caller, CallerError, CallerSource, PerConnection, bootstrap_for, own_user_id};
 
 struct Fake(Result<Caller, io::ErrorKind>);
 
@@ -17,8 +17,17 @@ impl CallerSource for Fake {
     }
 }
 
-fn user(id: &str) -> Fake {
-    Fake(Ok(Caller::new(id, Some(format!("user{id}")))))
+/// A caller of THIS user (the door serves nobody else) that the system names `name`.
+fn me_as(name: &str) -> Fake {
+    Fake(Ok(Caller::new(
+        own_user_id().expect("this system knows its user"),
+        Some(name.to_owned()),
+    )))
+}
+
+/// A caller that is not this user: the made-up id can never be the one of the process.
+fn another() -> Fake {
+    Fake(Ok(Caller::new("4000000001", Some("other".into()))))
 }
 
 struct Nothing;
@@ -44,12 +53,15 @@ impl PerConnection for Log {
 #[test]
 fn each_connection_is_asked_anew_and_gets_its_own_caller() {
     let mut log = Log::default();
-    for id in ["1000", "2000", "1000"] {
-        assert!(bootstrap_for(&user(id), &mut log).is_some());
+    for name in ["one", "two", "one"] {
+        assert!(bootstrap_for(&me_as(name), &mut log).is_some());
     }
-    let ids: Vec<&str> = log.callers.iter().map(Caller::id).collect();
-    assert_eq!(ids, ["1000", "2000", "1000"]);
-    assert_eq!(log.callers[1].name(), Some("user2000"));
+    let names: Vec<Option<&str>> = log.callers.iter().map(Caller::name).collect();
+    assert_eq!(names, [Some("one"), Some("two"), Some("one")]);
+    // Another user is refused at the door, whatever asked before (the floor of B2).
+    assert!(bootstrap_for(&another(), &mut log).is_none());
+    assert_eq!(log.callers.len(), 3);
+    assert_eq!(log.refused, ["caller-credentials"]);
 }
 
 #[test]
@@ -60,7 +72,7 @@ fn a_caller_the_system_does_not_tell_is_refused_with_a_code_and_gets_nothing() {
     assert_eq!(log.callers.len(), 0);
     assert_eq!(log.refused, ["caller-credentials"]);
     // The next connection is not poisoned by it.
-    assert!(bootstrap_for(&user("1000"), &mut log).is_some());
+    assert!(bootstrap_for(&me_as("me"), &mut log).is_some());
     assert_eq!(log.callers.len(), 1);
 }
 
@@ -111,12 +123,12 @@ fn a_real_stream_without_credentials_is_an_error_not_a_default_user() {
 #[test]
 fn a_made_up_caller_has_no_pid() {
     assert_eq!(Caller::new("1000", None).pid(), None);
-    assert_eq!(user("1000").caller().unwrap().pid(), None);
+    assert_eq!(me_as("me").caller().unwrap().pid(), None);
 }
 
 /// No image is proven for a caller made by hand, nor for one read from a Unix socket: "unknown" (fail closed), never a guess.
 #[test]
 fn a_made_up_caller_has_no_proven_peer_image() {
     assert_eq!(Caller::new("1000", None).peer_image(), None);
-    assert_eq!(user("1000").caller().unwrap().peer_image(), None);
+    assert_eq!(me_as("me").caller().unwrap().peer_image(), None);
 }
