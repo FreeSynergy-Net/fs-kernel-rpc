@@ -16,7 +16,7 @@ use fs_types::Utc;
 use super::ai_seat_support::*;
 use super::guarded_support::CREATE;
 use super::guarded_support::client::{ALICE, run};
-use super::{AiName, Ports};
+use super::{AiName, AiReaderProfile, NoPermits, Ports, Shipped};
 use crate::transport::Caller;
 
 #[test]
@@ -157,5 +157,48 @@ fn a7_the_switch_off_or_stop_ki_gives_no_seat_at_once() {
             bare.seat_attested(&caller(), None, Some(super::Attested::Ai(name())))
                 .is_none()
         );
+    });
+}
+
+/// The floors of `fs.mcp.enabled` (the door keeps only the VALUE; the key name is the owner's data): each default is closed ON ITS
+/// OWN, so no other closed floor hides a default that turned open. Everything else is wired open (a profile, the switch or STOP
+/// KI as the case needs), and the one default left alone must still give no seat. Hand mutants: `AiOff::on` answers `true`,
+/// `Ports::new` starts with a switch that is on (row 1); STOP KI defaults to free (row 2).
+fn open_ports() -> Ports {
+    Ports::new(
+        |_: &Caller| Actor::Person,
+        super::FixedPerson(person(ALICE)),
+    )
+    .with_permits(Shipped(
+        NoPermits,
+        AiReaderProfile::from_lines(SHIPPED).expect("a list"),
+    ))
+}
+
+async fn seat_made(ports: &Ports) -> bool {
+    let person = ports.seat(&caller(), None).expect("a person seat");
+    ports
+        .narrow_to_ai(&caller(), &person, name())
+        .await
+        .is_some()
+}
+
+#[test]
+fn a8_the_switch_defaults_to_no_even_when_everything_else_is_open() {
+    use super::{AiOff, AiSwitch};
+    assert!(!AiOff.on(), "the default switch is off");
+    run(async {
+        // A profile, STOP KI free, but nobody wired the switch: no seat.
+        assert!(!seat_made(&open_ports().with_stop_ki(|| false)).await);
+        // Control: the same with the switch wired ON gives the seat (the row can fail only because of the switch).
+        assert!(seat_made(&open_ports().with_stop_ki(|| false).with_ai_switch(|| true)).await);
+    });
+}
+
+#[test]
+fn a9_stop_ki_defaults_to_pulled_even_when_the_switch_says_yes() {
+    run(async {
+        // A profile and the switch ON, but nobody said STOP KI is free: pulled, no seat.
+        assert!(!seat_made(&open_ports().with_ai_switch(|| true)).await);
     });
 }
