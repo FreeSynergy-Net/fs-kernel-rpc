@@ -143,7 +143,7 @@ fn on_windows_the_heartbeat_answers_on_the_pipe_with_beat_appended() {
         .build()
         .unwrap();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        let beating = Beating::start(&path).unwrap();
+        let beating = Beating::start(&at(&path)).unwrap();
         assert!(
             beating
                 .heart()

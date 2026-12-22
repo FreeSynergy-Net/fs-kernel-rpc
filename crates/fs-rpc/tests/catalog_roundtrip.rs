@@ -8,6 +8,7 @@
 //! `PhoneNumber`) to `Persons.change` and compares what the server received with what was sent.
 
 mod reach_support;
+#[cfg(unix)]
 use reach_support::at;
 mod typed_support;
 use std::cell::RefCell;
