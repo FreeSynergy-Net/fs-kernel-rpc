@@ -6,7 +6,9 @@ use std::path::Path;
 use std::time::Duration;
 
 use fs_kernel_interfaces::formsource_capnp::form_source;
-use fs_rpc::{Connection, Problem, connect};
+use fs_rpc::{Connection, Problem, Reach, connect};
+
+use crate::edge_way;
 
 /// What a refused call carried: the type of the problem and its status.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,10 +43,19 @@ pub(crate) struct Seen {
     pub(crate) notice: Option<(String, String)>,
 }
 
+/// The way to a socket of a row: the way of this system and the path of the row's temporary folder (always text).
+pub(crate) fn reach_of(socket: &Path) -> Reach {
+    Reach::named(
+        edge_way(),
+        socket.to_str().expect("the socket of a row is text"),
+    )
+}
+
 /// Connect, waiting a little for the socket (the service starts on its own thread).
 pub(crate) async fn client(socket: &Path) -> Connection<form_source::Client> {
+    let reach = reach_of(socket);
     for _ in 0..500 {
-        if let Ok(c) = connect::<form_source::Client>(socket).await {
+        if let Ok(c) = connect::<form_source::Client>(&reach).await {
             return c;
         }
         tokio::time::sleep(Duration::from_millis(20)).await;

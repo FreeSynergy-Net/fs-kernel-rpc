@@ -96,7 +96,11 @@ pub(super) fn never_exits<S: DoorStart + Clone + Send + 'static>(start: &S, form
             page(&c.client, first(forms)).await.is_ok(),
             "NS7: it still answers"
         );
-        let pulse = ask_beat(&running.socket, Duration::from_secs(2)).await;
+        let pulse = ask_beat(
+            &super::calls::reach_of(&running.socket),
+            Duration::from_secs(2),
+        )
+        .await;
         assert!(pulse.is_ok(), "NS7: no heartbeat: {pulse:?}");
     });
 }
