@@ -77,49 +77,11 @@ fn a_caller_the_system_does_not_tell_is_refused_with_a_code_and_gets_nothing() {
     assert_eq!(log.callers.len(), 1);
 }
 
-#[cfg(unix)]
-#[test]
-fn the_name_comes_from_the_entry_with_that_user_id_and_the_first_wins() {
-    let passwd = "# c\nroot:x:0:0:r:/root:/bin/sh\nann:x:1000:1000::/h/ann:/bin/sh\nbob:x:1000:1000::/h/bob:/bin/sh\n:x:7:7:::\n";
-    let name = |uid| super::passwd_name(passwd, uid);
-    assert_eq!(name(0).as_deref(), Some("root"));
-    assert_eq!(name(1000).as_deref(), Some("ann"));
-    assert_eq!(name(7), None);
-    assert_eq!(name(5), None);
-    assert_eq!(super::passwd_name("", 0), None);
-    // The user id is compared as a whole number: 100 is not 1000.
-    assert_eq!(name(100), None);
-}
-
 #[test]
 fn the_error_says_its_code_and_no_text_of_the_system() {
     let e = CallerError::Credentials(io::Error::from(io::ErrorKind::PermissionDenied));
     assert_eq!(e.code(), "caller-credentials");
     assert!(e.to_string().starts_with("caller-credentials"));
-}
-
-/// A stream the kernel cannot give credentials for (a pipe, not a socket): the answer is the error, not a made-up user.
-#[cfg(unix)]
-#[test]
-fn a_real_stream_without_credentials_is_an_error_not_a_default_user() {
-    let (reader, _writer) = std::io::pipe().unwrap();
-    let std_stream = std::os::unix::net::UnixStream::from(std::os::fd::OwnedFd::from(reader));
-    std_stream.set_nonblocking(true).unwrap();
-    let rt = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .unwrap();
-    let _guard = rt.enter();
-    let stream =
-        super::super::peer_unix::UnixPeer(tokio::net::UnixStream::from_std(std_stream).unwrap());
-    let err = stream.caller().unwrap_err();
-    assert_eq!(err.code(), "caller-credentials");
-    // And a real socket pair says who we are: this user.
-    let (a, _b) = tokio::net::UnixStream::pair().unwrap();
-    let a = super::super::peer_unix::UnixPeer(a);
-    let me = rustix::process::geteuid().as_raw().to_string();
-    assert_eq!(a.caller().unwrap().id(), me);
-    assert_eq!(a.caller().unwrap().pid(), Some(std::process::id()));
 }
 
 /// A caller made by hand (a fake, a program's own use) has no pid: only the system's measurement on a connection gives one.

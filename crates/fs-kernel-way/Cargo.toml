@@ -16,3 +16,15 @@ fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 futures = "0.3"
 # Only the two byte-stream traits: no `net`, no `signal`, so the port builds for wasm32.
 tokio = { version = "1", default-features = false, features = ["io-util"] }
+
+# What the system says about a connection is read HERE and nowhere else (the setters of `Caller` are private): the stream readers
+# need tokio's sockets, only on the systems that have them (wasm32 keeps `io-util` alone).
+[target.'cfg(unix)'.dependencies]
+tokio = { version = "1", default-features = false, features = ["io-util", "net"] }
+
+[target.'cfg(windows)'.dependencies]
+tokio = { version = "1", default-features = false, features = ["io-util", "net"] }
+
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { version = "1", features = ["process"] }
+tokio = { version = "1", features = ["rt"] }
