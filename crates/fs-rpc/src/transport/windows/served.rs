@@ -14,7 +14,6 @@ use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::net::windows::named_pipe::{NamedPipeClient, NamedPipeServer};
 
 use fs_kernel_trusted_path::ConnectedAt;
-use fs_kernel_trusted_path::windows::{PeerProcess, sid};
 
 use fs_kernel_way::{Caller, CallerError, CallerSource};
 
@@ -81,17 +80,7 @@ impl AsyncWrite for ServedPipe {
 
 impl CallerSource for ServedPipe {
     fn caller(&self) -> Result<Caller, CallerError> {
-        let (id, name) = sid::client_caller(&self.pipe).map_err(CallerError::Credentials)?;
-        // Information only (a log line, a message): the pid is read from the same pipe, proven against the ACCEPT moment, and
-        // `None` if it cannot be.
-        // The image comes from the SAME proven handle (one `OpenProcess`): never from a second look at the number.
-        let peer = PeerProcess::of_client_to_judge_since(&self.pipe, self.connected_at).ok();
-        let pid = peer.as_ref().map(|peer| peer.pid().number());
-        let image = peer.as_ref().map(|peer| peer.image().clone());
-        Ok(Caller::new(id, name)
-            .with_pid(pid)
-            .with_peer_image(image)
-            .with_connected_at(self.connected_at))
+        fs_kernel_way::caller_of_client(&self.pipe, self.connected_at)
     }
 }
 
@@ -139,7 +128,6 @@ impl AsyncWrite for ServerPipe {
 
 impl CallerSource for ServerPipe {
     fn caller(&self) -> Result<Caller, CallerError> {
-        let (id, name) = sid::server_caller(&self.0).map_err(CallerError::Credentials)?;
-        Ok(Caller::new(id, name))
+        fs_kernel_way::caller_of_server(&self.0)
     }
 }

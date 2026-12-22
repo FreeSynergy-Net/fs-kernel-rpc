@@ -3,8 +3,6 @@
 
 mod endpoint;
 mod peer;
-#[cfg(unix)]
-mod peer_unix;
 mod socket;
 #[cfg(unix)]
 mod unix;

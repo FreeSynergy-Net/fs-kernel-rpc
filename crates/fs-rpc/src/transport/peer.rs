@@ -80,18 +80,6 @@ pub(crate) fn bootstrap_for<S: CallerSource + ?Sized, P: PerConnection>(
     }
 }
 
-/// The name of user `uid` in the text of a passwd file (`name:x:uid:gid:...`); the first entry wins, as in the system.
-#[cfg(unix)]
-#[must_use]
-pub(crate) fn passwd_name(passwd: &str, uid: u32) -> Option<String> {
-    let want = uid.to_string();
-    passwd.lines().find_map(|line| {
-        let mut f = line.split(':');
-        let name = f.next()?;
-        (f.nth(1)? == want && !name.is_empty() && !name.starts_with('#')).then(|| name.to_owned())
-    })
-}
-
 #[cfg(test)]
 #[path = "peer_tests.rs"]
 mod tests;

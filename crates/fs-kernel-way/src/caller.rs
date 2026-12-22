@@ -34,26 +34,27 @@ impl Caller {
         }
     }
 
-    /// The same caller with the process id the system measured on the connection. Only a way crate calls
-    /// it (not public): a caller, a program or a client cannot say its own pid.
+    /// The same caller with the process id the system measured on the connection. Only the readers of this crate call it (not
+    /// public): a caller, a program or a client cannot say its own pid.
+    #[cfg_attr(not(any(unix, windows)), allow(dead_code))]
     #[must_use]
-    pub fn with_pid(mut self, pid: Option<u32>) -> Self {
+    pub(crate) fn with_pid(mut self, pid: Option<u32>) -> Self {
         self.pid = pid;
         self
     }
 
-    /// The same caller with the moment the server accepted the connection (read from the clock right at the accept). Only the
-    /// way crate calls it (a program never does).
+    /// The same caller with the moment the server accepted the connection (read from the clock right at the accept). Only the readers of this crate call it (not public).
+    #[cfg_attr(not(windows), allow(dead_code))]
     #[must_use]
-    pub fn with_connected_at(mut self, at: ConnectedAt) -> Self {
+    pub(crate) fn with_connected_at(mut self, at: ConnectedAt) -> Self {
         self.connected_at = Some(at);
         self
     }
 
-    /// The same caller with the program file of the peer, taken from the SAME proven process handle as the pid. Only the
-    /// way crate calls it (a program never does).
+    /// The same caller with the program file of the peer, taken from the SAME proven process handle as the pid. Only the readers of this crate call it (not public).
+    #[cfg_attr(not(windows), allow(dead_code))]
     #[must_use]
-    pub fn with_peer_image(mut self, image: Option<ImagePath>) -> Self {
+    pub(crate) fn with_peer_image(mut self, image: Option<ImagePath>) -> Self {
         self.peer_image = image;
         self
     }
