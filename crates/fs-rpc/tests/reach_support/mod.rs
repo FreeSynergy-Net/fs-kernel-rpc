@@ -8,7 +8,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 #[cfg(unix)]
-use fs_rpc::UnixWay;
+use fs_os_unix_way::UnixWay;
 #[cfg(windows)]
 use fs_rpc::WindowsWay;
 use fs_rpc::{Reach, SharedWay};

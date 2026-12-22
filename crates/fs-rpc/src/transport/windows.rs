@@ -144,7 +144,7 @@ pub(crate) fn prepare_data_dir(dir: &Path) -> Result<PathBuf, DataDirError> {
 // A bare number can never end a process here (it may belong to another process by now): the number is not given out,
 // and ending goes through `end_server_holding`, which acts on the process handle itself.
 #[allow(clippy::unused_async)] // the same shape as the Unix side, which asks the socket
-pub(crate) async fn server_pid(_path: &Path) -> io::Result<Option<u32>> {
+pub(crate) async fn server_pid(_reach: &crate::way::Reach) -> io::Result<Option<u32>> {
     Ok(None)
 }
 

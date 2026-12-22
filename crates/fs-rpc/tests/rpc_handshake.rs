@@ -184,8 +184,50 @@ fn a_replacement_that_is_still_wrong_is_a_mismatch() {
     });
 }
 
-/// A way that reaches `real` whatever address it is asked for: the address of the test is a path too long for the system to
-/// connect to, so the process of the server cannot be found through it, while the way itself still reaches the old server.
+/// A link whose caller has no pid: the system did not tell the process of the server, so it cannot be found through the link.
+struct NoPid(Box<dyn fs_kernel_way::Link>);
+
+impl tokio::io::AsyncRead for NoPid {
+    fn poll_read(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+        buf: &mut tokio::io::ReadBuf<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        std::pin::Pin::new(&mut *self.0).poll_read(cx, buf)
+    }
+}
+
+impl tokio::io::AsyncWrite for NoPid {
+    fn poll_write(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+        buf: &[u8],
+    ) -> std::task::Poll<std::io::Result<usize>> {
+        std::pin::Pin::new(&mut *self.0).poll_write(cx, buf)
+    }
+    fn poll_flush(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        std::pin::Pin::new(&mut *self.0).poll_flush(cx)
+    }
+    fn poll_shutdown(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        std::pin::Pin::new(&mut *self.0).poll_shutdown(cx)
+    }
+}
+
+impl fs_kernel_way::Link for NoPid {
+    fn caller(&self) -> Result<fs_kernel_way::Caller, fs_kernel_way::CallerError> {
+        let real = self.0.caller()?;
+        Ok(fs_kernel_way::Caller::made_up(real.id(), None))
+    }
+}
+
+/// A way that reaches `real` whatever address it is asked for and hands out links that say no pid, so the process of the server
+/// cannot be found through it, while the way itself still reaches the old server.
 struct Redirect {
     real: std::path::PathBuf,
 }
@@ -208,7 +250,9 @@ impl fs_kernel_way::Way for Redirect {
         _: &fs_kernel_way::WayAddress,
     ) -> futures::future::LocalBoxFuture<'_, std::io::Result<Box<dyn fs_kernel_way::Link>>> {
         let real = at(&self.real);
-        Box::pin(async move { real.connect().await })
+        Box::pin(async move {
+            Ok(Box::new(NoPid(real.connect().await?)) as Box<dyn fs_kernel_way::Link>)
+        })
     }
 }
 

@@ -15,7 +15,7 @@ use fs_rpc::SharedWay;
 pub fn edge_way() -> SharedWay {
     #[cfg(unix)]
     {
-        std::sync::Arc::new(fs_rpc::UnixWay)
+        std::sync::Arc::new(fs_os_unix_way::UnixWay)
     }
     #[cfg(windows)]
     {

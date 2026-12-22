@@ -878,6 +878,7 @@ dependencies = [
  "fs-kernel-trusted-path",
  "fs-kernel-types",
  "fs-kernel-way",
+ "fs-os-unix-way",
  "fs-rpc",
  "rustix 1.1.7",
  "serde_json",
@@ -995,6 +996,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-os-unix-way"
+version = "0.0.1"
+dependencies = [
+ "fs-kernel-trusted-path",
+ "fs-kernel-types",
+ "fs-kernel-way",
+ "futures",
+ "rustix 1.1.7",
+ "tokio",
+]
+
+[[package]]
 name = "fs-record-words"
 version = "0.15.0"
 dependencies = [
@@ -1017,6 +1030,7 @@ dependencies = [
  "fs-kernel-types",
  "fs-kernel-way",
  "fs-objects",
+ "fs-os-unix-way",
  "futures",
  "getrandom 0.4.4",
  "hex",

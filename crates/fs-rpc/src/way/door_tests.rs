@@ -136,56 +136,6 @@ fn a_link_of_this_user_is_served_by_the_door() {
     assert_eq!(log.refused.len(), 0);
 }
 
-#[cfg(unix)]
-mod unix {
-    //! The real Unix way over a private folder.
-
-    use std::io;
-
-    use crate::transport::{UnixWay, own_user_id};
-    use fs_kernel_way::{Arrival, Way, WayAddress};
-
-    fn run<F: std::future::Future>(f: F) -> F::Output {
-        let rt = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .unwrap();
-        tokio::task::LocalSet::new().block_on(&rt, f)
-    }
-
-    /// m6: a second listen at a taken address refuses with `AddrInUse` and leaves the first listener and its socket alone.
-    /// Then a client reaches the FIRST listener, and the link names this user (the way reads `SO_PEERCRED`).
-    #[test]
-    fn a_second_listen_leaves_the_first_and_a_connected_link_names_this_user() {
-        let dir = tempfile::tempdir().unwrap();
-        let at = WayAddress::of_way(dir.path().join("w.sock").to_string_lossy());
-        run(async {
-            let way = UnixWay;
-            let first = way.listen(&at).await.expect("the first listen");
-            let Err(second) = way.listen(&at).await else {
-                panic!("a second listen took the place of a live server")
-            };
-            assert_eq!(second.kind(), io::ErrorKind::AddrInUse);
-            let client = way.connect(&at).await.expect("the first listener answers");
-            let Arrival::Peer(server) = first.accept().await.expect("an arrival") else {
-                panic!("a peer of this user came")
-            };
-            let caller = server.caller().expect("the caller of a socket is read");
-            assert_eq!(Some(caller.id().to_owned()), own_user_id());
-            drop((client, server));
-        });
-    }
-
-    #[test]
-    fn nothing_listens_and_connect_says_so() {
-        let dir = tempfile::tempdir().unwrap();
-        let at = WayAddress::of_way(dir.path().join("none.sock").to_string_lossy());
-        run(async {
-            assert!(UnixWay.connect(&at).await.is_err());
-        });
-    }
-}
-
 #[cfg(windows)]
 mod windows {
     //! The real named-pipe way (W1 of Advisor1 and Advisor2): the door serves nobody if the SID text of the caller it reads from a

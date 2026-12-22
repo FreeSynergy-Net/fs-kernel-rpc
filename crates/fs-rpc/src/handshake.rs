@@ -182,7 +182,7 @@ async fn end_server<C: FromClientHook>(
         Err(e) if is_absent(&e) => return Ok(None),
         Err(e) if e.kind() == io::ErrorKind::Unsupported => {
             // Older than `Control` (also a server of `serve` alone): only the system can end it.
-            let pid = match server_pid(reach.path()).await {
+            let pid = match server_pid(reach).await {
                 Err(e) if is_absent(&e) => return Ok(None), // another client ended it meanwhile
                 other => other.ok().flatten(),
             };

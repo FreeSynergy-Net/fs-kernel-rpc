@@ -9,8 +9,6 @@ mod socket;
 mod unix;
 #[cfg(unix)]
 mod unix_dir;
-#[cfg(unix)]
-mod unix_way;
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
@@ -23,8 +21,6 @@ pub use socket::companion_path;
 pub(crate) use unix::{
     companion, default_data_dir, prepare_data_dir, server_pid, stop_signal, terminate,
 };
-#[cfg(unix)]
-pub use unix_way::UnixWay;
 #[cfg(windows)]
 pub use windows::WindowsWay;
 #[cfg(windows)]

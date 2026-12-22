@@ -44,6 +44,10 @@ windows-sys = { version = "0.61", features = [
   "Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Pipes", "Win32_System_Threading",
 ] }
 
+[target.'cfg(unix)'.dev-dependencies]
+# The Unix way for the tests of the door (a local path until the crate is on the registry; never in a pushed head).
+fs-os-unix-way = { path = "/srv/FreeSynergy/.scratch/c8/os-new/fs-os-unix/crates/fs-os-unix-way" }
+
 [dev-dependencies]
 # `Caller::made_up` for tests (feature `fake`, never in a release tree).
 fs-kernel-way = { path = "../fs-kernel-way", version = "0.15.0", registry = "freesynergy", features = ["fake"] }

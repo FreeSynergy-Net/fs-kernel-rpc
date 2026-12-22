@@ -28,6 +28,10 @@ capnp = { version = "0.27", optional = true }
 # The conformance rows of a module that waits for its owner (`kit::late_rows`) and the scripted owner source they use.
 kit = ["fs-kernel-interfaces/fake", "dep:tempfile", "dep:capnp"]
 
+[target.'cfg(unix)'.dependencies]
+# The Unix way of this system (a local path until the crate is on the registry; never in a pushed head).
+fs-os-unix-way = { path = "/srv/FreeSynergy/.scratch/c8/os-new/fs-os-unix/crates/fs-os-unix-way" }
+
 [dev-dependencies]
 # `Caller::made_up` for tests (feature `fake`, never in a release tree).
 fs-kernel-way = { path = "../fs-kernel-way", version = "0.15.0", registry = "freesynergy", features = ["fake"] }

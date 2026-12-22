@@ -147,8 +147,6 @@ pub use single::{
 pub use single::{Decision, Image, Own, Peer, Why, decide_takeover};
 pub use starter::{CommandStarter, ServerStarter};
 pub use stop::Stop;
-#[cfg(unix)]
-pub use transport::UnixWay;
 #[cfg(windows)]
 pub use transport::WindowsWay;
 pub use transport::{PerConnection, Shared, companion_path, own_user_id};
