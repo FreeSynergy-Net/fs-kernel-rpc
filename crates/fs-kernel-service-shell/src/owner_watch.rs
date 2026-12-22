@@ -15,7 +15,8 @@ use fs_types::PersonRef;
 use crate::kept_me::KeptMe;
 use crate::log::Log;
 use crate::started::start_value;
-use crate::{AskEvery, DataDir, DoorStart};
+use crate::{AskEvery, DoorStart};
+use fs_rpc::PrivateDataDir;
 
 /// How the watch ended the service, read after the serving (a two-value object, not a `bool`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,7 +32,7 @@ pub(crate) struct OwnerWatch<S: DoorStart> {
     pub(crate) source: Arc<dyn LocalOwner>,
     pub(crate) every: AskEvery,
     pub(crate) late: NotSetUpYet<S::Doors>,
-    pub(crate) data: DataDir,
+    pub(crate) data: PrivateDataDir,
     pub(crate) serving: Serving,
     pub(crate) log: Log,
     pub(crate) ending: Rc<Cell<Ending>>,

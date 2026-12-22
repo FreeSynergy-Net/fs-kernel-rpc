@@ -22,7 +22,7 @@ fn person_stamp() -> fs_kernel_interfaces::object::Stamped {
 #[test]
 fn a_start_nobody_gave_a_door_has_the_null_object_even_for_a_person() {
     guarded_support::client::run(async {
-        let start = Start::new("unused", |_: &Caller| Actor::Person);
+        let start = Start::new(unused_data(), |_: &Caller| Actor::Person);
         let no = start
             .vault_door()
             .list(&person_stamp())
@@ -36,7 +36,7 @@ fn a_start_nobody_gave_a_door_has_the_null_object_even_for_a_person() {
 fn the_root_can_hand_a_door_only_through_with_vault_door() {
     guarded_support::client::run(async {
         let door: Rc<dyn fs_kernel_interfaces::vault::VaultAccess> = Rc::new(NoVaultAccess);
-        let start = Start::new("unused", |_: &Caller| Actor::Person).with_vault_door(door);
+        let start = Start::new(unused_data(), |_: &Caller| Actor::Person).with_vault_door(door);
         assert!(start.vault_door().list(&person_stamp()).await.is_err());
     });
 }
@@ -50,4 +50,9 @@ fn every_linked_module_is_made_with_the_null_object() {
     drop(hold_linked(root, registry(vec![a, b])).unwrap());
     assert_eq!(*seen_a.vault_door_gives_nothing.lock().unwrap(), Some(true));
     assert_eq!(*seen_b.vault_door_gives_nothing.lock().unwrap(), Some(true));
+}
+
+/// A private data folder for a test that never opens it.
+fn unused_data() -> fs_rpc::PrivateDataDir {
+    fs_rpc::PrivateDataDir::prepare(tempfile::tempdir().unwrap().path()).unwrap()
 }

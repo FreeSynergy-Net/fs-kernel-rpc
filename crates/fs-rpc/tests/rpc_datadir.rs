@@ -10,7 +10,7 @@
 mod typed_support;
 use std::os::unix::fs::PermissionsExt;
 
-use fs_rpc::{DataDirCause, DataDirError, Param, RpcError, RpcErrorCode, prepare_data_dir};
+use fs_rpc::{DataDirCause, DataDirError, Param, PrivateDataDir, RpcError, RpcErrorCode};
 
 fn mode(path: &std::path::Path) -> u32 {
     std::fs::metadata(path).unwrap().permissions().mode() & 0o777
@@ -122,4 +122,8 @@ fn it_converts_into_an_io_error_for_a_caller_that_answers_one() {
         caller(&link).unwrap_err().kind(),
         std::io::ErrorKind::PermissionDenied
     );
+}
+
+fn prepare_data_dir(p: &std::path::Path) -> Result<std::path::PathBuf, DataDirError> {
+    PrivateDataDir::prepare(p).map(|d| d.path().to_path_buf())
 }

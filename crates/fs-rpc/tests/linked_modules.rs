@@ -217,3 +217,50 @@ fn as_os_user_the_linked_caller_carries_the_id_the_root_passes() {
         "{ids:?}"
     );
 }
+
+/// A root whose module `a` lives at `place`.
+fn composition_at(place: std::path::PathBuf) -> Composition {
+    persons(Composition::new("a", move |_| place.clone()), &["a"])
+}
+
+/// The place of a module is a link, or lies below a folder others can change: the root refuses it with `data-dir-not-private`
+/// (the cause is in the text) and starts nothing of the module (L1; hand mutants: the root prepares the PARENT of the place, or
+/// takes the place as it is, without the check).
+#[cfg(unix)]
+#[test]
+fn a_module_place_that_is_not_private_ends_the_start_and_starts_nothing() {
+    use std::os::unix::fs::{PermissionsExt, symlink};
+    let dir = tempfile::tempdir().unwrap();
+    let real = dir.path().join("real");
+    std::fs::create_dir(&real).unwrap();
+    let link = dir.path().join("link");
+    symlink(&real, &link).unwrap();
+    let open = dir.path().join("open");
+    std::fs::create_dir(&open).unwrap();
+    std::fs::set_permissions(&open, PermissionsExt::from_mode(0o777)).unwrap();
+    for (place, cause) in [(link, "symlink"), (open.join("data"), "ancestor")] {
+        let (a, seen) = source();
+        let result = hold_linked(composition_at(place), registry(vec![a]));
+        let Err(e) = result else {
+            panic!("the module was held over a place that is not private ({cause})")
+        };
+        assert_eq!(e.kind(), io::ErrorKind::PermissionDenied, "{cause}");
+        assert!(e.to_string().contains(cause), "{cause}: {e}");
+        assert!(
+            seen.thread.lock().unwrap().is_none(),
+            "nothing of the module was started ({cause})"
+        );
+    }
+}
+
+/// A place below an allowed link is held at its checked path (the module gets the folder that was checked).
+#[cfg(unix)]
+#[test]
+fn a_module_place_is_held_where_it_was_checked() {
+    let dir = tempfile::tempdir().unwrap();
+    let (a, seen) = source();
+    let held = hold_linked(composition_at(dir.path().join("data")), registry(vec![a])).unwrap();
+    assert_eq!(held.len(), 1);
+    assert!(dir.path().join("data").is_dir(), "made private on the way");
+    assert!(seen.thread.lock().unwrap().is_some());
+}
