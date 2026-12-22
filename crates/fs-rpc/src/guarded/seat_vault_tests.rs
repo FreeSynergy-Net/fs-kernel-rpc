@@ -99,7 +99,11 @@ async fn gives_nothing(door: &Rc<dyn VaultAccess>, stamped: &Stamped) -> bool {
 }
 
 fn start_door() -> Rc<dyn VaultAccess> {
-    Start::new("unused", |_: &Caller| Actor::Bot).vault_door()
+    Start::new(
+        crate::PrivateDataDir::prepare(tempfile::tempdir().unwrap().path()).unwrap(),
+        |_: &Caller| Actor::Bot,
+    )
+    .vault_door()
 }
 
 #[test]
@@ -120,8 +124,11 @@ fn every_seat_kind_gets_nothing_from_a_start_nobody_gave_a_door() {
 #[test]
 fn a_door_the_root_set_to_the_null_object_gives_nothing_to_any_seat() {
     run(async {
-        let start =
-            Start::new("unused", |_: &Caller| Actor::Bot).with_vault_door(Rc::new(NoVaultAccess));
+        let start = Start::new(
+            crate::PrivateDataDir::prepare(tempfile::tempdir().unwrap().path()).unwrap(),
+            |_: &Caller| Actor::Bot,
+        )
+        .with_vault_door(Rc::new(NoVaultAccess));
         for seat in [ai_seat(), mcp_seat(), run_seat().await] {
             assert!(gives_nothing(&start.vault_door(), &stamp(&seat)).await);
         }

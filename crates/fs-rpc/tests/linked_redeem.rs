@@ -151,7 +151,8 @@ fn held(specs: &[Spec]) -> (io::Result<()>, Got) {
             }))
             .unwrap();
     }
-    let mut composition = Composition::new("a", |key| std::path::PathBuf::from("unused").join(key));
+    let root = tempfile::tempdir().unwrap();
+    let mut composition = Composition::new("a", move |key| root.path().join(key));
     for &(key, ..) in specs {
         composition = composition.with_link_actor(key, FixedActor(Actor::Person));
     }

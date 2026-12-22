@@ -161,6 +161,12 @@ pub fn registry(makers: Vec<TestMaker>) -> Arc<Registry<dyn Maker>> {
     Arc::new(all)
 }
 
+/// The data folders of the test modules: one private root for the whole test process, a folder below it per module key.
+pub fn places_root() -> &'static std::path::Path {
+    static ROOT: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+    ROOT.get_or_init(|| tempfile::tempdir().unwrap()).path()
+}
+
 pub fn composition() -> Composition {
-    Composition::new("a", |key| std::path::PathBuf::from("unused").join(key))
+    Composition::new("a", |key| places_root().join(key))
 }

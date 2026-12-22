@@ -73,8 +73,7 @@ impl<S: ServiceStart> DoorStart for S {
         let me = start.owner().cloned().ok_or_else(|| {
             io::Error::new(io::ErrorKind::NotFound, "a module of parts needs its owner")
         })?;
-        let data = crate::DataDir::prepare(start.data())?;
-        let parts = self.open(&data, &me).await?;
+        let parts = self.open(start.data(), &me).await?;
         owner_door(self, parts, me)
     }
 }

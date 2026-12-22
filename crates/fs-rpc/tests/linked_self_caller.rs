@@ -17,7 +17,7 @@ use guarded_support::client::ALICE;
 use linked_support::{composition, maker, registry, source};
 
 fn start() -> Start {
-    Start::new("unused", OsUserIsPerson)
+    Start::new(unused_data(), OsUserIsPerson)
 }
 
 fn serving() -> Serving {
@@ -70,7 +70,7 @@ fn serving_keeps_what_the_root_said_in_either_order() {
 /// It is a caller and no right: the actor object still decides.
 #[test]
 fn it_makes_nobody_a_person() {
-    let start = Start::new("unused", AllBots).with_self_caller(own());
+    let start = Start::new(unused_data(), AllBots).with_self_caller(own());
     let ports = start.ports_with(FixedPerson(person(ALICE)));
     let seat = ports.seat(&own(), None).expect("a seat");
     assert_eq!(seat.context().actor(), Actor::Bot);
@@ -96,4 +96,9 @@ fn a_linked_root_that_names_no_user_hands_in_none() {
     assert_eq!(seen_a.makes.load(std::sync::atomic::Ordering::SeqCst), 1);
     assert_eq!(*seen_a.self_caller.lock().unwrap(), None);
     assert_eq!(*seen_b.self_caller.lock().unwrap(), None);
+}
+
+/// A private data folder for a test that never opens it.
+fn unused_data() -> fs_rpc::PrivateDataDir {
+    fs_rpc::PrivateDataDir::prepare(tempfile::tempdir().unwrap().path()).unwrap()
 }

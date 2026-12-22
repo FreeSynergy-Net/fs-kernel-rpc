@@ -1,7 +1,7 @@
 //! The data folder of a program: private to its user, corrected if it was made too open, never taken from somebody else.
 //!
 //! Pattern: Policy + Guard — [`decide`] is a pure rule over the facts of a folder ([`Meta`]), so every case is tested with made-up
-//! facts; `prepare_data_dir` (Unix: `transport/unix.rs`) applies it to a real folder through a file descriptor. Up to v0.0.2 a
+//! facts; [`PrivateDataDir::prepare`] (Unix: `transport/unix.rs`) applies it to a real folder through a file descriptor. Up to v0.0.2 a
 //! folder that others could read was refused, and a window that made the folder with the default mode (0755 by the usual umask)
 //! before its server ran stopped the program. Now a folder of this user that is too open loses the group and other bits
 //! (nothing is ever added); a folder of somebody else, a symbolic link or a file is refused; so is one below a directory that
@@ -10,7 +10,40 @@
 
 use std::fmt;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+use crate::transport::{Endpoint, System};
+
+/// Pattern: Value Object - a data folder that went through the private-folder check. Only [`prepare`](Self::prepare) makes one,
+/// so holding one means the folder is private to this user and the path is the checked, canonical one (A2 M8: the door and the
+/// shell take this type, never a `Path`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PrivateDataDir(PathBuf);
+
+impl PrivateDataDir {
+    /// Create the data directory for this user alone. A folder of this user that others can reach loses those rights (nothing is
+    /// ever added); a folder of somebody else, a symbolic link, a file, or one below a directory that others could swap is
+    /// refused.
+    ///
+    /// # Errors
+    /// [`DataDirError`]: not private (code `data-dir-not-private` with the cause), or the file system refuses. It converts into
+    /// `io::Error` (`PermissionDenied` when not private), so `?` in a function that answers one still works.
+    pub fn prepare(dir: &Path) -> Result<Self, DataDirError> {
+        System::prepare_data_dir(dir).map(Self)
+    }
+
+    /// The canonical path that was checked.
+    #[must_use]
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl AsRef<Path> for PrivateDataDir {
+    fn as_ref(&self) -> &Path {
+        &self.0
+    }
+}
 
 /// Why a data folder is not private. The token is the parameter `cause`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -163,3 +196,36 @@ pub fn decide(meta: &Meta, me: u32) -> Action {
 #[cfg(all(test, unix))]
 #[path = "datadir_tests.rs"]
 mod tests;
+
+/// The root of the data folders of the in-crate tests: one private folder for the whole test process.
+#[cfg(test)]
+pub(crate) fn test_places() -> &'static Path {
+    static ROOT: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+    ROOT.get_or_init(|| tempfile::tempdir().unwrap()).path()
+}
+
+/// L2: a data folder cannot be made by hand or from a path; only `PrivateDataDir::prepare` makes one.
+///
+/// ```compile_fail,E0423
+/// let _ = fs_rpc::PrivateDataDir(std::path::PathBuf::new());
+/// ```
+///
+/// ```compile_fail,E0277
+/// let _: fs_rpc::PrivateDataDir = std::path::PathBuf::new().into();
+/// ```
+///
+/// ```compile_fail,E0308
+/// let _ = fs_rpc::Start::new(std::path::PathBuf::from("/x"), fs_rpc::AllBots);
+/// ```
+/// NOTE: rustc on the stable channel does NOT check the error code of `compile_fail,E....` (only nightly does), so a typo in a
+/// snippet below would still pass. The controls after them (the same call made RIGHT, which must compile) catch a typo in the
+/// shared words, and the codes are the intended ones for a nightly run; the plan to pin them for good is a trybuild row
+/// (open question to the advisors, CHECKLIST).
+///
+/// ```no_run
+/// // Control: the way that works, and the same `Start::new` with it.
+/// let dir = fs_rpc::PrivateDataDir::prepare(std::path::Path::new("/x")).unwrap();
+/// let _ = fs_rpc::Start::new(dir, fs_rpc::AllBots);
+/// ```
+#[cfg(doc)]
+const _PRIVATE_DATA_DIR_IS_NOT_MADE_BY_HAND: () = ();

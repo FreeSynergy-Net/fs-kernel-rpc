@@ -14,7 +14,8 @@ use fs_rpc::{Serving, run_until_signal_serving};
 use crate::owner::OwnerNeed;
 use crate::started::start_value;
 use crate::words::Asked;
-use crate::{DataDir, DoorStart, Words};
+use crate::{DoorStart, Words};
+use fs_rpc::PrivateDataDir;
 
 /// Serve the module of `start` as the words ask. `owner` is asked ONCE and only without `--sample`; a source that has to
 /// wait for the person does that itself. Without an owner nothing is bound and nothing is opened, unless the declaration of the
@@ -66,7 +67,7 @@ pub fn serve<S: DoorStart>(
         if sample {
             return start.sample_doors();
         }
-        let data = DataDir::prepare(&data)?;
+        let data = PrivateDataDir::prepare(&data)?;
         let value = start_value(start, &data, &ending, me)?;
         start.doors(&value).await
     });

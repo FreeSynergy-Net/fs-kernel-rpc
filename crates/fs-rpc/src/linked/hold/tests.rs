@@ -92,7 +92,7 @@ impl Maker for Notebook {
 
 /// `a` owns notes and the root calls its links persons; `b` needs `a`, `c` needs nothing.
 fn composition() -> Composition {
-    Composition::new("a", |key| std::path::PathBuf::from("unused").join(key))
+    Composition::new("a", |key| crate::datadir::test_places().join(key))
         .with_link_actor("a", FixedActor(Actor::Person))
 }
 

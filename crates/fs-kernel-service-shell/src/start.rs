@@ -11,7 +11,8 @@ use fs_types::PersonRef;
 use fs_types::ProviderName;
 use fs_types::contract_name::CheckedName;
 
-use crate::{DataDir, ModuleName};
+use crate::ModuleName;
+use fs_rpc::PrivateDataDir;
 
 /// Pattern: Value Object - what the service serves, for `--help`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -63,5 +64,5 @@ pub trait ServiceStart: ModuleService {
     ///
     /// # Errors
     /// The store cannot be opened.
-    async fn open(&self, data: &DataDir, me: &PersonRef) -> io::Result<Self::Parts>;
+    async fn open(&self, data: &PrivateDataDir, me: &PersonRef) -> io::Result<Self::Parts>;
 }

@@ -7,7 +7,6 @@
 #![warn(clippy::pedantic)]
 
 mod ask_every;
-mod data;
 mod doors;
 mod kept_me;
 #[cfg(feature = "kit")]
@@ -25,7 +24,6 @@ mod switch;
 mod words;
 
 pub use ask_every::{AskEvery, AskEveryProblem};
-pub use data::DataDir;
 pub use doors::DoorStart;
 pub use name::ModuleName;
 pub use owner::DeclarationFile;
