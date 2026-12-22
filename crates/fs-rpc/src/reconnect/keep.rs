@@ -10,13 +10,14 @@ use std::any::Any;
 use std::future::Future;
 use std::io;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use capnp::capability::FromClientHook;
 use fs_kernel_interfaces::common_capnp::control;
 use futures::future::LocalBoxFuture;
 
 use super::backoff::{Backoff, ReconnectTimes};
+use super::ports::{ReconnectPlan, Timer};
 use crate::client::Fault;
 use crate::{Connection, Expected, RpcError, ServerStarter, connect_matching_with};
 
@@ -70,7 +71,7 @@ pub async fn keep_connected<C>(
     socket: &Path,
     expected: &Expected,
     starter: &dyn ServerStarter,
-    times: &ReconnectTimes,
+    plan: &ReconnectPlan,
     session: &dyn Session<C>,
     resync: &dyn Resync,
     stop: impl Future<Output = ()>,
@@ -78,30 +79,33 @@ pub async fn keep_connected<C>(
 where
     C: FromClientHook + Clone,
 {
+    let (times, ports) = (&plan.times, &plan.ports);
     tokio::pin!(stop);
     let mut first = true;
     loop {
-        let began = Instant::now();
+        let began = ports.monotonic.elapsed();
         let mut backoff = Backoff::new(&times.backoff);
         let mut attempt = 0u32;
         let (connection, held) = loop {
             attempt += 1;
             let tried = tokio::select! {
                 () = &mut stop => return ReconnectEnd::Stopped,
-                tried = try_once(socket, expected, starter, times, session) => tried,
+                tried = try_once(socket, expected, starter, times, ports.timer.as_ref(), session) => tried,
             };
             let error = match tried {
                 Ok(link) => break link,
                 Err(error) => error,
             };
-            let left = times.give_up.saturating_sub(began.elapsed());
+            let left = times
+                .give_up
+                .saturating_sub(ports.monotonic.elapsed().saturating_sub(began));
             if left.is_zero() {
                 resync.gave_up(&error);
                 return ReconnectEnd::GaveUp(error);
             }
             tokio::select! {
                 () = &mut stop => return ReconnectEnd::Stopped,
-                () = tokio::time::sleep(backoff.next_pause().min(left)) => {}
+                () = ports.timer.sleep(backoff.next_pause().min(left)) => {}
             }
         };
         resync.reconnected(Reconnected {
@@ -111,7 +115,7 @@ where
         first = false;
         tokio::select! {
             () = &mut stop => return ReconnectEnd::Stopped,
-            () = watch(&connection.client, session, times) => {}
+            () = watch(&connection.client, session, times, ports.timer.as_ref()) => {}
         }
         drop((connection, held));
     }
@@ -123,6 +127,7 @@ async fn try_once<C>(
     expected: &Expected,
     starter: &dyn ServerStarter,
     times: &ReconnectTimes,
+    waiter: &dyn Timer,
     session: &dyn Session<C>,
 ) -> Result<(Connection<C>, Box<dyn Any>), RpcError>
 where
@@ -138,25 +143,29 @@ where
             .map_err(|e| RpcError::from(&e))?;
         Ok((connection, held))
     };
-    tokio::time::timeout(times.attempt, work)
-        .await
-        .unwrap_or_else(|_| {
-            Err(RpcError::from(&Fault::TimedOut {
-                server: "reconnect",
-                limit: times.attempt,
-            }))
-        })
+    tokio::select! {
+        done = work => done,
+        () = waiter.sleep(times.attempt) => Err(RpcError::from(&Fault::TimedOut {
+            server: "reconnect",
+            limit: times.attempt,
+        })),
+    }
 }
 
 /// Returns when the link is lost: the subscription ended, or the server did not answer a ping in `ping_limit`.
-async fn watch<C: FromClientHook>(client: &C, session: &dyn Session<C>, times: &ReconnectTimes) {
+async fn watch<C: FromClientHook>(
+    client: &C,
+    session: &dyn Session<C>,
+    times: &ReconnectTimes,
+    waiter: &dyn Timer,
+) {
     let ended = session.ended();
     tokio::pin!(ended);
     loop {
         tokio::select! {
             () = &mut ended => return,
-            () = tokio::time::sleep(times.ping) => {
-                if !answers(client, times.ping_limit).await {
+            () = waiter.sleep(times.ping) => {
+                if !answers(client, times.ping_limit, waiter).await {
                     return;
                 }
             }
@@ -165,13 +174,13 @@ async fn watch<C: FromClientHook>(client: &C, session: &dyn Session<C>, times: &
 }
 
 /// Whether the server answers `Control.version` in time. A server without `Control` answers "not implemented": it is there.
-async fn answers<C: FromClientHook>(client: &C, limit: Duration) -> bool {
+async fn answers<C: FromClientHook>(client: &C, limit: Duration, waiter: &dyn Timer) -> bool {
     let control = control::Client::new(client.as_client_hook().add_ref());
-    match tokio::time::timeout(limit, control.version_request().send().promise).await {
-        Err(_) => false,
-        Ok(Ok(_)) => true,
-        Ok(Err(e)) => {
-            e.kind == capnp::ErrorKind::Unimplemented || e.extra.contains("not implemented")
-        }
+    tokio::select! {
+        answer = control.version_request().send().promise => match answer {
+            Ok(_) => true,
+            Err(e) => e.kind == capnp::ErrorKind::Unimplemented || e.extra.contains("not implemented"),
+        },
+        () = waiter.sleep(limit) => false,
     }
 }
