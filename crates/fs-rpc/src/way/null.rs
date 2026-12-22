@@ -4,6 +4,7 @@
 
 use std::io;
 
+use fs_types::ProviderName;
 use futures::future::LocalBoxFuture;
 
 use super::{Link, Listener, Way, WayAddress};
@@ -16,7 +17,7 @@ const REFUSED: &str = "way-unsupported";
 pub struct NullWay;
 
 impl Way for NullWay {
-    fn address(&self, _program: &str) -> Option<WayAddress> {
+    fn address(&self, _program: &ProviderName) -> Option<WayAddress> {
         None
     }
 

@@ -151,5 +151,5 @@ pub use transport::{
     BoundSocket, Caller, CallerError, CallerSource, PerConnection, Shared, bind_socket,
     companion_path, default_socket, own_user_id,
 };
-pub use way::{Arrival, Link, Listener, NullWay, Way, WayAddress};
+pub use way::{Arrival, Link, Listener, NullWay, Way, WayAddress, system_way};
 pub use with_form_source::with_form_source;

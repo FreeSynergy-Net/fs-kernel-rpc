@@ -23,6 +23,7 @@ use super::serving::Serving;
 use super::transport::{
     BoundSocket, Endpoint, PerConnection, Shared, System, bind_socket, bootstrap_for,
 };
+use super::way::Link;
 
 /// What this end of a connection reads at most in one message; the default is
 /// [`MAX_MESSAGE_BYTES`](super::MAX_MESSAGE_BYTES). It says nothing about what the other end reads, so
@@ -95,7 +96,7 @@ pub async fn serve_callers<P: PerConnection>(
 
 async fn accept_until(
     socket: &BoundSocket,
-    bootstrap: impl FnMut(&<System as Endpoint>::ServerStream) -> Option<Client>,
+    bootstrap: impl FnMut(&dyn Link) -> Option<Client>,
     shutdown: impl Future<Output = ()>,
     limits: ReadLimits,
 ) -> io::Result<()> {
@@ -255,7 +256,7 @@ where
         let served = match opened {
             None => Ok(()),
             Some(mut per) => {
-                let make = move |s: &<System as Endpoint>::ServerStream| {
+                let make = move |s: &dyn Link| {
                     bootstrap_for(s, &mut per)
                         .map(|c| super::control::with_control(c, identity.clone(), asked.clone()))
                 };
