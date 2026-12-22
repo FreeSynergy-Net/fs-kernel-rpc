@@ -16,7 +16,7 @@ use tokio::net::windows::named_pipe::{NamedPipeClient, NamedPipeServer};
 use fs_kernel_trusted_path::ConnectedAt;
 use fs_kernel_trusted_path::windows::{PeerProcess, sid};
 
-use super::super::peer::{Caller, CallerError, CallerSource};
+use fs_kernel_way::{Caller, CallerError, CallerSource};
 
 /// The server end of one accepted connection.
 #[derive(Debug)]

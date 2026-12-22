@@ -13,10 +13,10 @@ use windows_sys::Win32::Security::{
 };
 
 use super::super::endpoint::{Accepted, Endpoint};
-use super::super::peer::{CallerError, CallerSource};
 use super::name::{companion_stem, encode, pipe_name};
 use super::{Windows, bind_socket};
 use fs_kernel_trusted_path::windows::sid;
+use fs_kernel_way::{CallerError, CallerSource};
 
 /// A handle that is no pipe.
 struct NoPipe;
