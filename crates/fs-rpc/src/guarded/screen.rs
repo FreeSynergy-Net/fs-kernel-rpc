@@ -24,7 +24,7 @@ impl<M: ModuleCore> Conn<M> {
     /// Returns whether a record was struck out by the read right.
     pub(super) fn screen(&self, cx: &Context, form: &str, page: &mut Page) -> bool {
         let rules = self.core.rules();
-        let at = (self.clock)();
+        let at = self.clock.now();
         // The read right first: a record the rules refuse `form.read` is not in the answer (it is not hidden, it is not there).
         let before = page.records.len();
         // Before the rules: a link between modules is held to the published kinds by the door itself.

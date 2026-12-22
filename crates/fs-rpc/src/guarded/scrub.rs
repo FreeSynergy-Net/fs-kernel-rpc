@@ -26,7 +26,7 @@ impl<M: ModuleCore> Conn<M> {
         if let Some(conflict) = refusal.clash_mut() {
             let rules = self.core.rules();
             let object = &conflict.by.object;
-            if object.is_empty() || !hears_of(rules, cx, object, (self.clock)()) {
+            if object.is_empty() || !hears_of(rules, cx, object, self.clock.now()) {
                 conflict.by.origin = Origin::new("", "", "", "");
             }
             for clash in &mut conflict.fields {

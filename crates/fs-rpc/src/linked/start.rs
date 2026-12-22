@@ -22,7 +22,11 @@ use fs_kernel_interfaces::object::Router;
 use fs_kernel_interfaces::vault::{NoVaultAccess, VaultAccess};
 use fs_types::PersonRef;
 
-use crate::clock::{Clock, system_clock};
+use std::sync::Arc;
+
+use fs_types::Clock;
+
+use crate::clock::system_clock;
 use crate::transport::{Caller, own_user_id};
 use crate::{ActorOfConnection, FixedPerson, PersonOfConnection, Ports, Serving, Stop, Underway};
 
@@ -32,7 +36,7 @@ pub struct Start {
     data: PathBuf,
     actor: Rc<dyn ActorOfConnection>,
     owner: Option<PersonRef>,
-    clock: Clock,
+    clock: Arc<dyn Clock>,
     stop: Stop,
     underway: Underway,
     owners: Rc<Router>,
@@ -92,7 +96,7 @@ impl Start {
     }
 
     /// Another "now".
-    pub fn with_clock(mut self, clock: Clock) -> Self {
+    pub fn with_clock(mut self, clock: Arc<dyn Clock>) -> Self {
         self.clock = clock;
         self
     }
@@ -158,7 +162,7 @@ impl Start {
 
     /// "Now".
     #[must_use]
-    pub fn clock(&self) -> Clock {
+    pub fn clock(&self) -> Arc<dyn Clock> {
         self.clock.clone()
     }
 
@@ -190,8 +194,8 @@ impl Start {
     #[must_use]
     pub fn ports_with(&self, person: impl PersonOfConnection + 'static) -> Ports {
         let (actor, clock) = (self.actor.clone(), self.clock.clone());
-        let mut ports = Ports::new(move |caller: &Caller| actor.actor(caller), person)
-            .with_clock(move || clock());
+        let mut ports =
+            Ports::new(move |caller: &Caller| actor.actor(caller), person).with_clock(clock);
         ports.owners = self.owners.clone();
         ports
     }

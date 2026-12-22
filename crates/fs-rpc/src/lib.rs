@@ -74,7 +74,6 @@ mod typed_support;
 mod with_form_source;
 
 pub use cause::RestartCause;
-pub use clock::Clock;
 pub use code::{Param, RpcError, RpcErrorCode, param_keys as rpc_param_keys};
 pub use control::{PROTOCOL, ServerIdentity, stop_server};
 pub use cursor::{PlaceParts, decode_place, encode_place};

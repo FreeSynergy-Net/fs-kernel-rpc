@@ -100,7 +100,7 @@ impl<M: ModuleCore> Held<M> {
         Self { guarded, core }
     }
 
-    pub fn with_clock(core: M, ports: Ports, clock: Rc<dyn Fn() -> Utc>) -> Self {
+    pub fn with_clock(core: M, ports: Ports, clock: std::sync::Arc<dyn fs_types::Clock>) -> Self {
         let core = Rc::new(core);
         let guarded = Guarded::with_clock(Shared(core.clone()), ports, clock);
         Self { guarded, core }
