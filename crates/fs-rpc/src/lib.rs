@@ -59,7 +59,6 @@ mod saved;
 mod serve;
 mod serve_idle;
 mod serving;
-mod setting_keys;
 #[cfg(unix)]
 mod single;
 #[cfg(not(unix))]
@@ -139,7 +138,6 @@ pub use serve::{
 };
 pub use serve_idle::{ServeOptions, serve_callers_options, serve_options};
 pub use serving::{MODULE_IDLE, Serving};
-pub use setting_keys::{MCP_ENABLED_KEY, SINGLE_ASK_KEY};
 pub use single::{
     AskPolicy, CHOICE_TOKENS, Choices, Single, SingleError, SingleOptions, SingleTimes, Stuck,
     TakenOver, WHY_TOKENS, ensure_single, ensure_single_with, has_surface, surface_from,
