@@ -15,7 +15,7 @@ use fs_kernel_interfaces::object::{
 };
 use fs_types::{CheckedName as _, KindName};
 
-use super::super::conn::Conn;
+use super::super::conn_state::Conn;
 use super::super::{Guarded, Seat};
 use super::door::Proofs;
 use super::sees::Beside;

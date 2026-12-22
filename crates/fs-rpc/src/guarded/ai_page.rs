@@ -9,7 +9,7 @@
 use fs_kernel_interfaces::module::{ModuleCore, Refusal};
 use fs_types::{CheckedName as _, Utc};
 
-use super::conn::Conn;
+use super::conn_state::Conn;
 use super::{Ports, READ_COMMAND};
 
 impl<M: ModuleCore> Conn<M> {

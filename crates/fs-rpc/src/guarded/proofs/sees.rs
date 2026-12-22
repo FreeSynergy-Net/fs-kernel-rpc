@@ -12,7 +12,7 @@ use fs_kernel_interfaces::object::{
 };
 use fs_types::{CheckedName as _, KindName};
 
-use super::super::conn::Conn;
+use super::super::conn_state::Conn;
 use super::super::own_words::own_words;
 use super::super::{READ_COMMAND, Seat};
 use super::receive::shown;

@@ -29,7 +29,7 @@ const MAX_STRUCK_PAGES: usize = 64;
 /// asked about. When either reaches it, the answer is a short (or empty) page WITH a cursor; only an empty `next` is the end.
 /// A selective filter over a large set is then slow, not unbounded.
 pub const WHERE_MAX_EXAMINED: usize = 512;
-use super::conn::Conn;
+use super::conn_state::Conn;
 
 impl<M: ModuleCore> Conn<M> {
     pub(super) fn context(&self) -> Result<Context, Refusal> {
