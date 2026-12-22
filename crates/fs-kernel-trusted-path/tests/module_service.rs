@@ -8,7 +8,7 @@ use std::fs;
 use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 
-use fs_trusted_path::{
+use fs_kernel_trusted_path::{
     ModulePlaces, ModuleRefusal, Owner, SystemPlaces, SystemRefusal, Trust, program_file_with,
 };
 
@@ -184,7 +184,9 @@ fn the_system_check_walks_every_part_and_refuses_what_is_relative() {
     mode(&w.root.join("sys"), 0o777);
     assert_eq!(
         places.check(&file),
-        Err(SystemRefusal::Part(fs_trusted_path::PlaceRefusal::Writable))
+        Err(SystemRefusal::Part(
+            fs_kernel_trusted_path::PlaceRefusal::Writable
+        ))
     );
 }
 

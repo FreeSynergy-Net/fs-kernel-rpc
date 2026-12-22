@@ -158,7 +158,7 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] 21.12. Hold before V1 · Measure connection teardown, H tests on Windows, drop from async context or on hold thread, panic in observer must be visible
 - [ ] 21.12. Hold v0.1.2 docs and exceptions · Docs at hold.rs:197-201 say the connection may still be open after 100 ms; exceptions to "exactly once Detached" at hold.rs:38, 45 and 161 (panic in observer, runtime build); blocking time 30 plus 10 s for the GUI host (hold.rs:107, H-3)
 - [ ] 21.12. Host reader of paged results · the page loop must end on an empty next value, not on an empty page
-- [ ] 21.12. INST-2: the module directory (modules_dir) is read from the starter wh and moves to fs-trusted-path (fs-rpc v0.0.8); client ensure.rs line 16 goes to module_service(name); part of security bundle 1
+- [ ] 21.12. INST-2: the module directory (modules_dir) is read from the starter wh and moves to fs-kernel-trusted-path (fs-rpc v0.0.8); client ensure.rs line 16 goes to module_service(name); part of security bundle 1
 - [ ] 21.12. Installation owner asked on every question (K1 API part) · Owner asked through the InstallationOwner interface on every question; test across settle; open for MK-10: the person module implements it for Owner and ties ensure_me; built locally on branch mk-shell (25615d43), not pushed (started)
 - [ ] 21.12. Instance and actor words refused by the shell · The shell refuses the instance and actor words; offer them as data or as a shell option.
 - [ ] 21.12. Instance default and lock writes skip the lock-rights check · The instance service writes default and lock values with only a visibility check, not the lock-rights check the in-process door has

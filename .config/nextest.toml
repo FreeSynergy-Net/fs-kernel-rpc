@@ -9,7 +9,7 @@
 #   time      : file name `*_time` / `time.rs`, or a test that sleeps (rpc_idle, rpc_health_watch)
 #   socket    : file name contains `socket` / `single` / `signal` / `heartbeat` / `handshake` / `reconnect` / `hold` (real socket, pipe, process, signal)
 #   security  : file name contains `human_only`, `attacks`, `refused`, `peer`, `actor`, or the test name contains `restricted` / `security`
-#   platform  : files of fs-trusted-path (`unix.rs`, `windows*.rs`, `module_service.rs`) and `rpc_datadir`, `rpc_socket*`
+#   platform  : files of fs-kernel-trusted-path (`unix.rs`, `windows*.rs`, `module_service.rs`) and `rpc_datadir`, `rpc_socket*`
 #   everything else = unit / model test: level quick.
 # Binary ids look like `<crate>::<test-file>` (unit tests: `<crate>`).
 

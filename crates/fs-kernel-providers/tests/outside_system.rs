@@ -4,7 +4,7 @@
 use std::fs;
 
 use fs_kernel_providers::{InstalledProviders, Providers, Refused, Stderr, SystemClock, Why};
-use fs_trusted_path::{FileRefusal, SystemPlaces};
+use fs_kernel_trusted_path::{FileRefusal, SystemPlaces};
 
 #[test]
 fn a_types_bin_outside_the_system_places_is_refused() {

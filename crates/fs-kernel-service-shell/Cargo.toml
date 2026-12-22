@@ -13,7 +13,7 @@ fs-rpc = { path = "../fs-rpc", version = "0.14.4", registry = "freesynergy" }
 fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy" }
 fs-types = { version = "0.2.1", registry = "freesynergy" }
 # The place of the service program of the module person (`service_program`) and the version check of its id.
-fs-trusted-path = { path = "../fs-trusted-path", version = "0.14.4", registry = "freesynergy" }
+fs-kernel-trusted-path = { path = "../fs-kernel-trusted-path", version = "0.14.4", registry = "freesynergy" }
 uuid = "1"
 serde_json = "1"
 # The shipped asking times (`data/owner_watch.toml`), read once; `time` for the windows, `sync` for the one-shot answer of an ask.
@@ -29,7 +29,7 @@ kit = ["fs-kernel-interfaces/fake", "dep:tempfile", "dep:capnp"]
 
 [dev-dependencies]
 # `test-support`: a test folder stands in for the system places (tests only).
-fs-trusted-path = { path = "../fs-trusted-path", features = ["test-support"] }
+fs-kernel-trusted-path = { path = "../fs-kernel-trusted-path", features = ["test-support"] }
 fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy", features = ["fake"] }
 fs-kernel-rights = { path = "../fs-kernel-rights" }
 tempfile = "3"

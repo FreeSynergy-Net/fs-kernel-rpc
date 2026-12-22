@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use fs_trusted_path::{SystemPlaces, system_modules_dir};
+use fs_kernel_trusted_path::{SystemPlaces, system_modules_dir};
 
 use crate::ports::{Clock, Journal, Stderr, SystemClock};
 use crate::scan::scan;
