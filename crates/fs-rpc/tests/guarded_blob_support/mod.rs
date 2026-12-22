@@ -19,7 +19,7 @@ use fs_kernel_interfaces::formsource_capnp::form_source;
 pub struct Asked {
     pub sizes: Cell<u32>,
     pub reads: Cell<u32>,
-    pub clock_ms: Cell<i64>,
+    pub clock_ms: std::sync::Arc<std::sync::atomic::AtomicI64>,
 }
 
 /// The bytes a caller serves.
@@ -74,7 +74,7 @@ impl blob::Server for Served {
         tokio::time::sleep(std::time::Duration::from_millis(self.delay_ms)).await;
         self.asked
             .clock_ms
-            .set(self.asked.clock_ms.get() + self.tick_ms);
+            .fetch_add(self.tick_ms, std::sync::atomic::Ordering::SeqCst);
         let p = params.get()?;
         let start = usize::try_from(p.get_offset())
             .unwrap_or(usize::MAX)

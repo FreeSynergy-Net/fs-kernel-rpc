@@ -36,14 +36,16 @@ use super::wire::{
 };
 use super::wire_read::{cursor_text, invocation, name, read_change_id, read_step, source_type};
 use super::{Ports, WatchHub};
-use crate::clock::Clock;
+use std::sync::Arc;
+
 use crate::page::check_answer;
 use crate::problem::invalid_request;
+use fs_types::Clock;
 
 pub(super) struct Conn<M: ModuleCore> {
     pub(super) core: Rc<M>,
     pub(super) hub: Rc<WatchHub>,
-    pub(super) clock: Clock,
+    pub(super) clock: Arc<dyn Clock>,
     /// The seat of this connection, dropped with it. `None`: the connection has no known person; everything is refused
     /// (fail closed).
     pub(super) seat: Option<Rc<Seat>>,

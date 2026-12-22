@@ -20,8 +20,11 @@ use fs_kernel_interfaces::module::{PulledBlob, PulledSize, Refusal};
 use fs_types::Utc;
 
 use super::wire::{NAME, bad_arguments};
-use crate::clock::Clock;
+
+use std::sync::Arc;
+
 use crate::page::clamp_read;
+use fs_types::Clock;
 
 /// The most bytes ONE blob may have for the door, whatever a sheet declares (the floor of the door: no data lifts it).
 pub const DOOR_BLOB_MAX_BYTES: u64 = 256 * 1024 * 1024;
@@ -84,12 +87,12 @@ enum Pull {
 pub(super) struct Limited<S: PulledBlob> {
     source: S,
     limits: BlobLimits,
-    clock: Clock,
+    clock: Arc<dyn Clock>,
     pull: RefCell<Pull>,
 }
 
 impl<S: PulledBlob> Limited<S> {
-    pub(super) fn new(source: S, limits: BlobLimits, clock: Clock) -> Self {
+    pub(super) fn new(source: S, limits: BlobLimits, clock: Arc<dyn Clock>) -> Self {
         Self {
             source,
             limits,
@@ -111,7 +114,7 @@ impl<S: PulledBlob> Limited<S> {
     /// The pull took longer than it may.
     fn late(&self, started: Utc) -> Result<(), Refusal> {
         let spent =
-            u64::try_from((self.clock)().millis().saturating_sub(started.millis())).unwrap_or(0);
+            u64::try_from(self.clock.now().millis().saturating_sub(started.millis())).unwrap_or(0);
         if Duration::from_millis(spent) > self.limits.deadline {
             return Err(self.rejected("the blob took too long"));
         }
@@ -133,7 +136,7 @@ impl<S: PulledBlob> PulledBlob for Limited<S> {
         if let Pull::Open { size, .. } = &*self.pull.borrow() {
             return Ok(size.clone());
         }
-        let started = (self.clock)();
+        let started = self.clock.now();
         let Ok(size) = self.source.size().await else {
             return Err(self.rejected("the blob has no size"));
         };

@@ -135,7 +135,7 @@ impl<M: ModuleCore> Conn<M> {
         if !PROVABLE.contains(&sight.word()) || nobody {
             return Err(not_shown());
         }
-        let (cx, at) = (seat.context(), (self.clock)());
+        let (cx, at) = (seat.context(), self.clock.now());
         self.read_door(&cx, sight.kind(), form, sight.record(), at)
             .await?;
         let asker = Asker {

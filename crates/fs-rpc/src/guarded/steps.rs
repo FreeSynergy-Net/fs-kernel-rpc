@@ -82,7 +82,7 @@ impl<M: ModuleCore> Conn<M> {
         // whole call. `open` TAKES the filter out of the query, so none reaches `ModuleRead::page`.
         let sieve = Sieve::open(&self.core, &mut query)?;
         // Step 2b for a read: ONE step per call; what a later page costs is not counted here.
-        self.read_clears(&query.form, (self.clock)()).await?;
+        self.read_clears(&query.form, self.clock.now()).await?;
         // A `where` that names a field hidden from this asker is refused whole, before the module is asked for a record (a
         // record that is not there and a record that hides the field must not tell apart by what a filter keeps).
         if let Some(sieve) = &sieve {
@@ -98,7 +98,7 @@ impl<M: ModuleCore> Conn<M> {
             struck |= self.screen(&cx, &query.form, &mut page);
             if let Some(sieve) = &sieve {
                 examined += page.records.len();
-                sieve.sift(&mut page.records, (self.clock)()).await;
+                sieve.sift(&mut page.records, self.clock.now()).await;
             }
             let spent =
                 sieve.is_some() && (pages >= WHERE_MAX_EXAMINED || examined >= WHERE_MAX_EXAMINED);
@@ -126,7 +126,7 @@ impl<M: ModuleCore> Conn<M> {
     /// at all (it says so for the empty name too), so it tells nothing about a record.
     pub(super) async fn blob_steps(&self, record: &str, field: &str) -> Result<Blob, Refusal> {
         let cx = self.context()?;
-        let at = (self.clock)();
+        let at = self.clock.now();
         self.seat_clears(READ_COMMAND, at).await?;
         let blob = self.core.blob(&cx, record, field).await;
         let rules = self.core.rules();
@@ -158,7 +158,7 @@ impl<M: ModuleCore> Conn<M> {
         step: StepRef,
     ) -> Result<Applied, Refusal> {
         let cx = self.context()?;
-        let at = (self.clock)();
+        let at = self.clock.now();
         self.permit(&cx, REVERT_COMMAND, Some(change), at).await?;
         // A failed lookup is a refusal of the module like any other: screened too.
         let cleared = admit_revert(self.core.as_ref(), &cx, change)
@@ -186,7 +186,7 @@ impl<M: ModuleCore> Conn<M> {
 
     pub(super) async fn changes_steps(&self, query: ChangesQuery) -> Result<ChangePage, Refusal> {
         let cx = self.context()?;
-        self.seat_clears(READ_COMMAND, (self.clock)()).await?;
+        self.seat_clears(READ_COMMAND, self.clock.now()).await?;
         let mut query = query;
         // First the fixed id of the scope (unknown = exception, BEFORE the module is asked for changes), then the filter on that id.
         let id = self
@@ -198,7 +198,7 @@ impl<M: ModuleCore> Conn<M> {
         query.limit = query.limit.min(PAGE_LIMIT);
         let mut page = self.core.changes(&cx, query).await?;
         // The module filters by the claimed program (not proven); the rules decide what this person may see, as at `watch`.
-        let (rules, at) = (self.core.rules(), (self.clock)());
+        let (rules, at) = (self.core.rules(), self.clock.now());
         page.changes.retain(|c| {
             follow.admits(c) && self.seat_shows(&c.object) && hears_of(rules, &cx, &c.object, at)
         });
@@ -220,7 +220,7 @@ impl<M: ModuleCore> Conn<M> {
         form: &str,
         scope: &str,
     ) -> Result<Follow, Refusal> {
-        self.seat_clears(WATCH_COMMAND, (self.clock)()).await?;
+        self.seat_clears(WATCH_COMMAND, self.clock.now()).await?;
         let id = self.core.resolve_scope(cx, form, scope).await?;
         self.core.follows(cx, form, &id)
     }

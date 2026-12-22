@@ -11,7 +11,6 @@ mod link;
 mod typed_support;
 
 use crate::typed_support::keys;
-use std::cell::Cell;
 use std::rc::Rc;
 
 use fs_kernel_interfaces::formsource_capnp::form_source;
@@ -48,11 +47,8 @@ impl Permits for Lists {
 /// The notes behind a wrapper whose clock TICKS at every read: two reads of "now" give two values.
 fn world(actor: Actor) -> (Held<Notes>, Rules) {
     let rules = Rules::default();
-    let ticks = Cell::new(0);
-    let clock = Rc::new(move || {
-        ticks.set(ticks.get() + 1);
-        Utc::from_millis(ticks.get())
-    });
+    let clock: std::sync::Arc<dyn fs_types::Clock> =
+        std::sync::Arc::new(guarded_support::clock::TickClock::default());
     let ports =
         Ports::new(move |_: &Caller| actor, |_: &Caller| Some(person(ALICE))).with_permits(Lists);
     let g = Held::with_clock(Notes::new(rules.clone()), ports, clock);
@@ -229,7 +225,7 @@ fn d4_the_stamp_of_a_run_carries_its_trail_and_profile() {
 fn the_door_asks_the_clock_of_its_ports() {
     run(async {
         let ports = Ports::new(|_: &Caller| Actor::Person, |_: &Caller| Some(person(ALICE)))
-            .with_clock(|| Utc::from_millis(4711));
+            .with_clock(guarded_support::clock::StepClock::at(4711).shared());
         let g = Held::new(Notes::new(Rules::default()), ports);
         let c = g.connect(&Caller::new("me", None));
         assert!(!invoke_if(&c, CREATE, "", &[("text", "x")], "").await.failed);

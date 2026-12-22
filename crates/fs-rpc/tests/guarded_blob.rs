@@ -8,7 +8,6 @@ mod guarded_profile_support;
 mod guarded_support;
 mod typed_support;
 
-use std::rc::Rc;
 use std::time::Duration;
 
 use fs_kernel_interfaces::formsource_capnp::form_source;
@@ -143,6 +142,15 @@ fn a_source_that_overruns_its_size_is_rejected() {
     });
 }
 
+/// The fake clock of the sender: the milliseconds the trickling sender has spent.
+struct AskedClock(std::sync::Arc<std::sync::atomic::AtomicI64>);
+
+impl fs_types::Clock for AskedClock {
+    fn now(&self) -> Utc {
+        Utc::from_millis(self.0.load(std::sync::atomic::Ordering::SeqCst))
+    }
+}
+
 /// Row 6 (M5): a sender that trickles runs out of the deadline of the fake clock (no real sleep) and is 422.
 #[test]
 fn a_stalled_sender_runs_out_of_time() {
@@ -153,7 +161,7 @@ fn a_stalled_sender_runs_out_of_time() {
         let g = Held::with_clock(
             Notes::new(Rules::default()),
             ports(&[]),
-            Rc::new(move || Utc::from_millis(clock.clock_ms.get())),
+            std::sync::Arc::new(AskedClock(clock.clock_ms.clone())),
         )
         .with_blob_limits(limits(16, 1));
         let out = send(&plain(&g, "alice"), CREATE, served).await;

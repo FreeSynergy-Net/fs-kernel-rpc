@@ -13,8 +13,6 @@ mod guarded_support;
 mod typed_support;
 
 use guarded_support::held::Held;
-use std::cell::Cell;
-use std::rc::Rc;
 use std::time::Duration;
 
 use fs_kernel_interfaces::formsource_capnp::form_source;
@@ -35,15 +33,11 @@ fn g5_ask_at_is_now_and_a_right_can_end() {
         assert!((at - t0).abs() < 1000, "at = {at}, now = {t0}");
 
         // An own clock: allowed before the end, refused after it.
-        let now = Rc::new(Cell::new(1_000_i64));
+        let now = guarded_support::clock::StepClock::at(1_000);
         let clock = now.clone();
         let rules = Rules::default();
         *rules.cutoff.lock().unwrap() = Some(Utc::from_millis(2_000));
-        let mut g = Held::with_clock(
-            Notes::new(rules),
-            ports(),
-            Rc::new(move || Utc::from_millis(clock.get())),
-        );
+        let mut g = Held::with_clock(Notes::new(rules), ports(), clock.shared());
         let alice = connect(&mut g, "alice");
         assert!(!invoke(&alice, CREATE, "", &[("text", "a")]).await.failed);
         now.set(3_000);
