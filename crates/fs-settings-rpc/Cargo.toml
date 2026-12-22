@@ -1,7 +1,7 @@
 [package]
 name = "fs-settings-rpc"
 description = "FreeSynergy settings over RPC: the client RpcSettingsStore (the port SettingsStore over the contract settings), the server skeleton SettingsService (the contract over any port) and ensure_service (one settings service per person)"
-version.workspace = true
+version = "0.14.4"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
