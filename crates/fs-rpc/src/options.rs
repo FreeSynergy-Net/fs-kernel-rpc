@@ -5,9 +5,8 @@
 //! existing one others can reach is refused.
 
 use std::ffi::OsString;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-use super::datadir::DataDirError;
 use super::transport::{Endpoint, System, default_socket};
 
 /// The acting person when none is named: the owner of this device.
@@ -18,7 +17,7 @@ pub const LOCAL_OWNER: &str = "https://local.invalid/users/owner";
 pub struct ServerOptions {
     /// The socket to listen on.
     pub socket: PathBuf,
-    /// The data directory. Pass it through [`prepare_data_dir`] and use what that answers.
+    /// The data directory. Raw, as typed: pass it through [`PrivateDataDir::prepare`](crate::PrivateDataDir::prepare) and use what that answers.
     pub data: PathBuf,
     /// IRI of the acting person, written to the log. Not a verified identity.
     pub actor: String,
@@ -95,17 +94,6 @@ fn is_domain(name: &str) -> bool {
                     .bytes()
                     .all(|b| b.is_ascii_alphanumeric() || b == b'-')
         })
-}
-
-/// Create the data directory for this user alone (Unix). A folder of this user that others can reach loses those rights (v0.0.3;
-/// nothing is ever added); a folder of somebody else, a symbolic link, a file, or one below a directory that others could swap is
-/// refused. Answers the canonical path, the one that was checked and is the one to use.
-///
-/// # Errors
-/// [`DataDirError`]: not private (code `data-dir-not-private` with the cause), or the file system refuses. It converts into
-/// `io::Error` (`PermissionDenied` when not private), so `?` in a function that answers one still works.
-pub fn prepare_data_dir(dir: &Path) -> Result<PathBuf, DataDirError> {
-    System::prepare_data_dir(dir)
 }
 
 impl ServerOptions {

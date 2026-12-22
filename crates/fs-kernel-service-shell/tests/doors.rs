@@ -5,7 +5,7 @@ mod support;
 
 use std::cell::RefCell;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::ExitCode;
 
 use fs_kernel_interfaces::module::Actor;
@@ -22,7 +22,7 @@ use support::{ME, Me, NoMe, Note};
 /// What `doors` was handed: the folder, the owner, who is a person (own user, a stranger).
 #[derive(Debug, PartialEq)]
 struct Handed {
-    data: PathBuf,
+    data: fs_rpc::PrivateDataDir,
     owner: Option<PersonRef>,
     own: Option<Actor>,
     stranger: Option<Actor>,
@@ -54,7 +54,7 @@ impl DoorStart for Own {
             seat.map(|s| s.context().actor())
         };
         self.0.borrow_mut().push(Handed {
-            data: start.data().to_owned(),
+            data: start.data().clone(),
             owner: start.owner().cloned(),
             own: own_user_id().and_then(actor),
             stranger: actor("4000000001".into()),
@@ -85,8 +85,8 @@ fn doors_of_its_own_get_the_checked_folder_the_owner_and_only_the_own_user_as_a_
     let (_, said) = run(&own, dir.path(), &[], &Me);
     assert!(said.contains("seen enough"), "{said}");
     let want = Handed {
-        // The checked folder is what `prepare_data_dir` hands out (on Windows not the `\\?\` form of `canonicalize`).
-        data: fs_rpc::prepare_data_dir(&dir.path().join("data")).unwrap(),
+        // The checked folder is what `PrivateDataDir::prepare` hands out (on Windows not the `\\?\` form of `canonicalize`).
+        data: fs_rpc::PrivateDataDir::prepare(&dir.path().join("data")).unwrap(),
         owner: Some(person(ME)),
         own: Some(Actor::Person),
         stranger: Some(Actor::Bot),
@@ -147,4 +147,20 @@ fn an_optional_owner_that_is_there_is_handed_over() {
     let (_, said) = run(&own, dir.path(), &[], &Me);
     assert!(!said.contains("without an owner"), "{said}");
     assert_eq!(own.0.borrow()[0].owner, Some(person(ME)));
+}
+
+/// A data folder that is a link is refused at the serve, before any door is asked (L1/m4; hand mutant: the doors path takes
+/// `start.data()` as a raw path without the check).
+#[cfg(unix)]
+#[test]
+fn a_data_folder_that_is_not_private_is_refused_and_no_door_is_asked() {
+    let dir = tempfile::tempdir().unwrap();
+    let real = dir.path().join("real");
+    std::fs::create_dir(&real).unwrap();
+    std::os::unix::fs::symlink(&real, dir.path().join("data")).unwrap();
+    let own = Own::default();
+    let (got, said) = run(&own, dir.path(), &[], &Me);
+    assert_eq!(format!("{got:?}"), format!("{:?}", ExitCode::FAILURE));
+    assert!(said.contains("symlink"), "{said}");
+    assert!(own.0.borrow().is_empty(), "no door was asked");
 }

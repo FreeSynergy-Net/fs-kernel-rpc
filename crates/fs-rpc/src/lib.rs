@@ -77,7 +77,7 @@ pub use cause::RestartCause;
 pub use code::{Param, RpcError, RpcErrorCode, param_keys as rpc_param_keys};
 pub use control::{PROTOCOL, ServerIdentity, stop_server};
 pub use cursor::{PlaceParts, decode_place, encode_place};
-pub use datadir::{DataDirCause, DataDirError};
+pub use datadir::{DataDirCause, DataDirError, PrivateDataDir};
 pub use envelope::{envelope_weight, read_envelope, write_envelope};
 pub use expected::{Expected, HandshakeError, RestartTimes, ServerInfo};
 pub use feed::{
@@ -118,7 +118,6 @@ pub use linked::{
 };
 pub use options::{
     FACET_FLAG, LOCAL_OWNER, ServerOptions, default_data_dir, facet_from_args, parse_facet,
-    prepare_data_dir,
 };
 pub use page::{
     DEFAULT_PAGE_SIZE, MAX_INTAKE_BYTES, MAX_ITEM_BYTES, MAX_MESSAGE_BYTES, MAX_PAGE_BYTES, Page,

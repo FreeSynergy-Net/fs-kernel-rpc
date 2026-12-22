@@ -11,7 +11,8 @@ use std::io;
 use fs_rpc::{OsUserIsPerson, Serving, Start, default_socket, socket_neighbours};
 use fs_types::{CheckedName as _, PersonRef};
 
-use crate::{DataDir, DoorStart};
+use crate::DoorStart;
+use fs_rpc::PrivateDataDir;
 
 /// The start value of `service` over `data`, for the owner `me`.
 ///
@@ -19,11 +20,11 @@ use crate::{DataDir, DoorStart};
 /// `PermissionDenied`: the module declares a read link that is not listed.
 pub(crate) fn start_value<S: DoorStart>(
     service: &S,
-    data: &DataDir,
+    data: &PrivateDataDir,
     serving: &Serving,
     me: Option<PersonRef>,
 ) -> io::Result<Start> {
-    let mut value = Start::new(data.path(), OsUserIsPerson).with_serving(serving);
+    let mut value = Start::new(data.clone(), OsUserIsPerson).with_serving(serving);
     if let Some(me) = me {
         value = value.with_owner(me);
     }

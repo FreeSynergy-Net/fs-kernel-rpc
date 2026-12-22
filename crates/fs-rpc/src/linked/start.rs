@@ -15,7 +15,7 @@
 //! module of a linked root that names its user). It goes into no [`Ports`], no seat and no door, so no connection reaches it.
 
 use std::io;
-use std::path::{Path, PathBuf};
+
 use std::rc::Rc;
 
 use fs_kernel_interfaces::object::Router;
@@ -28,12 +28,15 @@ use fs_types::Clock;
 
 use crate::clock::system_clock;
 use crate::transport::{Caller, own_user_id};
-use crate::{ActorOfConnection, FixedPerson, PersonOfConnection, Ports, Serving, Stop, Underway};
+use crate::{
+    ActorOfConnection, FixedPerson, PersonOfConnection, Ports, PrivateDataDir, Serving, Stop,
+    Underway,
+};
 
 /// Pattern: Parameter Object - what one module is handed at its start. One value per module, never shared by two.
 #[must_use]
 pub struct Start {
-    data: PathBuf,
+    data: PrivateDataDir,
     actor: Rc<dyn ActorOfConnection>,
     owner: Option<PersonRef>,
     clock: Arc<dyn Clock>,
@@ -46,11 +49,11 @@ pub struct Start {
 }
 
 impl Start {
-    /// A module with the data folder `data`; `actor` says who on a connection is a person (a root that has no answer gives
+    /// A module with the private data folder `data`; `actor` says who on a connection is a person (a root that has no answer gives
     /// [`AllBots`](crate::AllBots)). No owner, no owners of other kinds, the clock of the system, a stop and a work registry of its own.
-    pub fn new(data: impl Into<PathBuf>, actor: impl ActorOfConnection + 'static) -> Self {
+    pub fn new(data: PrivateDataDir, actor: impl ActorOfConnection + 'static) -> Self {
         Self {
-            data: data.into(),
+            data,
             actor: Rc::new(actor),
             owner: None,
             clock: system_clock(),
@@ -139,9 +142,9 @@ impl Start {
         self.neighbours.clone()
     }
 
-    /// The data folder of this module. The module passes it through [`prepare_data_dir`](crate::prepare_data_dir).
+    /// The data folder of this module, already checked private ([`PrivateDataDir`]).
     #[must_use]
-    pub fn data(&self) -> &Path {
+    pub fn data(&self) -> &PrivateDataDir {
         &self.data
     }
 

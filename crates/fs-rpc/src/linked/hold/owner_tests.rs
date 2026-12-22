@@ -125,7 +125,7 @@ async fn started(me: Option<PersonRef>) -> Vec<Living> {
     };
     makers.register(Box::new(b)).expect("one");
     makers.register(Box::new(c)).expect("one");
-    let root = Composition::new("a", |key| std::path::PathBuf::from("unused").join(key))
+    let root = Composition::new("a", |key| crate::datadir::test_places().join(key))
         .with_link_actor("c", FixedActor(Actor::Person));
     make_all(&root, &Arc::new(makers)).await.expect("all made")
 }
@@ -193,7 +193,7 @@ async fn o5_a_needing_module_with_an_invalid_key_is_never_made() {
         need: OwnerNeed::Needs,
     };
     makers.register(Box::new(bad)).expect("one");
-    let root = Composition::new("a", |key| std::path::PathBuf::from("unused").join(key));
+    let root = Composition::new("a", |key| crate::datadir::test_places().join(key));
     let refused = make_all(&root, &Arc::new(makers)).await.err();
     assert_eq!(refused.map(|e| e.kind()), Some(io::ErrorKind::InvalidInput));
     assert_eq!(seen("Bad Key!"), None, "not made");

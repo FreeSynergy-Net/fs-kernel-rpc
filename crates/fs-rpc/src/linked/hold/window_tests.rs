@@ -104,7 +104,7 @@ fn makers(log: &Log) -> Arc<Registry<dyn Maker>> {
 }
 
 fn composition() -> Composition {
-    Composition::new("a", |key| std::path::PathBuf::from("unused").join(key))
+    Composition::new("a", |key| crate::datadir::test_places().join(key))
 }
 
 fn program() -> ProgramName {
@@ -172,7 +172,11 @@ impl Made for Forgetful {}
 /// Counter-proof (mutant, by hand): the default is `Some(self.bootstrap(caller))`.
 #[test]
 fn w6_a_door_that_forgets_to_override_gives_the_window_nothing() {
-    let ports = Start::new("unused", crate::OsUserIsPerson).ports_with(FixedPerson(person(ALICE)));
+    let ports = Start::new(
+        crate::PrivateDataDir::prepare(tempfile::tempdir().unwrap().path()).unwrap(),
+        crate::OsUserIsPerson,
+    )
+    .ports_with(FixedPerson(person(ALICE)));
     let door = Guarded::new(Notes::new(Rules::default()), ports).with_attested(Attested::Module(
         ProviderName::parse("group").expect("a name"),
     ));

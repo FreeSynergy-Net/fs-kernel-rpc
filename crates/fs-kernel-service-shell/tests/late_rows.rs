@@ -11,9 +11,7 @@ use std::sync::{Arc, Mutex};
 
 use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_service_shell::kit::{OwnHello, late_rows};
-use fs_kernel_service_shell::{
-    DataDir, ModuleName, ModuleService, ServiceStart, Words, serve_late,
-};
+use fs_kernel_service_shell::{ModuleName, ModuleService, ServiceStart, Words, serve_late};
 use fs_rpc::ServerIdentity;
 use fs_types::PersonRef;
 use support::{ME, Me, Note};
@@ -36,7 +34,7 @@ impl ServiceStart for Late {
     fn sample(&self) -> io::Result<(Note, PersonRef)> {
         Ok((Note::new(person(ME)), person(ME)))
     }
-    async fn open(&self, _: &DataDir, me: &PersonRef) -> io::Result<Note> {
+    async fn open(&self, _: &fs_rpc::PrivateDataDir, me: &PersonRef) -> io::Result<Note> {
         Ok(Note::new(me.clone()))
     }
 }
@@ -68,7 +66,7 @@ impl ServiceStart for Broken {
     fn sample(&self) -> io::Result<(Note, PersonRef)> {
         Err(io::Error::other("no sample"))
     }
-    async fn open(&self, _: &DataDir, _: &PersonRef) -> io::Result<Note> {
+    async fn open(&self, _: &fs_rpc::PrivateDataDir, _: &PersonRef) -> io::Result<Note> {
         Err(io::Error::other("the store does not open"))
     }
 }

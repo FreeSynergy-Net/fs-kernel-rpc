@@ -15,7 +15,8 @@ use fs_rpc::{NotSetUpYet, Serving, run_until_signal_serving};
 use crate::log::Log;
 use crate::owner_watch::{Ending, OwnerWatch};
 use crate::serve::{Wanted, exit_of};
-use crate::{AskEvery, DataDir, DoorStart, Words};
+use crate::{AskEvery, DoorStart, Words};
+use fs_rpc::PrivateDataDir;
 
 /// Serve the module of `start` and WAIT for its owner while serving: until the owner source answers, every connection gets the
 /// empty door (`fs_rpc::NotSetUpYet`): pages empty with the notice `not-set-up-yet`, every other call refused `not-set-up-yet`
@@ -73,7 +74,7 @@ pub(crate) fn serve_late_with<S: DoorStart + 'static>(
             return Ok(late);
         }
         // The folder is checked BEFORE "me": a bad folder still fails the start at once.
-        let data = DataDir::prepare(&data)?;
+        let data = PrivateDataDir::prepare(&data)?;
         tokio::task::spawn_local(
             OwnerWatch {
                 start: Rc::new(start),

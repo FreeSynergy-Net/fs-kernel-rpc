@@ -21,7 +21,7 @@ use fs_kernel_interfaces::object::{Handlers, Registry};
 use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_kernel_rights::OwnerOnly;
-use fs_kernel_service_shell::{DataDir, ModuleName, ModuleService, ServiceStart};
+use fs_kernel_service_shell::{ModuleName, ModuleService, ServiceStart};
 use fs_rpc::ServerIdentity;
 use fs_rpc::handled::Parts;
 use fs_types::{PersonRef, Utc};
@@ -106,7 +106,7 @@ impl ServiceStart for Start {
         self.0.borrow_mut().push(None);
         Ok((Note::new(person(ME)), person(ME)))
     }
-    async fn open(&self, data: &DataDir, me: &PersonRef) -> io::Result<Note> {
+    async fn open(&self, data: &fs_rpc::PrivateDataDir, me: &PersonRef) -> io::Result<Note> {
         self.0
             .borrow_mut()
             .push(Some((data.path().to_owned(), me.clone())));
