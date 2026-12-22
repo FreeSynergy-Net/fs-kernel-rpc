@@ -218,7 +218,8 @@ fn as_os_user_the_linked_caller_carries_the_id_the_root_passes() {
     );
 }
 
-/// A root whose module `a` lives at `place`.
+/// A root whose module `a` lives at `place` (the rows that use it are Unix-only: a symlink, an other-writable folder).
+#[cfg(unix)]
 fn composition_at(place: std::path::PathBuf) -> Composition {
     persons(Composition::new("a", move |_| place.clone()), &["a"])
 }
