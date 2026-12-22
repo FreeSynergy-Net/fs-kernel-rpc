@@ -29,7 +29,8 @@ use fs_kernel_interfaces::object::{
     ConditionSpec, Dispatch, Keyed, Makers, Registry, Stamped,
 };
 use fs_kernel_interfaces::owner::fake::person;
-use fs_rpc::{Caller, Guarded, PerConnection, Ports, READ_COMMAND};
+use fs_kernel_way::Caller;
+use fs_rpc::{Guarded, PerConnection, Ports, READ_COMMAND};
 use fs_types::Utc;
 
 pub const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";

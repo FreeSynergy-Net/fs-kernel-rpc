@@ -14,7 +14,8 @@ use filter_support::{SHELF, Seen, Shelf, join, leaf, open};
 use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_kernel_interfaces::module::{ModuleCore, PageQuery};
 use fs_kernel_interfaces::object::{ConditionSpec, Dispatch};
-use fs_rpc::{Caller, Guarded, Linked};
+use fs_kernel_way::Caller;
+use fs_rpc::{Guarded, Linked};
 use guarded_support::client::{ports, run};
 use guarded_support::held::Held;
 

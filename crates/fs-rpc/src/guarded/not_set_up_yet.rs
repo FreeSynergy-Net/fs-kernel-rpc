@@ -15,7 +15,8 @@ use fs_kernel_interfaces::owner::OwnerProblem;
 use fs_types::ProviderName;
 
 use super::empty_door::EmptyDoor;
-use crate::transport::{Caller, CallerError, PerConnection};
+use crate::transport::PerConnection;
+use fs_kernel_way::{Caller, CallerError};
 
 /// Pattern: Value Object - whether the module's own doors answer yet (no bare `bool`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -10,7 +10,8 @@ use fs_kernel_interfaces::tasks_capnp::tasks;
 use tokio::sync::oneshot;
 
 use super::{ReadLimits, accept_until, bind_socket, connect};
-use crate::transport::{Caller, CallerError, CallerSource, PerConnection, bootstrap_for};
+use crate::transport::{PerConnection, bootstrap_for};
+use fs_kernel_way::{Caller, CallerError, CallerSource};
 
 /// Where the test server listens: a file in a temp folder on Unix, a pipe name of its own on Windows.
 #[cfg(unix)]

@@ -11,7 +11,8 @@ use std::rc::Rc;
 
 use fs_kernel_interfaces::object::{Command, Dispatch};
 use fs_kernel_interfaces::owner::fake::person;
-use fs_rpc::{Caller, OsUserIsPerson, Ports, own_user_id};
+use fs_kernel_way::Caller;
+use fs_rpc::{OsUserIsPerson, Ports, own_user_id};
 use guarded_support::client::{ALICE, invoke_if, run};
 use guarded_support::held::Held;
 use guarded_support::{CREATE, Notes, Rules};

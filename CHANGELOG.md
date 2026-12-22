@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+- Changed (breaking, rides 0.15.0; AI-written, Claude Sonnet 5.5, c8; work list #7 step 0, plan `PLAN-rpc-ways-move-2026-12-22.md`): new crate `fs-kernel-way` (the way port, no OS code, builds for wasm32): `Way`, `Listener`, `Link`, `Arrival`, `WayAddress`, `NullWay` and `Caller`, `CallerError`, `CallerSource` moved there from `fs-rpc`. Removed from `fs-rpc`: those names (no re-export; import `fs_kernel_way`), and `Caller::with_pid/with_connected_at/with_peer_image` are now `pub` (way crates only). The Unix stream is the local `UnixPeer` (a foreign trait cannot be implemented for tokio's `UnixStream`); #7 moves it into fs-os-unix. `own_user_id`, `PerConnection`, `Shared`, `system_way` stay in `fs-rpc`.
+
 - Working version, only lightly tested, may change. Added (additive, next minor; AI-written, Claude Sonnet 5.5, c1; run link for the workflow runner): `Guarded::run_link(&Rc<Run>) -> Linked<M>`, the `Dispatch` of the in-process run link. It uses the SAME run seat as `connect_run_link` through one shared helper (same checks, the run's ONE shared budget, the same refusals: an ended run gets a link of no seat, an open link refuses every call after `Run::end`). In-process only: not part of `RunDoor` or any listener. Rows in `tests/guarded_run_link.rs`.
 - Manifest-only prep, no version change (cut release-lines 14.5): the workspace version lockstep is dropped; every crate carries its own `version` (all still 0.14.4) and its own `crates/<crate>/CHANGELOG.md`. This file keeps the history up to 0.14.4.
 

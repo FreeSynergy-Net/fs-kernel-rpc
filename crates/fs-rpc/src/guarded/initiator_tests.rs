@@ -21,8 +21,8 @@ use super::guarded_support::client::ALICE;
 use super::initiator::initiator_of;
 use super::{FixedPerson, Ports, Run, START_COMMAND};
 use crate::ProviderName;
-use crate::transport::Caller;
 use crate::typed_support::{facts, keys};
+use fs_kernel_way::Caller;
 
 const SET: &str = "note.set";
 

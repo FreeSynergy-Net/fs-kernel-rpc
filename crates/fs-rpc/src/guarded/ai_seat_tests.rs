@@ -17,7 +17,7 @@ use super::ai_seat_support::*;
 use super::guarded_support::CREATE;
 use super::guarded_support::client::{ALICE, run};
 use super::{AiName, AiReaderProfile, NoPermits, Ports, Shipped};
-use crate::transport::Caller;
+use fs_kernel_way::Caller;
 
 #[test]
 fn a1_a_narrowed_connection_is_a_bot_of_the_connections_person_in_no_run() {

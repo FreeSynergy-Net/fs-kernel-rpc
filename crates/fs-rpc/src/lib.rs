@@ -148,8 +148,7 @@ pub use single::{Decision, Image, Own, Peer, Why, decide_takeover};
 pub use starter::{CommandStarter, ServerStarter};
 pub use stop::Stop;
 pub use transport::{
-    BoundSocket, Caller, CallerError, CallerSource, PerConnection, Shared, bind_socket,
-    companion_path, default_socket, own_user_id,
+    BoundSocket, PerConnection, Shared, bind_socket, companion_path, default_socket, own_user_id,
 };
-pub use way::{Arrival, Link, Listener, NullWay, Way, WayAddress, system_way};
+pub use way::system_way;
 pub use with_form_source::with_form_source;

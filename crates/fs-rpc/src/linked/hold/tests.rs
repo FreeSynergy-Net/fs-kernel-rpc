@@ -31,7 +31,8 @@ use crate::guarded::guarded_support::client::ALICE;
 use crate::guarded::guarded_support::{CREATE, Notes, Rules};
 use crate::handled::ReadForms;
 use crate::linked::{CatalogFile, Composition, Made, Maker, Redeemable, Start};
-use crate::{Caller, FixedActor, FixedPerson, Guarded, PerConnection};
+use crate::{FixedActor, FixedPerson, Guarded, PerConnection};
+use fs_kernel_way::Caller;
 
 thread_local! {
     static OWNERS: RefCell<BTreeMap<&'static str, Rc<Router>>> = RefCell::default();

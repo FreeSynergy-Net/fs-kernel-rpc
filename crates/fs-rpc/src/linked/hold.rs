@@ -25,7 +25,8 @@ use tokio_util::task::TaskTracker;
 use super::composition::{Composition, order};
 use super::{Made, Maker, Start};
 use crate::hold_call::Call;
-use crate::{Attested, Caller, FINISH_TIMEOUT, Hold, Stop, Underway};
+use crate::{Attested, FINISH_TIMEOUT, Hold, Stop, Underway};
+use fs_kernel_way::Caller;
 use links::{neighbours_of, owners_of};
 use owner::Owner;
 

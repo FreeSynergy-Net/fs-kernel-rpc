@@ -19,7 +19,7 @@ use fs_types::KindName;
 use super::Guarded;
 use super::ReaderList;
 use crate::ProviderName;
-use crate::transport::Caller;
+use fs_kernel_way::Caller;
 
 pub(super) fn refused<'a, T: 'a>(why: &str) -> Reply<'a, T> {
     Box::pin(std::future::ready(Err(Refusal::forbidden(why))))

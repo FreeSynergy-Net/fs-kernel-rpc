@@ -7,7 +7,8 @@ use std::rc::Rc;
 
 use fs_kernel_interfaces::module::{Actor, Refusal};
 use fs_kernel_interfaces::object::{Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS};
-use fs_rpc::{Caller, Ports, Run};
+use fs_kernel_way::{Caller};
+use fs_rpc::{Ports, Run};
 use fs_settings_rpc::person_of;
 
 /// The profile `run` lists exactly these commands.

@@ -11,8 +11,9 @@ use super::pairs::Pairs;
 use super::reads_at::ReadsAt;
 use super::test_shelf::{OFFER, Served, door};
 use super::test_support::{LIST, ask, catalog_reads, kinds, linked_to, name, query, run, socket};
+use crate::Readable as _;
 use crate::typed_support::{key, kind};
-use crate::{Caller, Readable as _};
+use fs_kernel_way::Caller;
 
 /// The same router as the linked root makes it.
 fn in_process() -> Router {

@@ -19,7 +19,8 @@ use std::sync::Arc;
 use fs_types::Clock;
 
 use crate::clock::system_clock;
-use crate::transport::{Caller, own_user_id};
+use crate::transport::own_user_id;
+use fs_kernel_way::Caller;
 
 /// Pattern: Strategy - the person a connection acts for, from the connection alone.
 pub trait PersonOfConnection {

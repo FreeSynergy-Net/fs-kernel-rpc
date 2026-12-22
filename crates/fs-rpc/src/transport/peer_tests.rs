@@ -5,7 +5,8 @@ use std::io;
 use capnp_rpc::new_client;
 use fs_kernel_interfaces::tasks_capnp::tasks;
 
-use super::{Caller, CallerError, CallerSource, PerConnection, bootstrap_for, own_user_id};
+use super::{PerConnection, bootstrap_for, own_user_id};
+use fs_kernel_way::{Caller, CallerError, CallerSource};
 
 struct Fake(Result<Caller, io::ErrorKind>);
 
@@ -109,11 +110,13 @@ fn a_real_stream_without_credentials_is_an_error_not_a_default_user() {
         .build()
         .unwrap();
     let _guard = rt.enter();
-    let stream = tokio::net::UnixStream::from_std(std_stream).unwrap();
+    let stream =
+        super::super::peer_unix::UnixPeer(tokio::net::UnixStream::from_std(std_stream).unwrap());
     let err = stream.caller().unwrap_err();
     assert_eq!(err.code(), "caller-credentials");
     // And a real socket pair says who we are: this user.
     let (a, _b) = tokio::net::UnixStream::pair().unwrap();
+    let a = super::super::peer_unix::UnixPeer(a);
     let me = rustix::process::geteuid().as_raw().to_string();
     assert_eq!(a.caller().unwrap().id(), me);
     assert_eq!(a.caller().unwrap().pid(), Some(std::process::id()));

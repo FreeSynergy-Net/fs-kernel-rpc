@@ -6,7 +6,7 @@ mod support;
 
 use std::sync::Arc;
 
-use fs_rpc::Caller;
+use fs_kernel_way::Caller;
 use fs_settings::{
     Actor, InstanceStore, LockChange, MemoryStore, Place, Raw, Scope, SettingKey, SettingsStore,
 };

@@ -202,13 +202,13 @@ fn as_os_user_the_linked_caller_carries_the_id_the_root_passes() {
     let (a, _) = source();
     let ids = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let seen = ids.clone();
-    let composition =
-        composition()
-            .as_os_user("4711")
-            .with_link_actor("a", move |caller: &fs_rpc::Caller| {
-                seen.lock().unwrap().push(caller.id().to_owned());
-                Actor::Person
-            });
+    let composition = composition().as_os_user("4711").with_link_actor(
+        "a",
+        move |caller: &fs_kernel_way::Caller| {
+            seen.lock().unwrap().push(caller.id().to_owned());
+            Actor::Person
+        },
+    );
     let held = hold_linked(composition, registry(vec![a])).unwrap();
     assert_eq!(create(&held["a"]), (false, 0));
     let ids = ids.lock().unwrap();

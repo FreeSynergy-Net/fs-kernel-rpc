@@ -19,7 +19,7 @@ use super::super::super::{Guarded, Ports, Run};
 use super::module::{Log, Rules, Tasks};
 use super::{ALICE, AUDIENCE, BOB, local, seat, who};
 use crate::handled::ReadForms;
-use crate::transport::Caller;
+use fs_kernel_way::Caller;
 
 const SET: &str = "comment.set";
 const TWO: &str = "comment.two";

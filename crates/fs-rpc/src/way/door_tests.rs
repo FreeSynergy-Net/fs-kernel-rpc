@@ -17,9 +17,10 @@ use fs_kernel_interfaces::tasks_capnp::tasks;
 use futures::future::LocalBoxFuture;
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
-use super::{Arrival, Link, Listener};
 use crate::serve_idle::{ServeOptions, accept_loop};
-use crate::transport::{Caller, CallerError, PerConnection, bootstrap_for, own_user_id};
+use crate::transport::{PerConnection, bootstrap_for, own_user_id};
+use fs_kernel_way::{Arrival, Link, Listener};
+use fs_kernel_way::{Caller, CallerError};
 
 /// A link that says it is `id` (or nobody, when `id` is `None`).
 struct Told(Option<String>);
@@ -141,8 +142,8 @@ mod unix {
 
     use std::io;
 
-    use super::super::{Arrival, Way, WayAddress};
     use crate::transport::{SystemWay, own_user_id};
+    use fs_kernel_way::{Arrival, Way, WayAddress};
 
     fn run<F: std::future::Future>(f: F) -> F::Output {
         let rt = tokio::runtime::Builder::new_current_thread()
@@ -194,8 +195,8 @@ mod windows {
 
     use fs_kernel_trusted_path::windows::sid;
 
-    use super::super::{Arrival, Way, WayAddress};
     use crate::transport::{SystemWay, own_user_id};
+    use fs_kernel_way::{Arrival, Way, WayAddress};
 
     fn run<F: std::future::Future>(f: F) -> F::Output {
         let rt = tokio::runtime::Builder::new_current_thread()

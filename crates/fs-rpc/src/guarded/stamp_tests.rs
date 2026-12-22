@@ -18,8 +18,8 @@ use super::guarded_support::client::{ALICE, invoke_if, run};
 use super::guarded_support::{CREATE, Notes, Rules, SET, declaration};
 use super::seat::MADE;
 use super::{Guarded, Ports, READ_COMMAND, REVERT_COMMAND, START_COMMAND, WATCH_COMMAND};
-use crate::transport::Caller;
 use fs_kernel_interfaces::module::{Actor, Declaration, Refusal};
+use fs_kernel_way::Caller;
 
 struct Lists;
 

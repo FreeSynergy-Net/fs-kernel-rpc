@@ -6,7 +6,8 @@
 use std::rc::Rc;
 
 use fs_kernel_interfaces::formsource_capnp::form_source;
-use fs_rpc::{Caller, PerConnection, Run, bind_socket, connect, serve_callers};
+use fs_kernel_way::Caller;
+use fs_rpc::{PerConnection, Run, bind_socket, connect, serve_callers};
 use tokio::sync::oneshot;
 
 use crate::guarded_support::Notes;

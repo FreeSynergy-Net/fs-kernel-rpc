@@ -17,9 +17,10 @@ use tokio::net::{UnixListener, UnixStream};
 use futures::future::LocalBoxFuture;
 
 use super::endpoint::{Accepted, Endpoint};
+use super::peer_unix::UnixPeer;
 use super::unix_dir::{check_ancestors, prepare_private};
 use crate::datadir::DataDirError;
-use crate::way::{Arrival, Link, Listener};
+use fs_kernel_way::{Arrival, Link, Listener};
 
 /// `$XDG_RUNTIME_DIR/freesynergy/<program>.sock`, the same place for every program.
 #[must_use]
@@ -164,8 +165,8 @@ fn is_me(stream: &UnixStream) -> bool {
 }
 
 impl Endpoint for Unix {
-    type ServerStream = UnixStream;
-    type ClientStream = UnixStream;
+    type ServerStream = UnixPeer;
+    type ClientStream = UnixPeer;
     type Bound = BoundSocket;
 
     fn default_socket(program: &str) -> Option<PathBuf> {
@@ -192,9 +193,9 @@ impl Endpoint for Unix {
         bind_socket(path).await
     }
 
-    async fn accept(bound: &BoundSocket) -> io::Result<Accepted<UnixStream>> {
+    async fn accept(bound: &BoundSocket) -> io::Result<Accepted<UnixPeer>> {
         match bound.listener.accept().await {
-            Ok((stream, _)) if is_me(&stream) => Ok(Accepted::Peer(stream)),
+            Ok((stream, _)) if is_me(&stream) => Ok(Accepted::Peer(UnixPeer(stream))),
             Ok(_) => Ok(Accepted::Skip),
             Err(e) => match Errno::from_io_error(&e) {
                 Some(Errno::CONNABORTED) => Ok(Accepted::Skip),
@@ -209,6 +210,7 @@ impl Endpoint for Unix {
     async fn server_pid(path: &Path) -> io::Result<Option<u32>> {
         let stream = Self::connect(path).await?;
         Ok(stream
+            .0
             .peer_cred()?
             .pid()
             .and_then(|p| u32::try_from(p).ok()))
@@ -244,7 +246,7 @@ impl Endpoint for Unix {
         }
     }
 
-    async fn connect(path: &Path) -> io::Result<UnixStream> {
+    async fn connect(path: &Path) -> io::Result<UnixPeer> {
         let stream = UnixStream::connect(path).await?;
         if !is_me(&stream) {
             return Err(io::Error::new(
@@ -252,7 +254,7 @@ impl Endpoint for Unix {
                 format!("{} is served by another user", path.display()),
             ));
         }
-        Ok(stream)
+        Ok(UnixPeer(stream))
     }
 
     fn stop_signal() -> io::Result<impl Future<Output = ()>> {

@@ -14,8 +14,8 @@ use fs_types::{CheckedName as _, ProviderName, Utc};
 use super::guarded_support::client::ALICE;
 use super::guarded_support::{Notes, Rules};
 use super::{Attested, Ports, SeatProfiles};
-use crate::transport::Caller;
 use crate::typed_support::{facts, key};
+use fs_kernel_way::Caller;
 
 const FACTS: &str = "person.facts";
 const SEAL: &str = "person.seal";

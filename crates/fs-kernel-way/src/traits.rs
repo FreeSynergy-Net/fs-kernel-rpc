@@ -6,12 +6,12 @@
 
 use std::io;
 
-use fs_types::ProviderName;
+use fs_kernel_types::ProviderName;
 use futures::future::LocalBoxFuture;
 use tokio::io::{AsyncRead, AsyncWrite};
 
-use super::WayAddress;
-use crate::transport::{Caller, CallerError, CallerSource};
+use crate::address::WayAddress;
+use crate::caller::{Caller, CallerError, CallerSource};
 
 /// What a [`Listener`] found when it looked at the next caller.
 pub enum Arrival<L> {

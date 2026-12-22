@@ -13,9 +13,9 @@ use capnp::capability::FromClientHook;
 use fs_kernel_interfaces::formsource_capnp::{change_sink, form_source};
 use fs_kernel_interfaces::owner::OwnerProblem;
 use fs_kernel_interfaces::owner::fake::{FixedOwner, NoOwner, person};
+use fs_kernel_way::Caller;
 use fs_rpc::{
-    ActorOfConnection, Caller, LocalPerson, OsUserIsPerson, PersonOfConnection, id_usable,
-    with_form_source,
+    ActorOfConnection, LocalPerson, OsUserIsPerson, PersonOfConnection, id_usable, with_form_source,
 };
 use guarded_support::CREATE;
 use guarded_support::client::*;

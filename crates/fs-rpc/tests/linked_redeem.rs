@@ -16,10 +16,11 @@ use capnp::capability::Client;
 use fs_kernel_interfaces::module::{Actor, Declaration};
 use fs_kernel_interfaces::object::{Command, Dispatch, Keyed, Proof, ProofAsk, Registry};
 use fs_kernel_interfaces::owner::fake::person;
+use fs_kernel_way::Caller;
 use fs_rpc::handled::ReadForms;
 use fs_rpc::{
-    Caller, CatalogFile, Composition, FixedActor, FixedPerson, Guarded, Linked, Made, Maker,
-    PerConnection, Redeemable, Start, hold_linked,
+    CatalogFile, Composition, FixedActor, FixedPerson, Guarded, Linked, Made, Maker, PerConnection,
+    Redeemable, Start, hold_linked,
 };
 use fs_types::PersonRef;
 use futures::future::LocalBoxFuture;

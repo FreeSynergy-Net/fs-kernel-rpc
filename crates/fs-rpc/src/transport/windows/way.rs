@@ -9,7 +9,7 @@ use futures::future::LocalBoxFuture;
 
 use super::super::endpoint::Endpoint;
 use super::{ServerPipe, Windows, bind_socket, default_socket};
-use crate::way::{Link, Listener, Way, WayAddress};
+use fs_kernel_way::{Link, Listener, Way, WayAddress};
 use fs_types::{CheckedName as _, ProviderName};
 
 /// Pattern: Strategy - the Windows named pipe way: an address is the pipe name `\\.\pipe\freesynergy-<sid>-<program>`, the caller of

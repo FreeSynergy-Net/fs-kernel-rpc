@@ -9,7 +9,8 @@ use std::sync::{Arc, Mutex};
 use capnp::capability::Client;
 use capnp_rpc::new_client;
 use fs_kernel_interfaces::tasks_capnp::{items, tasks};
-use fs_rpc::{Caller, PerConnection, bind_socket, connect, serve_callers};
+use fs_kernel_way::Caller;
+use fs_rpc::{PerConnection, bind_socket, connect, serve_callers};
 use tempfile::TempDir;
 
 /// What a call saw: who the connection says, and what the client claimed in its own field.

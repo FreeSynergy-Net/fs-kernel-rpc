@@ -14,8 +14,8 @@ use fs_kernel_interfaces::object::Registry;
 use fs_types::Clock;
 
 use super::Maker;
-use crate::transport::Caller;
 use crate::{ActorOfConnection, AllBots, Attested};
+use fs_kernel_way::Caller;
 
 /// The word the system id of a linked connection says. No rule grants anything by it.
 pub(super) const IN_PROCESS: &str = "in-process";

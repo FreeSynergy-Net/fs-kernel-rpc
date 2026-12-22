@@ -5,7 +5,8 @@ mod support;
 
 use std::sync::{Arc, Mutex};
 
-use fs_rpc::{Caller, CallerError, PerConnection};
+use fs_kernel_way::{Caller, CallerError};
+use fs_rpc::{PerConnection};
 use fs_settings::{InstanceStore, Raw};
 use fs_settings_rpc::{Actor, RpcInstanceAdmin, SettingsService};
 use support::{Faked, Spy, dir, key, nobody, serve_on, serve_per, times};

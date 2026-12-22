@@ -15,8 +15,8 @@ use super::guarded_support::client::{ALICE, invoke_if};
 use super::guarded_support::{CREATE, Notes, Rules};
 use super::{AiName, AiReaderProfile, Guarded, NoPermits, Ports, Seat, Shipped};
 use crate::handled::ReadForms;
-use crate::transport::Caller;
 use crate::typed_support::facts;
+use fs_kernel_way::Caller;
 
 pub(super) const LIST: &str = "note.list";
 pub(super) const UNLISTED: &str = "note.unlisted";

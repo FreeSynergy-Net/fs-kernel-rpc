@@ -20,7 +20,8 @@ use fs_kernel_interfaces::module::{
 use fs_kernel_interfaces::object::{
     Budget, Command, DEPTH, Dispatch, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS, Stamped,
 };
-use fs_rpc::{Caller, START_COMMAND};
+use fs_kernel_way::Caller;
+use fs_rpc::START_COMMAND;
 use fs_types::Utc;
 
 use crate::guarded_support::client::watch_in;

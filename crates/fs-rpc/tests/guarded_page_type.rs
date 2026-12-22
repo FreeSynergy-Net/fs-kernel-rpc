@@ -74,7 +74,7 @@ async fn ids_of(c: &fs_kernel_interfaces::formsource_capnp::form_source::Client)
 fn a_linked_page_is_typed_by_its_kind_and_refuses_another_named_type() {
     use fs_kernel_interfaces::module::{PageQuery, TargetType};
     use fs_kernel_interfaces::object::Dispatch;
-    use fs_rpc::Caller;
+    use fs_kernel_way::Caller;
     run(async {
         let (g, _) = notes();
         let link = g.linked(

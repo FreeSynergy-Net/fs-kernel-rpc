@@ -21,7 +21,8 @@ use super::{Living, make_all};
 use crate::guarded::guarded_support::client::{ALICE, invoke};
 use crate::guarded::guarded_support::{CREATE, Notes, Rules};
 use crate::linked::{CatalogFile, Composition, Made, Maker, OwnerNeed, Start};
-use crate::{Caller, FixedActor, FixedPerson, Guarded, PerConnection};
+use crate::{FixedActor, FixedPerson, Guarded, PerConnection};
+use fs_kernel_way::Caller;
 
 thread_local! {
     /// `(module, its start value held an owner)`, in the order they were made.

@@ -14,8 +14,9 @@ use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_service_shell::{
     DeclarationFile, DoorStart, ModuleName, ModuleService, Words, serve,
 };
+use fs_kernel_way::Caller;
 use fs_rpc::handled::Handled;
-use fs_rpc::{Caller, OwnerService, ServerIdentity, Start, own_user_id};
+use fs_rpc::{OwnerService, ServerIdentity, Start, own_user_id};
 use fs_types::PersonRef;
 use support::{ME, Me, NoMe, Note};
 

@@ -16,8 +16,8 @@ use tokio::time::Instant;
 
 use super::serve::{ACCEPT_PAUSE, ReadLimits, system};
 use super::transport::{BoundSocket, PerConnection, Shared, bootstrap_for};
-use super::way::{Arrival, Link, Listener};
 use capnp_rpc::rpc_twoparty_capnp::Side;
+use fs_kernel_way::{Arrival, Link, Listener};
 
 /// What `serve_options` and `serve_callers_options` add to [`serve`](super::serve): the read limits and the optional end.
 ///

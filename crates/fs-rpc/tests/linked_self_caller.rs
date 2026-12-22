@@ -9,9 +9,10 @@ mod typed_support;
 
 use fs_kernel_interfaces::module::Actor;
 use fs_kernel_interfaces::owner::fake::person;
+use fs_kernel_way::Caller;
 use fs_rpc::{
-    ActorOfConnection, AllBots, Caller, FixedPerson, OsUserIsPerson, ServerIdentity, Serving,
-    Start, hold_linked, own_user_id,
+    ActorOfConnection, AllBots, FixedPerson, OsUserIsPerson, ServerIdentity, Serving, Start,
+    hold_linked, own_user_id,
 };
 use guarded_support::client::ALICE;
 use linked_support::{composition, maker, registry, source};

@@ -17,7 +17,8 @@ use fs_kernel_interfaces::object::{
     Keyed, Makers, Node, Permit, Reply, SECONDS, SPEC_DEPTH_MAX, SPEC_NODES_MAX, SPEC_TEXT_MAX,
     STEPS, TreeAsk,
 };
-use fs_rpc::{ABOUT_RUN, ABOUT_SENDER, Caller, Conditions, Ports};
+use fs_kernel_way::Caller;
+use fs_rpc::{ABOUT_RUN, ABOUT_SENDER, Conditions, Ports};
 use fs_types::{KindName, Utc};
 use guarded_profile_support::{ports, start};
 use guarded_support::client::{ALICE, run};

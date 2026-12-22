@@ -18,7 +18,8 @@ use capnp::capability::FromClientHook;
 use fs_kernel_interfaces::formsource_capnp::{change_sink, form_source};
 use fs_kernel_interfaces::module::{Actor, ModuleCore};
 use fs_kernel_interfaces::owner::fake::person;
-use fs_rpc::{Caller, Guarded, PerConnection, Ports};
+use fs_kernel_way::Caller;
+use fs_rpc::{Guarded, PerConnection, Ports};
 
 use super::held::Held;
 use super::{Notes, Rules};

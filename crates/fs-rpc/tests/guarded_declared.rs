@@ -19,7 +19,8 @@ use fs_kernel_interfaces::object::{
     Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS, Trail,
 };
 use fs_kernel_interfaces::owner::fake::person;
-use fs_rpc::{Caller, Ports, Run};
+use fs_kernel_way::Caller;
+use fs_rpc::{Ports, Run};
 use fs_types::Utc;
 use guarded_support::client::{ALICE, invoke_if, run};
 use guarded_support::held::Held;

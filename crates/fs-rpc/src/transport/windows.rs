@@ -30,10 +30,10 @@ use futures::future::LocalBoxFuture;
 
 use super::endpoint::{Accepted, Endpoint};
 use crate::datadir::DataDirError;
-use crate::way::{Arrival, Link, Listener};
 use fs_kernel_trusted_path::windows::sid;
 use fs_kernel_trusted_path::windows::{EndRefused, Ended, PeerExpectation, PeerProcess};
 use fs_kernel_trusted_path::{ConnectedAt, ImagePath};
+use fs_kernel_way::{Arrival, Link, Listener};
 use name::{companion_stem, default_name, pipe_name};
 use pipe::create_pipe;
 use place::{plain, run_dir};

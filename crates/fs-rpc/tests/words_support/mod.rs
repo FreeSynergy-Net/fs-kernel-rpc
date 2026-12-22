@@ -23,8 +23,9 @@ use fs_kernel_interfaces::object::{
     Registry, Stamped,
 };
 use fs_kernel_interfaces::owner::fake::person;
+use fs_kernel_way::Caller;
 use fs_rpc::handled::ReadForms;
-use fs_rpc::{Caller, Guarded, Ports, READ_COMMAND};
+use fs_rpc::{Guarded, Ports, READ_COMMAND};
 use fs_types::{CheckedName, KindName, PersonRef, Utc};
 
 const OWNER: &str = "urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01";

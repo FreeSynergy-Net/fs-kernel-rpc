@@ -15,8 +15,9 @@ use fs_types::PersonRef;
 use futures::future::LocalBoxFuture;
 
 use super::Start;
-use crate::transport::{Caller, PerConnection};
+use crate::transport::PerConnection;
 use crate::{Attested, Guarded, ProviderName, Reader, ReaderList, Redeemer};
+use fs_kernel_way::Caller;
 
 /// One file of a module's catalog, compiled in: what an installed module has in its folder (`commands.json`, `forms.json`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
