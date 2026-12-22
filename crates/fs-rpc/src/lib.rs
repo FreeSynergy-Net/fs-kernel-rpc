@@ -70,6 +70,7 @@ mod transport;
 #[cfg(test)]
 #[path = "../tests/typed_support/mod.rs"]
 mod typed_support;
+mod way;
 mod with_form_source;
 
 pub use cause::RestartCause;
@@ -150,4 +151,5 @@ pub use transport::{
     BoundSocket, Caller, CallerError, CallerSource, PerConnection, Shared, bind_socket,
     companion_path, default_socket, own_user_id,
 };
+pub use way::{Arrival, Link, Listener, NullWay, Way, WayAddress};
 pub use with_form_source::with_form_source;
