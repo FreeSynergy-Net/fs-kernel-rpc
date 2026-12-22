@@ -46,3 +46,31 @@ pub fn shared() -> ResolvedKind {
     }
     kind
 }
+
+pub fn unit_with_source() -> fs_record_words::MemoryUnit {
+    let unit = fs_record_words::MemoryUnit::new();
+    unit.seed("urn:memory:p1", f(&[("title", &["Step one"])]));
+    unit.seed(
+        "urn:memory:p2",
+        f(&[("title", &["Step two"]), ("locked", &["pin"])]),
+    );
+    unit.seed(
+        SRC,
+        f(&[
+            ("title", &["Soup"]),
+            ("servings", &["4"]),
+            ("locked", &["hunter2"]),
+            ("audience", &["everyone"]),
+            ("steps", &["urn:memory:p1", "urn:memory:p2"]),
+            ("related", &["urn:memory:other"]),
+        ]),
+    );
+    unit
+}
+
+pub fn clone_of(
+    kind: &ResolvedKind,
+    unit: &fs_record_words::MemoryUnit,
+) -> Result<fs_kernel_interfaces::module::Applied, fs_kernel_interfaces::module::Refusal> {
+    crate::support::run(kind, unit, &crate::support::ask("note.clone").on(SRC))
+}
