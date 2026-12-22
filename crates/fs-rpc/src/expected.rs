@@ -52,20 +52,6 @@ impl Expected {
         !self.program().is_empty() && !info.program.is_empty() && info.program != self.program()
     }
 
-    /// The reason a server of another program is left alone, as an English sentence.
-    #[deprecated(
-        since = "0.0.3",
-        note = "typed now: `RestartCause::OtherProgram`; a window shows the `RpcError`"
-    )]
-    #[must_use]
-    pub fn other_program_reason(&self, info: &ServerInfo) -> String {
-        format!(
-            "the socket is served by {}, not by {}: check the --socket argument",
-            info.program,
-            self.program()
-        )
-    }
-
     /// Whether a server that says `info` is the one expected (not another program, same protocol, same version). A server that does not say its version is compared by the
     /// protocol alone.
     #[must_use]
