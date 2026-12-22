@@ -35,7 +35,7 @@ use fs_kernel_trusted_path::{ConnectedAt, ImagePath};
 use fs_types::{CheckedName as _, ProviderName};
 use name::{companion_stem, default_name, pipe_name};
 use pipe::create_pipe;
-pub use served::ServedPipe;
+pub use served::{ServedPipe, ServerPipe};
 
 /// `ERROR_PIPE_BUSY`: every instance is in use at this moment; try again shortly.
 const PIPE_BUSY: i32 = 231;
@@ -316,6 +316,8 @@ impl Way for WindowsWay {
 
     fn connect(&self, at: &WayAddress) -> LocalBoxFuture<'_, io::Result<Box<dyn Link>>> {
         let path = PathBuf::from(at.text());
-        Box::pin(async move { Ok(Box::new(Windows::connect(&path).await?) as Box<dyn Link>) })
+        Box::pin(async move {
+            Ok(Box::new(ServerPipe(Windows::connect(&path).await?)) as Box<dyn Link>)
+        })
     }
 }

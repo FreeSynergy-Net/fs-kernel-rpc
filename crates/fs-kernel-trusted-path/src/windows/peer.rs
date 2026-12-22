@@ -84,6 +84,25 @@ pub fn my_account_name() -> Option<String> {
     me().ok().and_then(|m| account_name(&m.user))
 }
 
+/// Who runs the SERVER process of this pipe (the client's view of the other end), from the process token: the same answer as
+/// [`client_caller`] for the other side of the pipe, asked again for every connection.
+///
+/// # Errors
+/// The pipe or the process cannot be looked at.
+pub fn server_caller(pipe: &impl AsRawHandle) -> io::Result<(String, Option<String>)> {
+    let mut pid = 0_u32;
+    if unsafe { GetNamedPipeServerProcessId(pipe.as_raw_handle(), &raw mut pid) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if process.is_null() {
+        return Err(io::Error::last_os_error());
+    }
+    let process = Handle(process);
+    let who = who_of(&token_of(process.0)?)?;
+    Ok((who.user.text()?, account_name(&who.user)))
+}
+
 /// Who runs the client process of this pipe instance, from the process token (the SID, and the account name if the system has
 /// one); asked again for every connection.
 ///

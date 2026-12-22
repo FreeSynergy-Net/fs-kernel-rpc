@@ -11,7 +11,7 @@ use std::pin::Pin;
 use std::task::{Context, Poll};
 
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
-use tokio::net::windows::named_pipe::NamedPipeServer;
+use tokio::net::windows::named_pipe::{NamedPipeClient, NamedPipeServer};
 
 use fs_kernel_trusted_path::ConnectedAt;
 use fs_kernel_trusted_path::windows::{PeerProcess, sid};
@@ -92,5 +92,54 @@ impl CallerSource for ServedPipe {
             .with_pid(pid)
             .with_peer_image(image)
             .with_connected_at(self.connected_at))
+    }
+}
+
+/// The client end of a connection: the pipe the program opened, whose OTHER end is the server.
+///
+/// Pattern: Decorator - behaves like the pipe it wraps (read, write, raw handle) and says who is on the other end, so it is a
+/// [`Link`](crate::Link) like the accepted end: the caller it names is the SERVER process's user (`GetNamedPipeServerProcessId`,
+/// then the token of that process), asked again for every call and failing closed when the system does not tell.
+#[derive(Debug)]
+pub struct ServerPipe(pub(super) NamedPipeClient);
+
+impl AsRawHandle for ServerPipe {
+    fn as_raw_handle(&self) -> RawHandle {
+        self.0.as_raw_handle()
+    }
+}
+
+impl AsyncRead for ServerPipe {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.0).poll_read(cx, buf)
+    }
+}
+
+impl AsyncWrite for ServerPipe {
+    fn poll_write(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        Pin::new(&mut self.0).poll_write(cx, buf)
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.0).poll_flush(cx)
+    }
+
+    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.0).poll_shutdown(cx)
+    }
+}
+
+impl CallerSource for ServerPipe {
+    fn caller(&self) -> Result<Caller, CallerError> {
+        let (id, name) = sid::server_caller(&self.0).map_err(CallerError::Credentials)?;
+        Ok(Caller::new(id, name))
     }
 }

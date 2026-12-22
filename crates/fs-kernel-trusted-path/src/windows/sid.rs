@@ -13,7 +13,9 @@ use windows_sys::Win32::Security::{
 };
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
-pub use super::peer::{client_caller, client_is_me, my_account_name, process_is_me, server_is_me};
+pub use super::peer::{
+    client_caller, client_is_me, my_account_name, process_is_me, server_caller, server_is_me,
+};
 
 /// A handle that is closed when dropped.
 pub(super) struct Handle(pub(super) HANDLE);
