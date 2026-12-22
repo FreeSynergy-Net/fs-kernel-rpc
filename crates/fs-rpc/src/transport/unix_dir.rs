@@ -7,25 +7,21 @@ use std::io;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
-use super::unix::create_private;
+use fs_kernel_trusted_path::{create_private, first_open_ancestor};
+
 use crate::datadir::{Action, DataDirCause, DataDirError, Meta, decide};
 
 /// Nobody else may be able to swap anything up the path: each directory above is this user's or
 /// root's, and only its owner writes there, or it is sticky like `/tmp`, where others cannot rename
 /// what is ours. `dir` must be canonical, so a symlink in the path cannot hide one.
 pub(super) fn check_ancestors(dir: &Path) -> Result<(), DataDirError> {
-    let me = rustix::process::geteuid().as_raw();
-    for ancestor in dir.ancestors().skip(1) {
-        let meta = std::fs::metadata(ancestor)?;
-        let foreign = meta.uid() != me && meta.uid() != 0;
-        if foreign || (meta.mode() & 0o022 != 0 && meta.mode() & 0o1000 == 0) {
-            return Err(DataDirError::NotPrivate {
-                cause: DataDirCause::Ancestor,
-                path: ancestor.to_path_buf(),
-            });
-        }
+    match first_open_ancestor(dir)? {
+        Some(path) => Err(DataDirError::NotPrivate {
+            cause: DataDirCause::Ancestor,
+            path,
+        }),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 /// Make the data folder private to this user and answer the canonical path. A folder of this user that is too open is

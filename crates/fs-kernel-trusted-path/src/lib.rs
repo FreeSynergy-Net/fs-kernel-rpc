@@ -23,6 +23,8 @@ mod known_folder;
 mod layout;
 mod module;
 mod places;
+#[cfg(unix)]
+mod private_dir;
 mod process;
 mod program;
 mod proof;
@@ -51,6 +53,8 @@ pub use read::{FileRefusal, open_plain, plain_file, read_bounded};
 pub use refusal::{Level, PlaceRefusal};
 pub use trust::{Trust, system_owned};
 
+#[cfg(unix)]
+pub use private_dir::{create_private, first_open_ancestor};
 #[cfg(not(any(unix, windows)))]
 pub use trust::Owner;
 #[cfg(unix)]
