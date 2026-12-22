@@ -30,9 +30,13 @@ impl<M: ModuleCore> Conn<M> {
             .seat
             .as_deref()
             .ok_or_else(|| leaving(Refusal::forbidden("no-person")))?;
+        let caller = seat
+            .caller
+            .as_ref()
+            .ok_or_else(|| leaving(Refusal::forbidden("not-narrowed")))?;
         let narrowed = self
             .ports
-            .narrow_to_ai(&seat.caller, seat, name)
+            .narrow_to_ai(caller, seat, name)
             .await
             .ok_or_else(|| leaving(Refusal::forbidden("not-narrowed")))?;
         Ok(Self {

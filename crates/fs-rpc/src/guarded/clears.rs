@@ -44,6 +44,10 @@ impl Ports {
                 .err()
                 .unwrap_or_else(|| Refusal::forbidden("no-profile")));
         };
+        // An ended run charges nothing and asks nothing: refused before its permits are read.
+        if run.is_ended() {
+            return Err(Refusal::forbidden("run-ended"));
+        }
         let permits = run.permits(self.permits.as_ref()).await?;
         let used = run.charge(&permits)?;
         let Some(permit) = permits.last() else {

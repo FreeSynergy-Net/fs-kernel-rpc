@@ -17,7 +17,7 @@ use fs_kernel_interfaces::module::{
     Invocation, Refusal,
 };
 use fs_kernel_interfaces::object::{Command, ProfileRef, Stamped};
-use fs_types::Utc;
+use fs_types::{PersonRef, Utc};
 
 use super::WATCH_COMMAND;
 use super::ai::{AI_READER, AiName};
@@ -49,7 +49,8 @@ pub struct Seat {
     /// The AI this seat was narrowed to (`Ports::narrow_to_ai`); `None` for every other seat. Attribution only.
     pub(super) ai: Option<AiName>,
     /// The peer this seat was made for: a wire `narrowToAi` narrows from it (the person is looked up again, never taken from a call).
-    pub(super) caller: Caller,
+    /// `None` for the in-process link of a run: nobody names a caller there, and such a seat is never narrowed.
+    pub(super) caller: Option<Caller>,
     /// Kept alive for the life of the seat: the context ties to it (`Context::link`); dropping the seat ends the connection.
     _connection: Connection,
 }
@@ -201,6 +202,35 @@ impl Ports {
             Some(_) => Actor::Bot,
             None => actors.actor(caller),
         };
+        self.seat_made(who, Some(caller.clone()), (actor, person), run, attested)
+    }
+
+    /// The in-process link of `run`: the seat made from the run ALONE (its person, a BOT, its initiator, its profile, its one
+    /// shared budget; the run mark of THIS run). No caller anywhere: nothing measured, nothing named. `None`: the run is ended.
+    /// Never served on a listener: only [`Guarded::connect_run_link`](super::Guarded::connect_run_link) calls it.
+    pub(super) fn run_link_seat(&self, run: &Rc<Run>) -> Option<Seat> {
+        // The contract's `Context` needs some origin; this one names the run and no system user.
+        let who = WhoCaller::Connection {
+            system_id: format!("run-link:{}", run.id()),
+            system_name: None,
+        };
+        let person = run.person().clone();
+        self.seat_made(who, None, (Actor::Bot, person), Some(run.clone()), None)
+    }
+
+    /// THE one place a seat is built, whatever made the connection: the person-port check against a caller is the part of
+    /// [`seat_asking`](Self::seat_asking) that stays there.
+    fn seat_made(
+        &self,
+        who: WhoCaller,
+        caller: Option<Caller>,
+        (actor, person): (Actor, PersonRef),
+        run: Option<Rc<Run>>,
+        attested: Option<Attested>,
+    ) -> Option<Seat> {
+        if run.as_ref().is_some_and(|r| r.is_ended()) {
+            return None;
+        }
         let connection = Connection::new();
         let initiator = initiator_of(run.as_deref(), attested.as_ref(), actor);
         let ai = match &attested {
@@ -217,7 +247,7 @@ impl Ports {
         )?
         .started_by(initiator);
         if let Some(run) = &run {
-            cx = cx.in_run(run.profile().clone());
+            cx = cx.in_run(run.profile().clone()).with_run_mark(run.mark()?);
         }
         // The profile of an AI seat is picked HERE, from data; the connection names none.
         let standing = ai
@@ -240,7 +270,7 @@ impl Ports {
                 published: None,
             }),
             ai,
-            caller: caller.clone(),
+            caller,
             _connection: connection,
         })
     }

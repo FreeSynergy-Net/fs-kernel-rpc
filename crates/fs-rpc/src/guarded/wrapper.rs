@@ -147,6 +147,17 @@ impl<M: ModuleCore> Guarded<M> {
         self.open(caller, Some(run.clone()))
     }
 
+    /// The IN-PROCESS link of `run`, for the program that holds it: the seat is made from the run ALONE (its person, a BOT, its
+    /// initiator, its profile and its ONE shared budget: the same `Rc<Run>`; the run mark of this run), with NO [`Caller`]: nobody
+    /// names an identity, nothing measured stands in. It exists only here: it is not part of [`RunDoor`] or of any transport, so
+    /// it is never served on a listener. A run that is ended ([`Run::end`]) gets a client that refuses everything, and a link
+    /// that is open refuses every new call.
+    #[must_use]
+    pub fn connect_run_link(&self, run: &Rc<Run>) -> form_source::Client {
+        let seat = self.ports.run_link_seat(run);
+        self.connect_seat(seat.map(Rc::new))
+    }
+
     /// The door of ONE run: serve it on a listener only that run can reach.
     #[must_use]
     pub fn door(&self, run: Rc<Run>) -> RunDoor<M> {

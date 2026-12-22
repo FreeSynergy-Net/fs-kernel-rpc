@@ -7,20 +7,23 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Instant;
 
-use fs_kernel_interfaces::module::{Actor, Initiator, Refusal, START_COMMAND};
+use fs_kernel_interfaces::module::{Actor, Initiator, Refusal, RunMark, START_COMMAND};
 use fs_kernel_interfaces::object::{
-    DEPTH, Frame, Permit, Permits, ProfileRef, SECONDS, STEPS, Trail, Used,
+    DEPTH, Frame, ObjectRef, Permit, Permits, ProfileRef, SECONDS, STEPS, Trail, Used,
 };
-use fs_types::{PersonRef, Utc};
+use fs_types::{CheckedName as _, KindName, PersonRef, Utc};
 
 use super::exits::leaving;
 use super::ports::Ports;
 use super::reserved::Reserved;
 use super::seat::Seat;
+
+/// The kind the run mark names a run by (the shape of the contract: a run is an object of this kind).
+const RUN_KIND: &str = "Run";
 
 /// Pattern: Entity - one run. Made only by [`Ports::start_run`]; there is no way to change its profile or to reset what it used.
 /// One `Rc<Run>` shared by several connections (or several doors of one program) is ONE budget.
@@ -33,6 +36,8 @@ pub struct Run {
     trail: Trail,
     started: Instant,
     used: RefCell<Used>,
+    /// Set once by [`Run::end`]; never unset.
+    ended: Cell<bool>,
 }
 
 impl Run {
@@ -52,6 +57,7 @@ impl Run {
             trail,
             started: Instant::now(),
             used: RefCell::new(Used::default()),
+            ended: Cell::new(false),
         })
     }
 
@@ -97,6 +103,29 @@ impl Run {
     #[must_use]
     pub fn trail(&self) -> &Trail {
         &self.trail
+    }
+
+    /// End this run for good: every NEW link or connection of it, and every new call on one that is open, is refused from now on
+    /// (`forbidden` `run-ended`, before a step is charged). Interior state, so whoever holds the `Rc<Run>` can end it; nothing
+    /// brings a run back, and a child of an ended run is ended with it.
+    pub fn end(&self) {
+        self.ended.set(true);
+    }
+
+    /// Whether this run, or a run above it, was ended.
+    #[must_use]
+    pub fn is_ended(&self) -> bool {
+        self.lineage().iter().any(|run| run.ended.get())
+    }
+
+    /// The mark the door stamps on every context of this run: which run, started by whom. `None` only if the kind name does not
+    /// parse (never today): the seat is then refused, fail closed.
+    pub(super) fn mark(&self) -> Option<RunMark> {
+        let kind = KindName::parse(RUN_KIND).ok()?;
+        Some(RunMark::new(
+            ObjectRef::new(kind, &self.id),
+            self.person.clone(),
+        ))
     }
 
     /// This run and the runs above it, the first one first.

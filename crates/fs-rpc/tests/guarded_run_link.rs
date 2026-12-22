@@ -9,11 +9,12 @@ mod guarded_support;
 mod typed_support;
 
 use fs_kernel_interfaces::module::{Actor, Initiator};
+use fs_kernel_interfaces::object::Object as _;
 use fs_kernel_interfaces::owner::fake::person;
-use guarded_profile_support::{guarded, permit, start};
-use guarded_support::client::{ALICE, BOB, invoke, run};
-use guarded_support::CREATE;
 use fs_rpc::Caller;
+use guarded_profile_support::{guarded, permit, start};
+use guarded_support::CREATE;
+use guarded_support::client::{ALICE, BOB, invoke, run};
 
 /// The person and the starter of a link are the run's, the actor is a bot, and the module sees the run mark of THIS run.
 #[test]
@@ -43,7 +44,10 @@ fn a_run_of_one_person_never_makes_a_link_of_another() {
             assert!(!invoke(&link, CREATE, "", &[("text", "x")]).await.failed);
             let seen = g.core().applied.borrow().last().cloned().expect("seen");
             assert_eq!(*seen.person(), person(expected));
-            assert_ne!(*seen.person(), person(if who == "alice" { BOB } else { ALICE }));
+            assert_ne!(
+                *seen.person(),
+                person(if who == "alice" { BOB } else { ALICE })
+            );
         }
     });
 }
@@ -76,10 +80,20 @@ fn an_ended_run_refuses_new_links_and_calls_on_open_ones() {
         let late = invoke(&open_run, CREATE, "", &[("text", "b")]).await;
         assert_eq!((late.failed, late.status), (true, 403), "{late:?}");
         let fresh = g.connect_run_link(&started);
-        assert_eq!(invoke(&fresh, CREATE, "", &[("text", "c")]).await.status, 403);
+        assert_eq!(
+            invoke(&fresh, CREATE, "", &[("text", "c")]).await.status,
+            403
+        );
         let fresh = g.connect_run(&Caller::new("runalice", None), &started);
-        assert_eq!(invoke(&fresh, CREATE, "", &[("text", "c")]).await.status, 403);
-        assert_eq!(g.core().applied.borrow().len(), 1, "only the call before the end");
+        assert_eq!(
+            invoke(&fresh, CREATE, "", &[("text", "c")]).await.status,
+            403
+        );
+        assert_eq!(
+            g.core().applied.borrow().len(),
+            1,
+            "only the call before the end"
+        );
     });
 }
 

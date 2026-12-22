@@ -44,6 +44,8 @@ mod reserved;
 mod ruled;
 mod run;
 mod run_ids;
+#[cfg(test)]
+mod run_link_tests;
 mod screen;
 mod scrub;
 mod seat;
