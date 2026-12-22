@@ -29,6 +29,7 @@ mod neighbour;
 #[cfg(test)]
 mod neighbour_tests;
 mod not_set_up_yet;
+mod own_clears;
 mod own_words;
 mod owner_service;
 mod ports;
