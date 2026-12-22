@@ -732,9 +732,9 @@ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
 name = "fs-jscalendar"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "7c6a746471d66ac72b6771b0c727e0698b56740732652fb7ae5cc4bd7ad87ca7"
+checksum = "cd6002dd4286e2e1a22793dee93374052e71f6cfb0dac9a9bc7acf187347cef3"
 dependencies = [
  "calcard-next",
  "chrono",
@@ -749,9 +749,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-decision"
-version = "0.7.17"
+version = "0.8.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "b95f6f9b541b7fd962dca8f75c2b67cab5b26139e65b2c7122e0636661daaea3"
+checksum = "c256e6011774950b34289ddba4ee0f65bc9c9c0c00b23722c951adcb89e339c0"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -759,18 +759,18 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-fixture-kit"
-version = "0.7.17"
+version = "0.8.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "68e70c7978ec2135d3df05478347719f91579e4b3d86350400d75028f92463b2"
+checksum = "f0db4d6757e07471a92e25228593a35ead0cecc5f3b14869c7386289e32167ae"
 dependencies = [
  "async-trait",
 ]
 
 [[package]]
 name = "fs-kernel-formats"
-version = "0.7.17"
+version = "0.8.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "5cbb0d7e3b3ae9688bdab679e56bfdf5630567f70f7c5696249c5530f01aa038"
+checksum = "05bb5f239683b2da945f9f17bbf69bca0c48312fff821dd7673db7e8ccd7a5a9"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -778,9 +778,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-interfaces"
-version = "0.7.17"
+version = "0.8.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "2a9900184047065f641e965b9a9f759e070a34df5c3f3c0514ad251ad1284ec3"
+checksum = "0c4b1f42d884964808184436e3ad28b03bc839ca3959f5ff55799971c530120b"
 dependencies = [
  "async-trait",
  "capnp",
@@ -797,9 +797,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-module"
-version = "0.7.17"
+version = "0.8.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "69004ae4d03d5c95ffcd119721edad3b318c6f5d7430ef51dd08791a91e87898"
+checksum = "03687b4c703dca5690a8f5135951c04438d939c37dc2cab7b8485c2ac601e52d"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -824,9 +824,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-registry"
-version = "0.7.17"
+version = "0.8.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "4476c6b6f5e53190d388905abdab0d2ec151010e1edf2003ef570770b6ec9166"
+checksum = "56058fea00a51c1cbc9a36a027dcd6b5c4e7d3fb957e0d7141264453702ce0aa"
 
 [[package]]
 name = "fs-kernel-rights"
@@ -868,9 +868,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-types"
-version = "0.1.21"
+version = "0.2.1"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "bd2a720c5014090ce6d4a120d760a058ccf664cf6102358181eb18ce7d6b5550"
+checksum = "a2a28f15b192101d996a066f0cff1ee14030be365207199745e065d0ddc110c6"
 dependencies = [
  "capnp",
  "caseless",
@@ -900,9 +900,9 @@ dependencies = [
 
 [[package]]
 name = "fs-object-model"
-version = "0.4.0"
+version = "0.5.1"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "850139134c5c801d4b23b676ade8856cd602e00ec7dc53735993471c7364f036"
+checksum = "2715f6e25352c86e436f3de04f37aa74fb2fbeee7fe0f688529459f03504695d"
 dependencies = [
  "chrono",
  "serde",
@@ -911,9 +911,9 @@ dependencies = [
 
 [[package]]
 name = "fs-objects"
-version = "0.4.0"
+version = "0.5.1"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "695c87da782e9236161a1ba1d757874b3cfadb946673b7573a3d45324eb85607"
+checksum = "4bb60849a52a6388804a25953933dd078adc46fb89057aac389c25e3e3e5f471"
 dependencies = [
  "async-trait",
  "base64",
@@ -979,9 +979,9 @@ dependencies = [
 
 [[package]]
 name = "fs-types"
-version = "0.1.21"
+version = "0.2.1"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "18667ed505fa9c5763543640dea81b9cc6a8ce48bb4d945664fa715bc6f489be"
+checksum = "85e9d3bf79c92ce61adfa7ad9eeeeca83f980963ae6d931be4981e5ab3ea877d"
 dependencies = [
  "fs-kernel-types",
 ]

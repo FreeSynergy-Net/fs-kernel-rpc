@@ -14,11 +14,11 @@ publish = ["freesynergy"]
 fs-trusted-path = { path = "../fs-trusted-path", version = "0.13.0", registry = "freesynergy" }
 # Versions from the registry `freesynergy` (ADR 0093, workflow bibliothek-fassung): taken by a range `0.N`, no `git`, no `rev`.
 # `ProviderName` (re-exported): from 0.1.6.
-fs-types = { version = "0.1.6", registry = "freesynergy" }
-fs-kernel-interfaces = { version = "0.7.17", registry = "freesynergy" }
+fs-types = { version = "0.2.1", registry = "freesynergy" }
+fs-kernel-interfaces = { version = "0.8", registry = "freesynergy" }
 # `KindSet`: which kinds a door publishes and a neighbour reads.
 fs-kernel-rights = { path = "../fs-kernel-rights", version = "0.13.0", registry = "freesynergy" }
-fs-objects = { version = "0.4", registry = "freesynergy" }
+fs-objects = { version = "0.5", registry = "freesynergy" }
 capnp = "0.27"
 capnp-rpc = "0.27"
 tokio = { version = "1", features = ["rt", "net", "sync", "macros", "signal", "time", "io-util"] }
@@ -47,6 +47,6 @@ windows-sys = { version = "0.61", features = [
 tempfile = "3"
 # The fake module "only the owner may change" and the sample persons (`owner::fake`) for tests/guarded.rs.
 # 0.6.1 in the tests: `offer@1.0.0`, the one form with `= parent`, for the tree tests.
-fs-kernel-interfaces = { version = "0.7.17", registry = "freesynergy", features = ["fake", "conformance"] }
+fs-kernel-interfaces = { version = "0.8", registry = "freesynergy", features = ["fake", "conformance"] }
 # The suite of the contract `module_v1` (run_conformance, FakeCore, FakeFixture) for tests/guarded_g8.rs; the same registry range as fs-kernel-interfaces.
-fs-kernel-module = { version = "0.7.17", registry = "freesynergy", features = ["fake"] }
+fs-kernel-module = { version = "0.8.0", registry = "freesynergy", features = ["fake"] }

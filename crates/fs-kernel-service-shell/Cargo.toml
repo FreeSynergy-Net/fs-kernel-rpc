@@ -10,8 +10,8 @@ publish = ["freesynergy"]
 
 [dependencies]
 fs-rpc = { path = "../fs-rpc", version = "0.13.0", registry = "freesynergy" }
-fs-kernel-interfaces = { version = "0.7.17", registry = "freesynergy" }
-fs-types = { version = "0.1.6", registry = "freesynergy" }
+fs-kernel-interfaces = { version = "0.8", registry = "freesynergy" }
+fs-types = { version = "0.2.1", registry = "freesynergy" }
 serde_json = "1"
 # The shipped asking times (`data/owner_watch.toml`), read once; `time` for the windows, `sync` for the one-shot answer of an ask.
 toml = { version = "0.8", default-features = false, features = ["parse"] }
@@ -25,7 +25,7 @@ capnp = { version = "0.27", optional = true }
 kit = ["fs-kernel-interfaces/fake", "dep:tempfile", "dep:capnp"]
 
 [dev-dependencies]
-fs-kernel-interfaces = { version = "0.7.17", registry = "freesynergy", features = ["fake"] }
+fs-kernel-interfaces = { version = "0.8", registry = "freesynergy", features = ["fake"] }
 fs-kernel-rights = { path = "../fs-kernel-rights" }
 tempfile = "3"
 

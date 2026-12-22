@@ -10,7 +10,7 @@ publish = ["freesynergy"]
 
 [dependencies]
 fs-trusted-path = { path = "../fs-trusted-path", version = "0.13.0", registry = "freesynergy" }
-fs-types = { version = "0.1", registry = "freesynergy" }
+fs-types = { version = "0.2.1", registry = "freesynergy" }
 capnp = "0.27"
 
 [dev-dependencies]
