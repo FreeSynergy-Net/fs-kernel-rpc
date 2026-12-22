@@ -37,7 +37,8 @@ impl ServedPipe {
         self
     }
 
-    /// When the connection was accepted.
+    /// When the connection was accepted (read by the tests; the caller reader takes the field itself).
+    #[cfg(test)]
     #[must_use]
     pub fn connected_at(&self) -> ConnectedAt {
         self.connected_at

@@ -66,7 +66,6 @@ fn my_pipe_name(path: &Path) -> io::Result<String> {
 #[derive(Debug)]
 pub struct BoundSocket {
     name: String,
-    path: PathBuf,
     next: Mutex<Option<NamedPipeServer>>,
 }
 
@@ -90,7 +89,6 @@ pub(super) async fn bind_socket(path: &Path) -> io::Result<BoundSocket> {
     })?;
     Ok(BoundSocket {
         name,
-        path: path.to_owned(),
         next: Mutex::new(Some(first)),
     })
 }
