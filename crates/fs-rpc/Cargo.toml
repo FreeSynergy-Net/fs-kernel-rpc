@@ -45,6 +45,8 @@ windows-sys = { version = "0.61", features = [
 ] }
 
 [dev-dependencies]
+# `Caller::made_up` for tests (feature `fake`, never in a release tree).
+fs-kernel-way = { path = "../fs-kernel-way", version = "0.14.4", registry = "freesynergy", features = ["fake"] }
 tempfile = "3"
 # `start_paused` for the rows of the pull deadline (no real sleep).
 tokio = { version = "1", features = ["test-util"] }

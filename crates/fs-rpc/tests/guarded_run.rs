@@ -7,7 +7,6 @@ mod guarded_profile_support;
 mod guarded_support;
 mod reach_support;
 mod typed_support;
-
 use crate::typed_support::keys;
 use fs_kernel_interfaces::module::{Actor, Refusal};
 use fs_kernel_interfaces::object::{Budget, DEPTH, Frame, Permit, ProfileRef, SECONDS, STEPS};
@@ -17,8 +16,7 @@ use fs_rpc::{PerConnection, Ports, Run, START_COMMAND, Seat};
 use guarded_profile_support::{guarded, permit, plain, ports, profile, seat, start};
 use guarded_support::client::{invoke, run};
 use guarded_support::{CREATE, SET, declaration};
-use std::rc::Rc;
-use std::time::Duration;
+use std::{rc::Rc, time::Duration};
 
 fn at() -> Utc {
     Utc::from_millis(0)
@@ -85,7 +83,7 @@ fn seconds_are_always_counted() {
 
 fn run_seat(ports: &Ports, of: &Rc<Run>) -> Seat {
     ports
-        .seat(&Caller::new("runalice", None), Some(of.clone()))
+        .seat(&Caller::made_up("runalice", None), Some(of.clone()))
         .expect("a seat")
 }
 
@@ -188,7 +186,7 @@ fn who_may_not_start_a_run() {
             ("go", lists(&[START_COMMAND], 10, 5)),
         ]);
         let bot = p
-            .seat(&Caller::new("runalice", None), None)
+            .seat(&Caller::made_up("runalice", None), None)
             .expect("a seat");
         let no = p
             .start_run(&bot, profile("go"), Frame::new("test", "a"), at())
@@ -209,17 +207,18 @@ fn a_run_seat_is_a_bot_and_belongs_to_its_person() {
     let p = ports(&[]);
     let alices = start("alice", "any");
     let seat = p
-        .seat(&Caller::new("alice", None), Some(alices.clone()))
+        .seat(&Caller::made_up("alice", None), Some(alices.clone()))
         .expect("a seat");
     assert_eq!(seat.context().actor(), Actor::Bot);
-    assert!(p.seat(&Caller::new("bob", None), Some(alices)).is_none());
+    let bob = Caller::made_up("bob", None);
+    assert!(p.seat(&bob, Some(alices)).is_none());
 }
 
 /// Two connections of the same person are not the same, and a connection that ended does not live.
 #[test]
 fn every_seat_has_its_own_living_connection() {
     let p = ports(&[]);
-    let alice = Caller::new("alice", None);
+    let alice = Caller::made_up("alice", None);
     let (one, two) = (
         p.seat(&alice, None).expect("a seat"),
         p.seat(&alice, None).expect("a seat"),
@@ -264,7 +263,7 @@ fn a_seat_given_to_the_form_door_is_the_same_connection() {
         let (g, _) = guarded(&[]);
         let shared = g
             .ports()
-            .seat(&Caller::new("alice", None), None)
+            .seat(&Caller::made_up("alice", None), None)
             .map(Rc::new)
             .expect("a seat");
         let form = g.connect_seat(Some(shared.clone()));
@@ -281,7 +280,7 @@ fn every_connection_of_a_run_door_is_a_run_seat() {
         let (g, _) = guarded(&[("writer", permit(&[CREATE], 1))]);
         let mut door = g.door(start("alice", "writer"));
         let open = |door: &mut fs_rpc::RunDoor<_>| {
-            let client = door.bootstrap(&Caller::new("alice", None));
+            let client = door.bootstrap(&Caller::made_up("alice", None));
             capnp::capability::FromClientHook::new(client.hook)
         };
         let (one, two) = (open(&mut door), open(&mut door));

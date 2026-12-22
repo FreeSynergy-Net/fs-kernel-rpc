@@ -100,7 +100,9 @@ impl Maker for TestMaker {
     fn make(&self, start: Start) -> LocalBoxFuture<'_, io::Result<Box<dyn Made>>> {
         Box::pin(async move {
             let door = self.door(&start);
-            let seat = door.ports().seat(&Caller::new("in-process", None), None);
+            let seat = door
+                .ports()
+                .seat(&Caller::made_up("in-process", None), None);
             let asker = door.linked(seat.map(Rc::new));
             if self.key == "a" {
                 let create = Command::new(kind("Note"), "Create", &key(CREATE));

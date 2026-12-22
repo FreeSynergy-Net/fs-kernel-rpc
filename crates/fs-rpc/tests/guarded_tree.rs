@@ -98,7 +98,7 @@ fn the_kit_rows_tc1_to_tc6_pass_over_the_wire() {
     run(async {
         let mut g = guarded(Rules, ports());
         let mut connect = |who: &str| -> form_source::Client {
-            FromClientHook::new(g.bootstrap(&Caller::new(who, None)).hook)
+            FromClientHook::new(g.bootstrap(&Caller::made_up(who, None)).hook)
         };
         let (owner, second) = (connect("owner"), connect("second"));
         let case = TreeCase::new(FORM, OFFER, "wide", "root", second);

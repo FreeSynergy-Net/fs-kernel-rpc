@@ -21,7 +21,7 @@ fn in_process() -> Router {
     let reader = door.reader_for(
         &name("packages"),
         &kinds(&[OFFER]),
-        &Caller::new("1000", None),
+        &Caller::made_up("1000", None),
     );
     let mut router = Router::new();
     router.add(Box::new(reader)).expect("one link");

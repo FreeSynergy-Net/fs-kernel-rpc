@@ -40,3 +40,14 @@ pub fn caller_of_server(pipe: &NamedPipeClient) -> Result<Caller, CallerError> {
     let (id, name) = sid::server_caller(pipe).map_err(CallerError::Credentials)?;
     Ok(Caller::new(id, name))
 }
+
+/// The caller this process is: its user (the SID of its token), as the system says it.
+#[must_use]
+pub fn own_caller() -> Option<Caller> {
+    let id = fs_kernel_trusted_path::windows::sid::me()
+        .ok()?
+        .user
+        .text()
+        .ok()?;
+    Some(Caller::new(id, None))
+}

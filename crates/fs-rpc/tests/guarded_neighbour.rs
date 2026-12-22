@@ -40,7 +40,7 @@ fn publisher(ports: Ports) -> Guarded<Store> {
 fn reader(g: &Guarded<Store>, reads: &[&str]) -> Reader {
     let reads = KindSet::of(reads.iter().map(|k| kind(k)));
     let holder = ProviderName::parse("test.packages").expect("a provider");
-    g.reader(&holder, &reads, &Caller::new("owner", None))
+    g.reader(&holder, &reads, &Caller::made_up("owner", None))
 }
 
 #[test]

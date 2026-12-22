@@ -30,7 +30,7 @@ impl Link {
     pub async fn open(self, g: &Held<Notes>, of: Option<Rc<Run>>) -> Open {
         match self {
             Self::LinkedIn => {
-                let caller = Caller::new("in-process", None);
+                let caller = Caller::made_up("in-process", None);
                 let client = match &of {
                     Some(r) => g.connect_run(&caller, r),
                     None => g.connect(&caller),
@@ -50,7 +50,7 @@ impl Link {
                     // The same wrapper (module, ports, clock) as the one the test holds: `Door` hands every connection to it.
                     None => serve(
                         socket,
-                        Door(g.connect(&Caller::new("on-socket", None))),
+                        Door(g.connect(&Caller::made_up("on-socket", None))),
                         until,
                     ),
                 }

@@ -51,7 +51,7 @@ async fn world_listing(actor: Actor, listed: Vec<&'static str>) -> (Held<Notes>,
 
 /// A connection of a run the person started.
 async fn of_run(g: &Held<Notes>) -> form_source::Client {
-    let by = g.ports().seat(&Caller::new("alice", None), None);
+    let by = g.ports().seat(&Caller::made_up("alice", None), None);
     let started = g
         .ports()
         .start_run(
@@ -62,7 +62,7 @@ async fn of_run(g: &Held<Notes>) -> form_source::Client {
         )
         .await
         .expect("started");
-    g.connect_run(&Caller::new("alice", None), &started)
+    g.connect_run(&Caller::made_up("alice", None), &started)
 }
 
 /// Everything a caller can read of the answer of a `revert`.

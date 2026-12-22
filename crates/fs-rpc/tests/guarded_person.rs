@@ -26,7 +26,7 @@ fn door() -> Held<Notes> {
 /// What a connection of `id` may write, over the capability and over the linked link.
 async fn writes(id: &str) -> (bool, bool) {
     let g = door();
-    let caller = Caller::new(id, None);
+    let caller = Caller::made_up(id, None);
     let wired = g.connect(&caller);
     let wired = !invoke_if(&wired, CREATE, "", &[("text", "x")], "")
         .await

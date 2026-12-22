@@ -56,7 +56,7 @@ impl Host {
 }
 
 pub(super) fn caller() -> Caller {
-    Caller::new("1000", None)
+    Caller::made_up("1000", None)
 }
 
 pub(super) fn name() -> AiName {

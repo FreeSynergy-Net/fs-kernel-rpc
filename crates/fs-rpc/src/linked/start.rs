@@ -27,7 +27,6 @@ use std::sync::Arc;
 use fs_kernel_types::Clock;
 
 use crate::clock::system_clock;
-use crate::transport::own_user_id;
 use crate::{
     ActorOfConnection, FixedPerson, PersonOfConnection, Ports, PrivateDataDir, Serving, Stop,
     Underway,
@@ -115,9 +114,7 @@ impl Start {
     /// [`with_ending`](Self::with_ending) of a service binary: those of its [`Serving`]. A service runs as its user, so the
     /// self caller is [`own_user_id`] unless the root said one; where the system does not say it, there is none.
     pub fn with_serving(mut self, serving: &Serving) -> Self {
-        self.self_caller = self
-            .self_caller
-            .or_else(|| own_user_id().map(|me| Caller::new(me, None)));
+        self.self_caller = self.self_caller.or_else(fs_kernel_way::own_caller);
         self.with_ending(serving.stop.clone(), serving.underway.clone())
     }
 

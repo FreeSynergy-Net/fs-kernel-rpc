@@ -174,7 +174,7 @@ async fn a_module_that_does_not_need_the_owner_gets_no_link() {
 
 #[test]
 fn a_module_that_needs_or_reads_nothing_gets_no_neighbour() {
-    let caller = Caller::new("1000", None);
+    let caller = Caller::made_up("1000", None);
     let some = KindSet::of([KindName::parse("Note").expect("a kind")]);
     for (needs, reads) in [(&[][..], &some), (&["a"][..], &KindSet::NONE)] {
         let router = neighbours_of("test.holder", needs, reads, &[], &caller).expect("a router");

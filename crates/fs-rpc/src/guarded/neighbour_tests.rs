@@ -22,7 +22,7 @@ fn ports() -> Ports {
 #[test]
 fn the_mark_is_on_a_neighbour_seat_and_on_no_other() {
     let ports = ports();
-    let caller = Caller::new("1000", None);
+    let caller = Caller::made_up("1000", None);
     let holder = ProviderName::parse("group").expect("a name");
     let neighbour = ports
         .neighbour_seat(&caller, &holder, Published::default())
@@ -40,7 +40,7 @@ fn the_mark_is_on_a_neighbour_seat_and_on_no_other() {
 #[tokio::test(flavor = "current_thread")]
 async fn no_run_starts_under_the_reserved_profile() {
     let ports = ports();
-    let caller = Caller::new("1000", None);
+    let caller = Caller::made_up("1000", None);
     let by = ports.seat(&caller, None).expect("a seat");
     let reserved = ProfileRef::named(NEIGHBOUR_READ).expect("a name");
     let at = Utc::from_millis(0);
@@ -60,7 +60,7 @@ async fn no_run_starts_under_the_reserved_profile() {
 #[tokio::test(flavor = "current_thread")]
 async fn a_run_seat_is_no_neighbour() {
     let ports = ports();
-    let caller = Caller::new("1000", None);
+    let caller = Caller::made_up("1000", None);
     let by = ports.seat(&caller, None).expect("a seat");
     let run = ports
         .start_run(

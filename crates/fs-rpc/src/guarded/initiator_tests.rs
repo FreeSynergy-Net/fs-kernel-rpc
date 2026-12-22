@@ -55,7 +55,7 @@ fn named(name: &str) -> ProfileRef {
 /// A grandchild of a first run started by `who`, every step by the real door.
 async fn grandchild(ports: &Ports, who: Initiator) -> Rc<Run> {
     let root = Run::first_for_test((person(ALICE), who), named("root"));
-    let caller = Caller::new("run", None);
+    let caller = Caller::made_up("run", None);
     let mut run = root;
     for step in ["child", "grandchild"] {
         let by = ports.seat(&caller, Some(run)).expect("a run seat");
@@ -74,7 +74,7 @@ async fn grandchild(ports: &Ports, who: Initiator) -> Rc<Run> {
 
 async fn refused_as(ports: &Ports, run: &Rc<Run>) -> Option<String> {
     let seat = ports
-        .seat(&Caller::new("run", None), Some(run.clone()))
+        .seat(&Caller::made_up("run", None), Some(run.clone()))
         .expect("a seat");
     let asked = ports
         .clears_declared(&seat, &declaration(), SET, Utc::from_millis(0))

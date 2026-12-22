@@ -49,7 +49,7 @@ fn module(name: &str) -> Option<Attested> {
 }
 
 fn caller() -> Caller {
-    Caller::new("1000", None)
+    Caller::made_up("1000", None)
 }
 
 async fn asked(ports: &Ports, seat: &super::Seat, key: &str) -> Result<(), Refusal> {

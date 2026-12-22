@@ -17,9 +17,6 @@ use super::Maker;
 use crate::{ActorOfConnection, AllBots, Attested};
 use fs_kernel_way::Caller;
 
-/// The word the system id of a linked connection says. No rule grants anything by it.
-pub(super) const IN_PROCESS: &str = "in-process";
-
 type Places = Box<dyn Fn(&str) -> PathBuf + Send>;
 type Actors = Arc<dyn ActorOfConnection + Send + Sync>;
 type Now = Arc<dyn Clock>;
@@ -71,19 +68,19 @@ impl Composition {
         self
     }
 
-    /// Every linked connection (redeemers too) carries `user_id` as its caller id instead of the word `in-process`, so what
+    /// Every linked connection (redeemers too) carries `caller` (its id) instead of the word `in-process`, so what
     /// is written is written by the same id as over a socket. The root passes it, usually
-    /// [`own_user_id`](crate::own_user_id). Every module is handed it as its [`Start::self_caller`](super::Start::self_caller);
+    /// [`own_caller`](fs_kernel_way::own_caller). Every module is handed it as its [`Start::self_caller`](super::Start::self_caller);
     /// without this call there is none. It makes nobody a person ([`with_link_actor`](Self::with_link_actor)).
-    pub fn as_os_user(mut self, user_id: impl Into<String>) -> Self {
-        self.own = Some(Caller::new(user_id, None));
+    pub fn as_os_user(mut self, caller: Caller) -> Self {
+        self.own = Some(caller);
         self
     }
 
     /// The caller of every linked connection: the user the root named, else the word `in-process`.
     pub(super) fn caller(&self) -> Caller {
         let own = self.own.clone();
-        own.unwrap_or_else(|| Caller::new(IN_PROCESS, None))
+        own.unwrap_or_else(Caller::in_process)
     }
 
     /// The actor object of the door of `provider`.

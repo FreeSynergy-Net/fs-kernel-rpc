@@ -20,7 +20,7 @@ impl CallerSource for Fake {
 
 /// A caller of THIS user (the door serves nobody else) that the system names `name`.
 fn me_as(name: &str) -> Fake {
-    Fake(Ok(Caller::new(
+    Fake(Ok(Caller::made_up(
         own_user_id().expect("this system knows its user"),
         Some(name.to_owned()),
     )))
@@ -28,7 +28,7 @@ fn me_as(name: &str) -> Fake {
 
 /// A caller that is not this user: the made-up id can never be the one of the process.
 fn another() -> Fake {
-    Fake(Ok(Caller::new("4000000001", Some("other".into()))))
+    Fake(Ok(Caller::made_up("4000000001", Some("other".into()))))
 }
 
 struct Nothing;
@@ -87,13 +87,13 @@ fn the_error_says_its_code_and_no_text_of_the_system() {
 /// A caller made by hand (a fake, a program's own use) has no pid: only the system's measurement on a connection gives one.
 #[test]
 fn a_made_up_caller_has_no_pid() {
-    assert_eq!(Caller::new("1000", None).pid(), None);
+    assert_eq!(Caller::made_up("1000", None).pid(), None);
     assert_eq!(me_as("me").caller().unwrap().pid(), None);
 }
 
 /// No image is proven for a caller made by hand, nor for one read from a Unix socket: "unknown" (fail closed), never a guess.
 #[test]
 fn a_made_up_caller_has_no_proven_peer_image() {
-    assert_eq!(Caller::new("1000", None).peer_image(), None);
+    assert_eq!(Caller::made_up("1000", None).peer_image(), None);
     assert_eq!(me_as("me").caller().unwrap().peer_image(), None);
 }

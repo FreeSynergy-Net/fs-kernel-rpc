@@ -29,6 +29,8 @@ capnp = { version = "0.27", optional = true }
 kit = ["fs-kernel-interfaces/fake", "dep:tempfile", "dep:capnp"]
 
 [dev-dependencies]
+# `Caller::made_up` for tests (feature `fake`, never in a release tree).
+fs-kernel-way = { path = "../fs-kernel-way", version = "0.14.4", registry = "freesynergy", features = ["fake"] }
 # `test-support`: a test folder stands in for the system places (tests only).
 fs-kernel-trusted-path = { path = "../fs-kernel-trusted-path", features = ["test-support"] }
 fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy", features = ["fake"] }

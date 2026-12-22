@@ -21,7 +21,7 @@ use guarded_support::client::{ports, run};
 use guarded_support::held::Held;
 
 fn linked_to<M: ModuleCore>(g: &Guarded<M>) -> Linked<M> {
-    let seat = g.ports().seat(&Caller::new("alice", None), None);
+    let seat = g.ports().seat(&Caller::made_up("alice", None), None);
     g.linked(Some(Rc::new(seat.expect("a seat"))))
 }
 

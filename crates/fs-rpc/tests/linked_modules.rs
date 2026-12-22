@@ -86,7 +86,7 @@ fn modules_share_a_thread_and_get_the_owner_of_the_one_source() {
 fn without_a_named_actor_a_link_is_a_bot() {
     for composition in [
         composition(),
-        composition().as_os_user(fs_rpc::own_user_id().unwrap()),
+        composition().as_os_user(fs_kernel_way::own_caller().unwrap()),
     ] {
         let (a, _) = source();
         let held = hold_linked(composition, registry(vec![a])).unwrap();
@@ -203,13 +203,12 @@ fn as_os_user_the_linked_caller_carries_the_id_the_root_passes() {
     let (a, _) = source();
     let ids = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let seen = ids.clone();
-    let composition = composition().as_os_user("4711").with_link_actor(
-        "a",
-        move |caller: &fs_kernel_way::Caller| {
+    let composition = composition()
+        .as_os_user(fs_kernel_way::Caller::made_up("4711", None))
+        .with_link_actor("a", move |caller: &fs_kernel_way::Caller| {
             seen.lock().unwrap().push(caller.id().to_owned());
             Actor::Person
-        },
-    );
+        });
     let held = hold_linked(composition, registry(vec![a])).unwrap();
     assert_eq!(create(&held["a"]), (false, 0));
     let ids = ids.lock().unwrap();

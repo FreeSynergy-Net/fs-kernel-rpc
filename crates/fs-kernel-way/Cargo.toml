@@ -20,11 +20,16 @@ tokio = { version = "1", default-features = false, features = ["io-util"] }
 # What the system says about a connection is read HERE and nowhere else (the setters of `Caller` are private): the stream readers
 # need tokio's sockets, only on the systems that have them (wasm32 keeps `io-util` alone).
 [target.'cfg(unix)'.dependencies]
+# The effective user id of this process (`own_caller`).
+rustix = { version = "1", features = ["process"] }
 tokio = { version = "1", default-features = false, features = ["io-util", "net"] }
 
 [target.'cfg(windows)'.dependencies]
 tokio = { version = "1", default-features = false, features = ["io-util", "net"] }
 
 [target.'cfg(unix)'.dev-dependencies]
-rustix = { version = "1", features = ["process"] }
 tokio = { version = "1", features = ["rt"] }
+
+[features]
+# `Caller::made_up`: a caller by hand, for TESTS only. Never default, never in a release tree (a tree row of this crate checks it).
+fake = []

@@ -48,7 +48,7 @@ pub fn ports() -> Ports {
 }
 
 pub fn connect<M: ModuleCore>(g: &mut Guarded<M>, who: &str) -> form_source::Client {
-    FromClientHook::new(g.bootstrap(&Caller::new(who, None)).hook)
+    FromClientHook::new(g.bootstrap(&Caller::made_up(who, None)).hook)
 }
 
 /// What a write answered.

@@ -70,7 +70,7 @@ fn who(name: &str) -> PersonRef {
 
 #[allow(clippy::unnecessary_wraps)] // the links take the `Option` of `Ports::seat`
 fn seat(owner: &Guarded<Tasks>, caller: &str, run: Option<Rc<Run>>) -> Option<Rc<Seat>> {
-    let seat = owner.ports().seat(&Caller::new(caller, None), run);
+    let seat = owner.ports().seat(&Caller::made_up(caller, None), run);
     Some(Rc::new(seat.expect("a seat")))
 }
 
@@ -291,6 +291,6 @@ async fn the_redeemer_of_another_module_sits_as_a_bot() {
     let world = world().await;
     let at_door = seat(&world.owner, "a", None).expect("seat");
     assert_eq!(at_door.context().actor(), Actor::Person);
-    let link = Redeemable::redeemer_for(&world.owner, AUDIENCE, &Caller::new("a", None));
+    let link = Redeemable::redeemer_for(&world.owner, AUDIENCE, &Caller::made_up("a", None));
     assert_eq!(link.actor(), Some(Actor::Bot));
 }

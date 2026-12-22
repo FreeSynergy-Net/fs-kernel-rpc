@@ -275,7 +275,7 @@ pub fn open(shelf: Shelf) -> (Rc<Seen>, form_source::Client, form_source::Client
     );
     let mut g = Guarded::new(shelf, ports);
     let mut connect = |who: &str| -> form_source::Client {
-        FromClientHook::new(g.bootstrap(&Caller::new(who, None)).hook)
+        FromClientHook::new(g.bootstrap(&Caller::made_up(who, None)).hook)
     };
     let (owner, second) = (connect("owner"), connect("second"));
     (seen, owner, second)

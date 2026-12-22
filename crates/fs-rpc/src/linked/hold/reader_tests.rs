@@ -58,7 +58,7 @@ fn list(names: &[&str]) -> ReaderList {
 }
 
 fn router_of(holder: &str, reads: &[&str], living: &[Living]) -> Router {
-    let caller = Caller::new("1000", None);
+    let caller = Caller::made_up("1000", None);
     neighbours_of(holder, &["notes"], &kinds(reads), living, &caller).expect("a router")
 }
 
@@ -196,7 +196,7 @@ fn holder(name: &str) -> crate::ProviderName {
 async fn the_door_gives_a_listed_holder_a_reader_and_an_unlisted_one_nothing() {
     use crate::Readable as _;
     let door = bare_door(list(&["group"]), false);
-    let caller = Caller::new("1000", None);
+    let caller = Caller::made_up("1000", None);
     let listed = door.reader_for(&holder("group"), &kinds(&["Note"]), &caller);
     assert!(!listed.is_empty());
     // The listed holder is answered by the module (any refusal it gives is the module's, not the door's `forbidden`).
@@ -221,7 +221,7 @@ async fn the_door_with_no_list_gives_nobody_a_reader() {
     let reader = door.reader_for(
         &holder("group"),
         &kinds(&["Note"]),
-        &Caller::new("1000", None),
+        &Caller::made_up("1000", None),
     );
     assert!(reader.is_empty());
     assert!(

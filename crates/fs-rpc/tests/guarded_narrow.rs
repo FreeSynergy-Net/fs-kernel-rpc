@@ -65,7 +65,7 @@ fn door_listing(list: &str) -> (Host, form_source::Client) {
         .with_ai_switch(move || on.get())
         .with_stop_ki(move || stop.get());
     let mut g = Guarded::new(Shelf::new(), ports).readable("Item", &ReadForms::new(SHELF, SHELF));
-    let client = FromClientHook::new(g.bootstrap(&Caller::new("owner", None)).hook);
+    let client = FromClientHook::new(g.bootstrap(&Caller::made_up("owner", None)).hook);
     (host, client)
 }
 

@@ -132,7 +132,7 @@ async fn started(me: Option<PersonRef>) -> Vec<Living> {
 }
 
 fn client(living: &mut [Living], key: &str) -> form_source::Client {
-    let caller = Caller::new("in-process", None);
+    let caller = Caller::made_up("in-process", None);
     let one = living.iter_mut().find(|l| l.key == key).expect("made");
     FromClientHook::new(one.module.bootstrap(&caller).hook)
 }
@@ -206,7 +206,7 @@ async fn o6_the_window_of_a_module_that_was_not_made_is_refused_too() {
     let mut living = started(None).await;
     let program =
         fs_kernel_interfaces::module::ProgramName::of_installed("calendars").expect("a name");
-    let caller = Caller::new("in-process", None);
+    let caller = Caller::made_up("in-process", None);
     let one = living.iter_mut().find(|l| l.key == "b").expect("b");
     let window = one
         .module

@@ -48,7 +48,7 @@ pub async fn suite(core: FakeCore) -> Report {
     let ports = Ports::new(|_: &Caller| Actor::Person, |_: &Caller| Some(person(OWNER)))
         .with_permits(Undoes(vec![REVERT_COMMAND, OPEN, PEOPLE_ONLY]));
     let mut g = Held::new(core, ports);
-    let by = g.ports().seat(&Caller::new("alice", None), None);
+    let by = g.ports().seat(&Caller::made_up("alice", None), None);
     let by = by.expect("a seat");
     let profile = ProfileRef::named("undo").expect("a name");
     let started = g
@@ -56,7 +56,7 @@ pub async fn suite(core: FakeCore) -> Report {
         .start_run(&by, profile, Frame::new("w", "i"), Utc::from_millis(0))
         .await
         .expect("started");
-    let other = g.connect_run(&Caller::new("alice", None), &started);
+    let other = g.connect_run(&Caller::made_up("alice", None), &started);
     let stranger = by.context().with_claimed(Claimed::new("stranger", "", ""));
     let case = PeopleOnlyCase::new(
         sample(PEOPLE_ONLY),

@@ -82,8 +82,7 @@ impl<S: ?Sized, I: ?Sized> SettingsService<S, I> {
             claimed_by: Some(Arc::new(crate::identity::log_claim)),
             now: Arc::new(system_now),
             persons: Arc::new(|c| Some(crate::identity::person_of(c))),
-            owner: fs_rpc::own_user_id()
-                .map(|id| crate::identity::person_of(&Caller::new(id, None))),
+            owner: fs_kernel_way::own_caller().map(|me| crate::identity::person_of(&me)),
             rights: Arc::new(NobodyLocks),
         }
     }

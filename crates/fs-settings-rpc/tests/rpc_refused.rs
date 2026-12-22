@@ -22,7 +22,7 @@ fn write(admin: &RpcInstanceAdmin, n: i64) {
 fn an_unusable_id_is_unknown_never_the_name() {
     for id in ["", "a b", "x/y", "bad id\n", "ü"] {
         for name in [Some("alice"), Some("urn:fs:os-user:1"), None] {
-            let caller = Caller::new(id, name.map(str::to_owned));
+            let caller = Caller::made_up(id, name.map(str::to_owned));
             assert!(!fs_settings_rpc::id_usable(id));
             assert_eq!(
                 fs_kernel_types::BasicValue::canonical(&fs_settings_rpc::actor_of(&caller)),
@@ -58,9 +58,9 @@ fn an_unusable_id_is_refused_with_a_code_and_a_log_line() {
         Faked {
             inner: svc.callers(),
             callers: vec![
-                Caller::new("", Some("alice".to_owned())),
-                Caller::new("a b/c", Some("bob".to_owned())),
-                Caller::new(carol.as_str(), Some("carol".to_owned())),
+                Caller::made_up("", Some("alice".to_owned())),
+                Caller::made_up("a b/c", Some("bob".to_owned())),
+                Caller::made_up(carol.as_str(), Some("carol".to_owned())),
             ],
             seen: 0,
         }
@@ -110,7 +110,7 @@ fn every_method_of_a_refused_hub_answers_the_code() {
     let shared = spy.clone();
     let server = serve_per(&tmp.path().join("i.sock"), move || Faked {
         inner: SettingsService::new_os_user_is_person(shared.clone(), Some(shared)).callers(),
-        callers: vec![Caller::new("", Some("alice".to_owned()))],
+        callers: vec![Caller::made_up("", Some("alice".to_owned()))],
         seen: 0,
     });
     let rt = tokio::runtime::Builder::new_current_thread()

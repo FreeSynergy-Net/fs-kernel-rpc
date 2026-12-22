@@ -51,7 +51,7 @@ impl DoorStart for Own {
     fn doors(&self, start: &Start) -> impl Future<Output = io::Result<Self::Doors>> {
         let ports = start.ports_with(|_: &Caller| Some(person(ME)));
         let actor = |id: String| {
-            let seat = ports.seat(&Caller::new(id, None), None);
+            let seat = ports.seat(&Caller::made_up(id, None), None);
             seat.map(|s| s.context().actor())
         };
         self.0.borrow_mut().push(Handed {

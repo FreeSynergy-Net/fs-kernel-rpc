@@ -161,7 +161,11 @@ pub fn guarded(rules: impl RightsRules + 'static, ports: Ports) -> Guarded<Store
 }
 
 pub fn link(g: &Guarded<Store>, who: &str) -> impl Link + use<> {
-    g.linked(g.ports().seat(&Caller::new(who, None), None).map(Rc::new))
+    g.linked(
+        g.ports()
+            .seat(&Caller::made_up(who, None), None)
+            .map(Rc::new),
+    )
 }
 
 pub fn ask(root: &str, depth: u32) -> TreeAsk {

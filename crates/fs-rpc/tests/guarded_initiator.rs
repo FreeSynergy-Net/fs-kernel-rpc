@@ -46,7 +46,7 @@ fn host() -> Ports {
 }
 
 fn caller(id: &str) -> Caller {
-    Caller::new(id, None)
+    Caller::made_up(id, None)
 }
 
 async fn detail(ports: &Ports, seat: &Seat, key: &str) -> Option<String> {

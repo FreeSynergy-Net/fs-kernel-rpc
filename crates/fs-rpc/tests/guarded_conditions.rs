@@ -89,7 +89,7 @@ async fn ask(stored: ConditionSpec, answer: Answer) -> (bool, Vec<Vec<Value>>, S
     let p: Ports = ports(&[("sealed", permit)]).with_conditions(conditions);
     let of = start("alice", "sealed");
     let seat = p
-        .seat(&Caller::new("runalice", None), Some(of.clone()))
+        .seat(&Caller::made_up("runalice", None), Some(of.clone()))
         .expect("a seat");
     let ok = p
         .clears_declared(&seat, &declaration(), CREATE, Utc::from_millis(0))

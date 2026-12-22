@@ -126,12 +126,12 @@ impl Permits for RunPermits {
 /// The connection of `who`: `bot` is a bot in a run (profile `run`, fixed here), `run` a run of the owner, `other` another person,
 /// everybody else the owner without a profile.
 pub fn connect<M: ModuleCore>(g: &mut Guarded<M>, who: &str) -> form_source::Client {
-    let caller = Caller::new(who, None);
+    let caller = Caller::made_up(who, None);
     if who == "bot" || who == "run" {
         // The owner starts the run at their own seat; the run's connection is `who`.
         let by = g
             .ports()
-            .seat(&Caller::new("owner", None), None)
+            .seat(&Caller::made_up("owner", None), None)
             .expect("the owner");
         let run = futures::executor::block_on(g.ports().start_run(
             &by,

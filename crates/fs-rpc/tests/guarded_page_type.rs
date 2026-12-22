@@ -80,7 +80,7 @@ fn a_linked_page_is_typed_by_its_kind_and_refuses_another_named_type() {
         let (g, _) = notes();
         let link = g.linked(
             g.ports()
-                .seat(&Caller::new("alice", None), None)
+                .seat(&Caller::made_up("alice", None), None)
                 .map(std::rc::Rc::new),
         );
         let mut q = PageQuery::default();

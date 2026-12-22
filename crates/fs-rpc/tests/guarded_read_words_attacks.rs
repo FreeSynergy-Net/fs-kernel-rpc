@@ -129,7 +129,7 @@ fn a_bot_without_a_profile_and_a_neighbour_send_no_read_word() {
         let g = people(ports().with_permits(NeighbourRead(NoPermits)))
             .publishes(published.clone(), People);
         let holder = ProviderName::parse("test.tasks").expect("a provider");
-        let neighbour = g.reader(&holder, &published, &Caller::new("owner", None));
+        let neighbour = g.reader(&holder, &published, &Caller::made_up("owner", None));
         let sent = neighbour.send(command(get("ada"))).await;
         assert_eq!(
             sent.err().map(|no| no.detail().to_owned()).as_deref(),

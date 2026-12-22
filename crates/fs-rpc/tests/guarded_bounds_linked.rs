@@ -38,7 +38,7 @@ fn notes() -> Held<Notes> {
 }
 
 fn linked_to<M: ModuleCore>(g: &Guarded<M>, who: &str) -> Linked<M> {
-    let seat = g.ports().seat(&Caller::new(who, None), None);
+    let seat = g.ports().seat(&Caller::made_up(who, None), None);
     g.linked(Some(Rc::new(seat.expect("a seat"))))
 }
 

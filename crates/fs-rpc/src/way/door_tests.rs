@@ -48,7 +48,7 @@ impl AsyncWrite for Told {
 impl Link for Told {
     fn caller(&self) -> Result<Caller, CallerError> {
         match &self.0 {
-            Some(id) => Ok(Caller::new(id.clone(), None)),
+            Some(id) => Ok(Caller::made_up(id.clone(), None)),
             None => Err(CallerError::Credentials(io::Error::other("no credentials"))),
         }
     }

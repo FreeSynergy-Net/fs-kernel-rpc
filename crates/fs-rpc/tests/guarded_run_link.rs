@@ -62,7 +62,7 @@ fn connect_run_stamps_the_run_mark() {
     run(async {
         let (g, _) = guarded(&[("work", permit(&[CREATE], 10))]);
         let started = start("alice", "work");
-        let c = g.connect_run(&Caller::new("runalice", None), &started);
+        let c = g.connect_run(&Caller::made_up("runalice", None), &started);
         assert!(!invoke(&c, CREATE, "", &[("text", "x")]).await.failed);
         let cx = g.core().applied.borrow()[0].clone();
         assert_eq!(cx.run_mark().expect("a mark").run().id(), started.id());
@@ -76,7 +76,7 @@ fn an_ended_run_refuses_new_links_and_calls_on_open_ones() {
         let (g, _) = guarded(&[("work", permit(&[CREATE], 10))]);
         let started = start("alice", "work");
         let open = g.connect_run_link(&started);
-        let open_run = g.connect_run(&Caller::new("runalice", None), &started);
+        let open_run = g.connect_run(&Caller::made_up("runalice", None), &started);
         assert!(!invoke(&open, CREATE, "", &[("text", "a")]).await.failed);
         started.end();
         let late = invoke(&open, CREATE, "", &[("text", "b")]).await;
@@ -88,7 +88,7 @@ fn an_ended_run_refuses_new_links_and_calls_on_open_ones() {
             invoke(&fresh, CREATE, "", &[("text", "c")]).await.status,
             403
         );
-        let fresh = g.connect_run(&Caller::new("runalice", None), &started);
+        let fresh = g.connect_run(&Caller::made_up("runalice", None), &started);
         assert_eq!(
             invoke(&fresh, CREATE, "", &[("text", "c")]).await.status,
             403
@@ -194,10 +194,10 @@ fn run_link_is_not_on_the_listener_path() {
         let (g, _) = guarded(&[("work", permit(&[CREATE], 10))]);
         let started = start("alice", "work");
         let mut door = g.door(started.clone());
-        let client = door.bootstrap(&Caller::new("runalice", None));
+        let client = door.bootstrap(&Caller::made_up("runalice", None));
         let client = capnp::capability::FromClientHook::new(client.hook);
         assert!(!invoke(&client, CREATE, "", &[("text", "x")]).await.failed);
-        let plain = g.connect(&Caller::new("alice", None));
+        let plain = g.connect(&Caller::made_up("alice", None));
         assert!(!invoke(&plain, CREATE, "", &[("text", "y")]).await.failed);
         let seen = g.core().applied.borrow().clone();
         assert_eq!(seen.len(), 2);

@@ -27,7 +27,7 @@ fn connect_is_bootstrap_the_same_context() {
     run(async {
         let (mut g, _) = notes();
         let by_boot = connect(&mut g, "alice");
-        let by_connect = g.connect(&Caller::new("alice", None));
+        let by_connect = g.connect(&Caller::made_up("alice", None));
         for client in [&by_boot, &by_connect] {
             let w = invoke(client, CREATE, "", &[("text", "hi")]).await;
             assert!(!w.failed, "{w:?}");
@@ -37,7 +37,7 @@ fn connect_is_bootstrap_the_same_context() {
         assert_eq!(cxs[0].person(), cxs[1].person());
         assert_eq!(*cxs[1].person(), person(ALICE));
         // No known person: refused on both paths.
-        let nobody = g.connect(&Caller::new("nobody", None));
+        let nobody = g.connect(&Caller::made_up("nobody", None));
         assert_eq!(
             invoke(&nobody, CREATE, "", &[("text", "x")]).await.status,
             403
@@ -73,7 +73,7 @@ fn with_form_source_routes_both_contracts() {
         let (g, _) = notes();
         let hits = Rc::new(Cell::new(0));
         let other: change_sink::Client = capnp_rpc::new_client(Flag(hits.clone()));
-        let both = with_form_source(other.client, g.connect(&Caller::new("alice", None)));
+        let both = with_form_source(other.client, g.connect(&Caller::made_up("alice", None)));
         // The one capability, cast to each contract.
         let as_form: form_source::Client = FromClientHook::new(both.hook.add_ref());
         let as_other: change_sink::Client = FromClientHook::new(both.hook.add_ref());
@@ -95,9 +95,12 @@ fn with_form_source_routes_both_contracts() {
 fn local_person_gives_every_caller_the_owner_and_no_me_is_no_start() {
     let owner = person(ALICE);
     let p = LocalPerson::new(&FixedOwner(owner.clone())).expect("owner");
-    assert_eq!(p.person(&Caller::new("1000", None)), Some(owner.clone()));
     assert_eq!(
-        p.person(&Caller::new("anyone", Some("x".to_owned()))),
+        p.person(&Caller::made_up("1000", None)),
+        Some(owner.clone())
+    );
+    assert_eq!(
+        p.person(&Caller::made_up("anyone", Some("x".to_owned()))),
         Some(owner)
     );
     let no_me = OwnerProblem::NoMe {
@@ -113,14 +116,17 @@ fn os_user_is_person_only_for_the_own_id() {
     use fs_kernel_interfaces::module::Actor;
     let port = OsUserIsPerson;
     let me = fs_rpc::own_user_id().expect("own id");
-    assert_eq!(port.actor(&Caller::new(me.as_str(), None)), Actor::Person);
+    assert_eq!(
+        port.actor(&Caller::made_up(me.as_str(), None)),
+        Actor::Person
+    );
     for other in [
         format!("{me}0"),
         "S-1-5-21-1.2_3".into(),
         "in-process".into(),
         String::new(),
     ] {
-        assert_eq!(port.actor(&Caller::new(other, None)), Actor::Bot);
+        assert_eq!(port.actor(&Caller::made_up(other, None)), Actor::Bot);
     }
     assert!(id_usable("alice-1") && !id_usable("") && !id_usable("a/b"));
 }

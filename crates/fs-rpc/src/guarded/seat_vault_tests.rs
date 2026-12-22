@@ -22,7 +22,7 @@ use crate::typed_support::facts;
 use fs_kernel_way::Caller;
 
 fn caller() -> Caller {
-    Caller::new("1000", None)
+    Caller::made_up("1000", None)
 }
 
 fn stamp(seat: &Seat) -> Stamped {

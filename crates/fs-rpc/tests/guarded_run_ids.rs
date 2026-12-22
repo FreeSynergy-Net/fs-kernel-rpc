@@ -40,13 +40,15 @@ fn runs_are_named_by_the_source_of_their_door() {
             format!("mine-{}", n.get())
         });
         let at = Utc::from_millis(0);
-        let by = p.seat(&Caller::new("alice", None), None).expect("a person");
+        let by = p
+            .seat(&Caller::made_up("alice", None), None)
+            .expect("a person");
         let first = p
             .start_run(&by, profile("any"), Frame::new("test", "a"), at)
             .await
             .expect("a run");
         let by = p
-            .seat(&Caller::new("runalice", None), Some(first.clone()))
+            .seat(&Caller::made_up("runalice", None), Some(first.clone()))
             .expect("a seat");
         let kid = p
             .start_run(&by, profile("any"), Frame::new("test", "b"), at)

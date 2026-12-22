@@ -26,7 +26,7 @@ use guarded_support::{CREATE, Notes, Rules, SET};
 type Door = Held<Notes>;
 
 fn linked(g: &Door, who: &str) -> Linked<Shared<Notes>> {
-    let seat = g.ports().seat(&Caller::new(who, None), None);
+    let seat = g.ports().seat(&Caller::made_up(who, None), None);
     g.linked(seat.map(Rc::new))
 }
 

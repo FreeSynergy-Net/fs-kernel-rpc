@@ -48,7 +48,7 @@ fn may_holds_declared_keys_only() {
         let record = page.get_records().expect("records").get(0);
         assert_eq!(words(record.get_may().expect("may")), [DO], "the record");
 
-        let seat = g.ports().seat(&Caller::new("alice", None), None);
+        let seat = g.ports().seat(&Caller::made_up("alice", None), None);
         let link = g.linked(seat.map(Rc::new));
         let mut query = PageQuery::default();
         query.form = "odd@1.0.0".into();
@@ -99,7 +99,7 @@ fn the_ports_do_not_hand_on_a_half_filled_refusal() {
     run(async {
         let ports = ports().with_permits(Store);
         let at = Utc::from_millis(0);
-        let me = Caller::new("alice", None);
+        let me = Caller::made_up("alice", None);
         let by = ports.seat(&me, None).expect("a seat");
         let first =
             |name: &'static str| ports.start_run(&by, profile(name), Frame::new("w", name), at);

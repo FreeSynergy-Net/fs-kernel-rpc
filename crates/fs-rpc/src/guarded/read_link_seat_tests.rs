@@ -52,7 +52,7 @@ fn holder() -> ProviderName {
 }
 
 fn caller() -> Caller {
-    Caller::new("1000", Some("reader-own-key".to_owned()))
+    Caller::made_up("1000", Some("reader-own-key".to_owned()))
 }
 
 fn read_seat(ports: &Ports, published: Published) -> Seat {

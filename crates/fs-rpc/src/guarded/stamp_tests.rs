@@ -44,7 +44,7 @@ fn one_command_makes_one_stamp_and_the_module_gets_it() {
         let ports = Ports::new(|_: &Caller| Actor::Person, |_: &Caller| Some(person(ALICE)))
             .with_permits(Lists);
         let g = Guarded::new(Notes::new(Rules::default()), ports);
-        let me = Caller::new("a", None);
+        let me = Caller::made_up("a", None);
         let by = g.ports().seat(&me, None).expect("seat");
         let of = g
             .ports()
@@ -83,7 +83,10 @@ async fn run_seat() -> (Guarded<Notes>, std::rc::Rc<super::Run>) {
     let ports = Ports::new(|_: &Caller| Actor::Person, |_: &Caller| Some(person(ALICE)))
         .with_permits(Lists);
     let g = Guarded::new(Notes::new(Rules::default()), ports);
-    let by = g.ports().seat(&Caller::new("a", None), None).expect("seat");
+    let by = g
+        .ports()
+        .seat(&Caller::made_up("a", None), None)
+        .expect("seat");
     let of = g
         .ports()
         .start_run(
@@ -119,7 +122,7 @@ fn the_wrappers_own_words_are_stamped_from_its_declaration() {
         let (g, of) = run_seat().await;
         let seat = g
             .ports()
-            .seat(&Caller::new("a", None), Some(of))
+            .seat(&Caller::made_up("a", None), Some(of))
             .expect("seat");
         MADE.with_borrow_mut(Vec::clear);
         for word in [READ_COMMAND, WATCH_COMMAND, REVERT_COMMAND, START_COMMAND] {
@@ -145,7 +148,10 @@ fn the_wrappers_own_words_are_stamped_from_its_declaration() {
 fn a_contract_door_takes_the_module_declaration_or_serves_nothing() {
     run(async {
         let (g, _) = run_seat().await;
-        let person = g.ports().seat(&Caller::new("a", None), None).expect("seat");
+        let person = g
+            .ports()
+            .seat(&Caller::made_up("a", None), None)
+            .expect("seat");
         let declared = declaration();
         let at = Utc::from_millis(0);
         MADE.with_borrow_mut(Vec::clear);
@@ -176,7 +182,10 @@ fn a_contract_door_takes_the_module_declaration_or_serves_nothing() {
 fn a_contract_door_serves_no_command_that_must_see() {
     run(async {
         let (g, _) = run_seat().await;
-        let person = g.ports().seat(&Caller::new("a", None), None).expect("seat");
+        let person = g
+            .ports()
+            .seat(&Caller::made_up("a", None), None)
+            .expect("seat");
         let declared = Declaration::of(vec![
             facts(CREATE, "Note", "Create"),
             facts(SET, "Note", "Update").seeing("target", "kind"),

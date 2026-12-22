@@ -10,6 +10,9 @@ use std::io;
 
 use fs_kernel_trusted_path::{ConnectedAt, ImagePath};
 
+/// The id of the caller of a module that runs inside the program of its door.
+pub const IN_PROCESS: &str = "in-process";
+
 /// Who is on the other end: what the system says about the process that opened the connection.
 /// Pattern: Value object - equal by what it holds (id, name, pid), no identity of its own, never changed after the transport made it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -22,9 +25,10 @@ pub struct Caller {
 }
 
 impl Caller {
-    /// A caller by the system's id and, if the system knows it, name.
+    /// A caller by the system's id and, if the system knows it, name. Only the readers of this crate make one from what the
+    /// system measured; nobody outside can make one up (see [`Caller::made_up`] for tests, and [`Caller::in_process`]).
     #[must_use]
-    pub fn new(id: impl Into<String>, name: Option<String>) -> Self {
+    pub(crate) fn new(id: impl Into<String>, name: Option<String>) -> Self {
         Self {
             id: id.into(),
             name,
@@ -32,6 +36,20 @@ impl Caller {
             connected_at: None,
             peer_image: None,
         }
+    }
+
+    /// A caller made up by hand, for tests ONLY: feature `fake`, never on in a release tree (a tree row checks it).
+    #[cfg(feature = "fake")]
+    #[must_use]
+    pub fn made_up(id: impl Into<String>, name: Option<String>) -> Self {
+        Self::new(id, name)
+    }
+
+    /// The caller of a module that runs inside the program of its door: no operating-system user, the fixed id [`IN_PROCESS`]. It
+    /// is never the id of an OS user, so no rule that compares with the owner ever takes it for one.
+    #[must_use]
+    pub fn in_process() -> Self {
+        Self::new(IN_PROCESS, None)
     }
 
     /// The same caller with the process id the system measured on the connection. Only the readers of this crate call it (not

@@ -34,6 +34,8 @@ futures = "0.3"
 rustix = { version = "1", features = ["process"] }
 
 [dev-dependencies]
+# `Caller::made_up` for tests (feature `fake`, never in a release tree).
+fs-kernel-way = { path = "../fs-kernel-way", version = "0.14.4", registry = "freesynergy", features = ["fake"] }
 # The frame of the suites (repo fs-kernel-types).
 fs-conformance = { version = "0.1", registry = "freesynergy" }
 tempfile = "3"

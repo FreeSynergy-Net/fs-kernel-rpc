@@ -26,7 +26,7 @@ use guarded_support::{CREATE, Notes, declaration};
 type Door = Held<Notes>;
 
 async fn linked_detail_page(g: &Door) -> String {
-    let seat = g.ports().seat(&Caller::new("alice", None), None);
+    let seat = g.ports().seat(&Caller::made_up("alice", None), None);
     let mut query = PageQuery::default();
     "notes@1.0.0".clone_into(&mut query.form);
     let page = g.linked(seat.map(Rc::new)).page(&kind("Note"), query).await;
@@ -40,7 +40,7 @@ async fn details(g: &Door, c: &form_source::Client) -> [String; 4] {
     let answer = req.send().promise.await.expect("answered");
     let problem = answer.get().unwrap().get_problem().unwrap();
     let invoke = problem.get_detail().unwrap().to_string().unwrap();
-    let seat = g.ports().seat(&Caller::new("alice", None), None);
+    let seat = g.ports().seat(&Caller::made_up("alice", None), None);
     let send = g
         .linked(seat.map(Rc::new))
         .send(Command::new(kind("Note"), "Create", &key(CREATE)))
@@ -105,7 +105,7 @@ fn s8_the_ports_bound_the_detail_too() {
     run(async {
         let ports = ports().with_permits(Long);
         let at = Utc::from_millis(0);
-        let me = Caller::new("alice", None);
+        let me = Caller::made_up("alice", None);
         let by = ports.seat(&me, None).expect("a seat");
         let first = |name: &'static str| {
             let profile = ProfileRef::named(name).expect("a name");

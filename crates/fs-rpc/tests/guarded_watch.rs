@@ -95,7 +95,7 @@ fn a_run_seat_is_not_cleared_for_change_watch() {
         let (g, _) = notes();
         let seat = g
             .ports()
-            .seat(&Caller::new("x", None), Some(start("alice", "reader")))
+            .seat(&Caller::made_up("x", None), Some(start("alice", "reader")))
             .expect("seat");
         let no = g
             .ports()

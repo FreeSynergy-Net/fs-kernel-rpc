@@ -145,7 +145,7 @@ fn a_stamp_without_a_handler_makes_no_unit_and_echoes_nothing() {
         let (spy, g) = world(Actor::Person);
         let seat = g
             .ports()
-            .seat(&Caller::new("alice", None), None)
+            .seat(&Caller::made_up("alice", None), None)
             .expect("seat");
         let by_hand =
             fs_kernel_interfaces::object::Command::new(kind("Note"), "Create", &key("note.secret"))
@@ -198,7 +198,10 @@ fn a_people_only_command_is_not_taken_back_by_a_bot_or_a_run() {
         let ports = Ports::new(|_: &Caller| Actor::Person, |_: &Caller| Some(person(OWNER)))
             .with_permits(Lists);
         let g = Guarded::new(core, ports);
-        let by = g.ports().seat(&Caller::new("a", None), None).expect("seat");
+        let by = g
+            .ports()
+            .seat(&Caller::made_up("a", None), None)
+            .expect("seat");
         let started = g
             .ports()
             .start_run(
@@ -209,7 +212,7 @@ fn a_people_only_command_is_not_taken_back_by_a_bot_or_a_run() {
             )
             .await
             .expect("started");
-        let of_run = g.connect_run(&Caller::new("a", None), &started);
+        let of_run = g.connect_run(&Caller::made_up("a", None), &started);
         assert_eq!(revert(&of_run).await, (true, 403));
         let rules_asked = spy.asked.lock().unwrap().len();
         assert_eq!(rules_asked, 1, "the rules let the run through");
@@ -234,7 +237,7 @@ fn an_owner_service_makes_a_person_of_its_own_os_user_only() {
         let mut service = OwnerService::new(core, person(OWNER));
         let me = own_user_id().expect("the system says who runs the test");
         let mut ask = |id: &str| -> fs_kernel_interfaces::formsource_capnp::form_source::Client {
-            FromClientHook::new(service.bootstrap(&Caller::new(id, None)).hook)
+            FromClientHook::new(service.bootstrap(&Caller::made_up(id, None)).hook)
         };
         for stranger in [format!("{me}0"), "in-process".to_owned(), String::new()] {
             let no = invoke_if(&ask(&stranger), CREATE, "", &[], "").await;

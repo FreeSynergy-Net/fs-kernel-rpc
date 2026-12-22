@@ -27,7 +27,7 @@ fn serving() -> Serving {
 }
 
 fn own() -> Caller {
-    Caller::new(own_user_id().expect("the system says who runs this"), None)
+    Caller::made_up(own_user_id().expect("the system says who runs this"), None)
 }
 
 #[test]
@@ -37,7 +37,7 @@ fn a_start_nobody_told_has_no_self_caller() {
 
 #[test]
 fn the_root_hands_it_in() {
-    let me = Caller::new("4711", None);
+    let me = Caller::made_up("4711", None);
     assert_eq!(
         start().with_self_caller(me.clone()).self_caller(),
         Some(&me)
@@ -58,7 +58,7 @@ fn a_service_gets_the_own_user_and_it_is_a_person() {
 
 #[test]
 fn serving_keeps_what_the_root_said_in_either_order() {
-    let me = Caller::new("4711", None);
+    let me = Caller::made_up("4711", None);
     let before = start()
         .with_self_caller(me.clone())
         .with_serving(&serving());
@@ -82,9 +82,9 @@ fn it_makes_nobody_a_person() {
 fn every_linked_module_gets_the_user_the_root_named() {
     let (a, seen_a) = source();
     let (b, seen_b) = maker("b", &["a"]);
-    let root = composition().as_os_user("4711");
+    let root = composition().as_os_user(fs_kernel_way::Caller::made_up("4711", None));
     drop(hold_linked(root, registry(vec![a, b])).unwrap());
-    let me = Some(Caller::new("4711", None));
+    let me = Some(Caller::made_up("4711", None));
     assert_eq!(*seen_a.self_caller.lock().unwrap(), me);
     assert_eq!(*seen_b.self_caller.lock().unwrap(), me);
 }

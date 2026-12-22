@@ -48,7 +48,7 @@ fn the_root_can_hand_a_door_only_through_with_vault_door() {
 fn every_linked_module_is_made_with_the_null_object() {
     let (a, seen_a) = source();
     let (b, seen_b) = maker("b", &["a"]);
-    let root = composition().as_os_user("4711");
+    let root = composition().as_os_user(fs_kernel_way::Caller::made_up("4711", None));
     drop(hold_linked(root, registry(vec![a, b])).unwrap());
     assert_eq!(*seen_a.vault_door_gives_nothing.lock().unwrap(), Some(true));
     assert_eq!(*seen_b.vault_door_gives_nothing.lock().unwrap(), Some(true));

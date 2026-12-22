@@ -58,7 +58,7 @@ fn world(actor: Actor) -> (Held<Notes>, Rules) {
 }
 
 async fn started(g: &Held<Notes>, frames: &[(&str, &str)]) -> Rc<Run> {
-    let me = Caller::new("starter", None);
+    let me = Caller::made_up("starter", None);
     let mut run: Option<Rc<Run>> = None;
     for (workflow, input) in frames {
         // The first run is started by the person at their own seat, every next one by the run before it.
@@ -229,7 +229,7 @@ fn the_door_asks_the_clock_of_its_ports() {
         let ports = Ports::new(|_: &Caller| Actor::Person, |_: &Caller| Some(person(ALICE)))
             .with_clock(guarded_support::clock::StepClock::at(4711).shared());
         let g = Held::new(Notes::new(Rules::default()), ports);
-        let c = g.connect(&Caller::new("me", None));
+        let c = g.connect(&Caller::made_up("me", None));
         assert!(!invoke_if(&c, CREATE, "", &[("text", "x")], "").await.failed);
         let sent = g.core().sent.borrow();
         assert_eq!(sent[0].at(), Utc::from_millis(4711));

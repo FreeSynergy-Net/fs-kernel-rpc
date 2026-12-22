@@ -26,7 +26,7 @@ fn held(rules: &Rules, who: &'static str) -> Hold {
     hold_in_process("test", move || {
         let ports = Ports::new(|_: &Caller| Actor::Person, FixedPerson(person(who)));
         let mut g = Guarded::new(Notes::new(rules), ports);
-        g.bootstrap(&Caller::new("in-process", None))
+        g.bootstrap(&Caller::in_process())
     })
     .unwrap()
 }

@@ -224,7 +224,7 @@ async fn writes(c: &form_source::Client) -> Vec<(&'static str, Left)> {
 /// Every call of the wire that can end in a refusal of the module. `blob` is not one: whatever the module says there
 /// leaves as the ONE refusal of `blob` ([`refused_blob`]).
 pub async fn exits(g: &Held<Odd>) -> Vec<(&'static str, Left)> {
-    let door = g.connect(&Caller::new("alice", None));
+    let door = g.connect(&Caller::made_up("alice", None));
     let c: form_source::Client = FromClientHook::new(door.client.hook);
     let mut out = writes(&c).await;
     let mut req = c.page_request();
@@ -243,7 +243,7 @@ pub async fn exits(g: &Held<Odd>) -> Vec<(&'static str, Left)> {
 
 /// The text of the refusal of a `blob`.
 pub async fn refused_blob(g: &Held<Odd>) -> String {
-    let door = g.connect(&Caller::new("alice", None));
+    let door = g.connect(&Caller::made_up("alice", None));
     let c: form_source::Client = FromClientHook::new(door.client.hook);
     let mut req = c.blob_request();
     req.get().set_record("r1");
@@ -253,7 +253,7 @@ pub async fn refused_blob(g: &Held<Odd>) -> String {
 
 /// The same module over the linked link.
 pub async fn linked_exits(g: &Held<Odd>) -> Vec<(&'static str, Left)> {
-    let seat = g.ports().seat(&Caller::new("alice", None), None);
+    let seat = g.ports().seat(&Caller::made_up("alice", None), None);
     let link = g.linked(seat.map(Rc::new));
     let left = |r: Refusal| Left {
         kind: r.kind().key().to_owned(),

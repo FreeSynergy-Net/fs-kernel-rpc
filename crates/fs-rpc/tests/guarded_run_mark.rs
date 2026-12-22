@@ -80,10 +80,10 @@ fn the_stamp_changes_no_answer() {
 fn only_a_run_connection_carries_a_mark() {
     run(async {
         let (g, _) = guarded(&[("work", permit(&[CREATE], 10))]);
-        let own = g.connect(&Caller::new("alice", None));
+        let own = g.connect(&Caller::made_up("alice", None));
         assert!(!invoke(&own, CREATE, "", &[("text", "a")]).await.failed);
         let started = start("alice", "work");
-        let via = g.connect_run(&Caller::new("runalice", None), &started);
+        let via = g.connect_run(&Caller::made_up("runalice", None), &started);
         let link = g.connect_run_link(&started);
         for client in [&via, &link] {
             assert!(!invoke(client, CREATE, "", &[("text", "b")]).await.failed);

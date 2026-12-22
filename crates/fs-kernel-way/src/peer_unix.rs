@@ -24,6 +24,15 @@ fn passwd_name(passwd: &str, uid: u32) -> Option<String> {
     })
 }
 
+/// The caller this process is: its effective user id, as the system says it (no passwd read: the id only).
+#[must_use]
+pub fn own_caller() -> Option<Caller> {
+    Some(Caller::new(
+        rustix::process::geteuid().as_raw().to_string(),
+        None,
+    ))
+}
+
 impl CallerSource for UnixStream {
     fn caller(&self) -> Result<Caller, CallerError> {
         let cred = self.peer_cred().map_err(CallerError::Credentials)?;

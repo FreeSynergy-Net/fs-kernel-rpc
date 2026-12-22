@@ -181,7 +181,7 @@ fn w6_a_door_that_forgets_to_override_gives_the_window_nothing() {
     let door = Guarded::new(Notes::new(Rules::default()), ports).with_attested(Attested::Module(
         ProviderName::parse("group").expect("a name"),
     ));
-    let caller = Caller::new("1000", None);
+    let caller = Caller::made_up("1000", None);
     let window = Forgetful(door).window(&caller, Attested::Program(program()));
     assert!(window.is_none());
 }

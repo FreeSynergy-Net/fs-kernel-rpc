@@ -101,7 +101,7 @@ where
         let caller = self
             .sender
             .id
-            .map_or_else(|| real.clone(), |id| Caller::new(id, None));
+            .map_or_else(|| real.clone(), |id| Caller::made_up(id, None));
         if self.sender.run.is_some() {
             return self.inner.connect_run(&caller, &started(real));
         }

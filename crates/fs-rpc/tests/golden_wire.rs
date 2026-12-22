@@ -41,7 +41,7 @@ fn notes(who: &str) -> Wire {
         Notes::new(Rules::default()),
         guarded_support::client::ports(),
     );
-    over_wire(g.bootstrap(&Caller::new(who, None)))
+    over_wire(g.bootstrap(&Caller::made_up(who, None)))
 }
 
 /// The shelf door, one person; the allow list of the AI seat is `shelf.list`. `stop` is the STOP KI of the host.
@@ -54,7 +54,7 @@ fn shelf(stop: Rc<Cell<bool>>) -> Wire {
         .with_ai_switch(|| true)
         .with_stop_ki(move || stop.get());
     let mut g = Guarded::new(Shelf::new(), ports).readable("Item", &ReadForms::new(SHELF, SHELF));
-    over_wire(g.bootstrap(&Caller::new("owner", None)))
+    over_wire(g.bootstrap(&Caller::made_up("owner", None)))
 }
 
 async fn narrow(from: &form_source::Client, name: &str) -> capnp::Result<form_source::Client> {
@@ -139,7 +139,7 @@ fn golden_refusal_forbidden_denied() {
         let rules = Rules::default();
         *rules.ruling.lock().unwrap() = Some(Ruling::Nothing);
         let mut g = Held::new(Notes::new(rules), guarded_support::client::ports());
-        let wire = over_wire(g.bootstrap(&Caller::new("alice", None)));
+        let wire = over_wire(g.bootstrap(&Caller::made_up("alice", None)));
         invoke_if(&wire.client, UNLISTED, "r1", &[]).await;
         wire.matches_refusal("refusal_forbidden_denied", "denied")
             .await;
@@ -225,7 +225,7 @@ fn golden_refusal_forbidden_ai_read_only() {
             .with_ai_switch(|| true)
             .with_stop_ki(|| false);
         let mut g = Held::new(Notes::new(Rules::default()), ports);
-        let wire = over_wire(g.bootstrap(&Caller::new("alice", None)));
+        let wire = over_wire(g.bootstrap(&Caller::made_up("alice", None)));
         let narrowed = narrow(&wire.client, AI).await.expect("narrowed");
         invoke_if(&narrowed, CREATE, "", &[("text", "x")]).await;
         wire.matches_refusal("refusal_forbidden_ai_read_only", "ai-read-only")

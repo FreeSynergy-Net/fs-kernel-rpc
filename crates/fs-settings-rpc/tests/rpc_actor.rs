@@ -41,7 +41,7 @@ fn forged_and_empty_by_do_not_change_the_actor() {
         // a caller who is NOT the service's user, as a transport that admits others would name
         Faked {
             inner: svc.callers(),
-            callers: vec![Caller::new("4242", Some("other".to_owned()))],
+            callers: vec![Caller::made_up("4242", Some("other".to_owned()))],
             seen: 0,
         }
     });
@@ -87,8 +87,8 @@ fn each_connection_gets_its_own_caller() {
             svc.callers()
         },
         callers: vec![
-            Caller::new("1001", Some("alice".to_owned())),
-            Caller::new("1002", None),
+            Caller::made_up("1001", Some("alice".to_owned())),
+            Caller::made_up("1002", None),
         ],
         seen: 0,
     });
@@ -127,7 +127,7 @@ fn a_foreign_caller_is_no_person_by_the_shape_of_its_id() {
         svc.rights = Arc::new(support::AnyAdmin);
         Faked {
             inner: svc.callers(),
-            callers: vec![Caller::new("in-process", None)],
+            callers: vec![Caller::made_up("in-process", None)],
             seen: 0,
         }
     });
@@ -140,7 +140,7 @@ fn a_foreign_caller_is_no_person_by_the_shape_of_its_id() {
 /// The actor comes from `Caller::id` only: the name is display, a name that looks like another id changes nothing.
 #[test]
 fn the_actor_is_the_id_not_the_name() {
-    let caller = Caller::new("77", Some("urn:fs:os-user:1".to_owned()));
+    let caller = Caller::made_up("77", Some("urn:fs:os-user:1".to_owned()));
     assert_eq!(
         fs_kernel_types::BasicValue::canonical(&fs_settings_rpc::actor_of(&caller)),
         "urn:fs:os-user:77"
@@ -150,11 +150,11 @@ fn the_actor_is_the_id_not_the_name() {
         Some("urn:fs:os-user:1")
     );
     assert_eq!(
-        fs_settings_rpc::os_user_of(&Caller::new("77", None)).as_deref(),
+        fs_settings_rpc::os_user_of(&Caller::made_up("77", None)).as_deref(),
         Some("77")
     );
     // an id that is no IRI part never becomes an actor of its own making
-    let odd = fs_settings_rpc::actor_of(&Caller::new("a b/../c", None));
+    let odd = fs_settings_rpc::actor_of(&Caller::made_up("a b/../c", None));
     assert_eq!(
         fs_kernel_types::BasicValue::canonical(&odd),
         "urn:fs:os-user:unknown"

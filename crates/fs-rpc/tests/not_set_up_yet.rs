@@ -40,7 +40,7 @@ fn waiting() -> NotSetUpYet<Door> {
 }
 
 fn connect_late(late: &mut NotSetUpYet<Door>) -> form_source::Client {
-    FromClientHook::new(late.bootstrap(&Caller::new("alice", None)).hook)
+    FromClientHook::new(late.bootstrap(&Caller::made_up("alice", None)).hook)
 }
 
 fn no_me() -> OwnerProblem {
@@ -241,7 +241,7 @@ fn the_hand_over_gives_new_connections_the_module_and_tells_old_ones_to_connect_
         assert_eq!(core.applied.borrow().len(), 1);
         // A stranger is still refused by the module's own door (no person): the decorator decides nothing.
         let nobody: form_source::Client =
-            FromClientHook::new(late.bootstrap(&Caller::new("nobody", None)).hook);
+            FromClientHook::new(late.bootstrap(&Caller::made_up("nobody", None)).hook);
         assert_eq!(
             invoke(&nobody, CREATE, "", &[("text", "x")]).await.status,
             403

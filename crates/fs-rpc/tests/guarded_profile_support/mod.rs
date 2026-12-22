@@ -85,7 +85,7 @@ pub fn guarded(permits: &[(&str, Permit)]) -> (Held<Notes>, Rules) {
 pub fn start(who: &str, name: &str) -> Rc<Run> {
     let starter = ports(&[]);
     let by = starter
-        .seat(&Caller::new(who, None), None)
+        .seat(&Caller::made_up(who, None), None)
         .expect("a person");
     futures::executor::block_on(starter.start_run(
         &by,
@@ -98,9 +98,9 @@ pub fn start(who: &str, name: &str) -> Rc<Run> {
 
 pub fn seat(g: &Held<Notes>, id: &str, name: &str) -> form_source::Client {
     let who = if id == "runbob" { "bob" } else { "alice" };
-    g.connect_run(&Caller::new(id, None), &start(who, name))
+    g.connect_run(&Caller::made_up(id, None), &start(who, name))
 }
 
 pub fn plain(g: &Held<Notes>, id: &str) -> form_source::Client {
-    g.connect(&Caller::new(id, None))
+    g.connect(&Caller::made_up(id, None))
 }

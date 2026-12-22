@@ -17,9 +17,7 @@ mod reach_support;
 mod typed_support;
 
 use crate::typed_support::AllowAll;
-use guarded_support::held::Held;
-use guarded_support::people_only;
-use guarded_support::starting;
+use guarded_support::{held::Held, people_only, starting};
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -58,7 +56,8 @@ fn ports_of(who: &Rc<RefCell<PersonRef>>) -> Ports {
 }
 
 fn open<M: ModuleCore>(g: &mut Guarded<M>) -> form_source::Client {
-    FromClientHook::new(g.bootstrap(&fs_kernel_way::Caller::new("1000", None)).hook)
+    let caller = fs_kernel_way::Caller::made_up("1000", None);
+    FromClientHook::new(g.bootstrap(&caller).hook)
 }
 
 /// The suite against one `Guarded`: `client` and `second` are two connections of the same wrapper.
