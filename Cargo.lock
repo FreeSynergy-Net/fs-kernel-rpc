@@ -814,7 +814,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-providers"
-version = "0.14.2"
+version = "0.14.3"
 dependencies = [
  "capnp",
  "fs-trusted-path",
@@ -830,7 +830,7 @@ checksum = "b47d543238334ec6c0a3d1cd6df76517bea336ff8512e2b09c8355eff100b94a"
 
 [[package]]
 name = "fs-kernel-rights"
-version = "0.14.2"
+version = "0.14.3"
 dependencies = [
  "fs-kernel-interfaces",
  "fs-types",
@@ -838,7 +838,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-kit"
-version = "0.14.2"
+version = "0.14.3"
 dependencies = [
  "capnp",
  "fs-kernel-interfaces",
@@ -852,7 +852,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-shell"
-version = "0.14.2"
+version = "0.14.3"
 dependencies = [
  "capnp",
  "fs-kernel-interfaces",
@@ -933,7 +933,7 @@ dependencies = [
 
 [[package]]
 name = "fs-record-words"
-version = "0.14.2"
+version = "0.14.3"
 dependencies = [
  "fs-kernel-interfaces",
  "fs-record-words",
@@ -942,7 +942,7 @@ dependencies = [
 
 [[package]]
 name = "fs-rpc"
-version = "0.14.2"
+version = "0.14.3"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -968,7 +968,7 @@ dependencies = [
 
 [[package]]
 name = "fs-trusted-path"
-version = "0.14.2"
+version = "0.14.3"
 dependencies = [
  "fs-trusted-path",
  "rustix 1.1.6",
