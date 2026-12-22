@@ -27,15 +27,12 @@ fn cut(bytes: &[u8]) -> Vec<(&[u8], bool)> {
             let end = at + table + words * 8;
             (end <= bytes.len()).then_some(end)
         })();
-        match whole {
-            Some(end) => {
-                out.push((&bytes[at..end], true));
-                at = end;
-            }
-            None => {
-                out.push((&bytes[at..], false));
-                break;
-            }
+        if let Some(end) = whole {
+            out.push((&bytes[at..end], true));
+            at = end;
+        } else {
+            out.push((&bytes[at..], false));
+            break;
         }
     }
     out
