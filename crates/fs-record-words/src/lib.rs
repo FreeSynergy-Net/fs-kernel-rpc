@@ -13,6 +13,7 @@ mod anchor;
 mod ask;
 mod basic;
 mod bus;
+mod check;
 mod clone_word;
 mod copy;
 mod edit;
@@ -30,6 +31,7 @@ mod words;
 #[cfg(any(test, feature = "fake"))]
 mod memory;
 
+pub use self::check::{ReadOnly, checked_fields, require_complete};
 pub use self::copy::{CopyOf, Derived, PartCopy, Source, Target};
 pub use self::kind::{ResolvedKind, Rule};
 pub use self::nature::{Nature, Provider};

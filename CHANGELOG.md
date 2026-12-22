@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+- Working version, only lightly tested, may change (written with AI help, Claude Sonnet 5.5, worker). Added: additive only. `fs-record-words` makes its field checks public so a host that composes records (owned parts) stops writing them again: `checked_fields(kind, asked, ReadOnly) -> Result<Fields, Refusal>` (unknown field, read-only as `ReadOnly::Refused` or `OnceStored`, two values for a one-value field, value refused by the type; texts in, canonical values out) and `require_complete(kind, all) -> Result<(), Refusal>` (required fields; the store-made `id` is not missing). The words call the same two functions (behaviour and refusal texts unchanged). Kit rows `tests/check_public.rs`.
+
 ## 0.14.0
 
 - Working version, only lightly tested, may change (written with AI help, Claude Sonnet 5.5, worker). Changed (behaviour): `fs-types` 0.2 normalises `Reference` values (case and percent-coding of RFC 3986 6.2.2.1/6.2.2.2, so two spellings of one id are one id); `fs-record-words` parses its reference fields and the anchor as `Reference`, so two spellings of one record id now compare equal where the text compare said different. No code of this repo changed for it. Also in this release: family pin round to `fs-kernel-interfaces` 0.8, `fs-types` 0.2.1, `fs-objects` 0.5 and `fs-kernel-module` 0.8.0 (dev); additive: the shared words `clone`, `link`, `unlink`, `archive`, `unarchive` (see the entries below).
