@@ -5,6 +5,7 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 mod guarded_profile_support;
 mod guarded_support;
+mod reach_support;
 mod typed_support;
 
 use crate::typed_support::keys;

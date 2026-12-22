@@ -1,5 +1,6 @@
 //! The client half: the worker thread, its deadlines and its guard, against a real server.
 
+mod reach_support;
 mod support;
 mod typed_support;
 
@@ -8,12 +9,13 @@ use std::time::{Duration, Instant};
 
 use fs_rpc::client::problems::Failure;
 use fs_rpc::client::{Fault, Worker};
+use reach_support::at;
 use support::{HANG, OK, OLD, PROBLEM, SLOW, Tasks, TestServer, block_on, delete, quick};
 
 #[test]
 fn start_reports_what_the_server_supports() {
     let server = TestServer::start();
-    let (_worker, caps) = Worker::<Tasks>::start("tasks", &server.path, quick()).unwrap();
+    let (_worker, caps) = Worker::<Tasks>::start("tasks", &at(&server.path), quick()).unwrap();
     assert_eq!(caps.provider(), "test-tasks");
     assert!(caps.is_supported("task.create"));
     assert!(!caps.is_supported("board.open"));
@@ -22,7 +24,7 @@ fn start_reports_what_the_server_supports() {
 #[test]
 fn a_call_gets_the_servers_answer_and_its_problem_stays_typed() {
     let server = TestServer::start();
-    let (worker, _) = Worker::<Tasks>::start("tasks", &server.path, quick()).unwrap();
+    let (worker, _) = Worker::<Tasks>::start("tasks", &at(&server.path), quick()).unwrap();
     assert!(block_on(delete(&worker, OK)).unwrap().is_ok());
     let error = block_on(delete(&worker, PROBLEM)).unwrap().unwrap_err();
     let Failure::Problem(p) = Failure::of(&error) else {
@@ -36,7 +38,7 @@ fn a_call_gets_the_servers_answer_and_its_problem_stays_typed() {
 #[test]
 fn calls_overlap_on_the_one_thread() {
     let server = TestServer::start();
-    let (worker, _) = Worker::<Tasks>::start("tasks", &server.path, quick()).unwrap();
+    let (worker, _) = Worker::<Tasks>::start("tasks", &at(&server.path), quick()).unwrap();
     let began = Instant::now();
     block_on(async {
         let all = futures::future::join_all((0..3).map(|_| delete(&worker, SLOW))).await;
@@ -52,7 +54,7 @@ fn calls_overlap_on_the_one_thread() {
 #[test]
 fn calls_from_other_threads_reach_the_same_connection() {
     let server = TestServer::start();
-    let (worker, _) = Worker::<Tasks>::start("tasks", &server.path, quick()).unwrap();
+    let (worker, _) = Worker::<Tasks>::start("tasks", &at(&server.path), quick()).unwrap();
     std::thread::scope(|s| {
         for _ in 0..3 {
             s.spawn(|| assert!(block_on(delete(&worker, OK)).unwrap().is_ok()));
@@ -63,7 +65,7 @@ fn calls_from_other_threads_reach_the_same_connection() {
 #[test]
 fn a_silent_server_ends_a_call_with_the_deadline_named() {
     let server = TestServer::start();
-    let (worker, _) = Worker::<Tasks>::start("tasks", &server.path, quick()).unwrap();
+    let (worker, _) = Worker::<Tasks>::start("tasks", &at(&server.path), quick()).unwrap();
     let fault = block_on(delete(&worker, HANG)).unwrap_err();
     assert_eq!(
         fault,
@@ -89,7 +91,7 @@ fn a_server_that_never_answers_the_handshake_ends_start_with_the_deadline_named(
     let path = dir.path().join("mute.sock");
     let _listener = std::os::unix::net::UnixListener::bind(&path).unwrap();
     let began = Instant::now();
-    let error = Worker::<Tasks>::start("tasks", &path, quick())
+    let error = Worker::<Tasks>::start("tasks", &at(&path), quick())
         .err()
         .expect("must fail");
     assert_eq!(error.kind(), ErrorKind::TimedOut);
@@ -100,7 +102,7 @@ fn a_server_that_never_answers_the_handshake_ends_start_with_the_deadline_named(
 #[test]
 fn nothing_listening_is_an_error_not_a_hang() {
     let dir = tempfile::tempdir().unwrap();
-    let error = Worker::<Tasks>::start("tasks", &dir.path().join("none.sock"), quick())
+    let error = Worker::<Tasks>::start("tasks", &at(dir.path().join("none.sock")), quick())
         .err()
         .expect("must fail");
     assert_eq!(error.kind(), ErrorKind::NotFound);
@@ -109,7 +111,7 @@ fn nothing_listening_is_an_error_not_a_hang() {
 #[test]
 fn a_command_that_panics_reports_that_it_ended_without_an_answer() {
     let server = TestServer::start();
-    let (worker, _) = Worker::<Tasks>::start("tasks", &server.path, quick()).unwrap();
+    let (worker, _) = Worker::<Tasks>::start("tasks", &at(&server.path), quick()).unwrap();
     let fault = block_on(worker.call(|_: Tasks| async { panic!("boom") as u8 })).unwrap_err();
     assert_eq!(fault, Fault::Interrupted { server: "tasks" });
     assert!(fault.to_string().contains("without an answer"), "{fault}");
@@ -120,7 +122,7 @@ fn a_command_that_panics_reports_that_it_ended_without_an_answer() {
 #[test]
 fn a_server_that_goes_away_is_an_answer_not_a_hang() {
     let server = TestServer::start();
-    let (worker, _) = Worker::<Tasks>::start("tasks", &server.path, quick()).unwrap();
+    let (worker, _) = Worker::<Tasks>::start("tasks", &at(&server.path), quick()).unwrap();
     drop(server);
     match block_on(delete(&worker, OK)) {
         Ok(Err(e)) => assert!(!matches!(Failure::of(&e), Failure::Unimplemented), "{e}"),

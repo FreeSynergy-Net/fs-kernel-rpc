@@ -11,7 +11,9 @@
 //! subscription is not dropped when the link is lost: `a_lost_link_drops_its_subscription`.
 #![cfg(unix)]
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::cell::Cell;
 use std::io;
 use std::rc::Rc;
@@ -58,7 +60,7 @@ fn a_dead_server_that_comes_back_is_reconnected_and_subscribed_again() {
             tokio::task::spawn_local(async move {
                 let expected = Expected::new("0.0.3").with_program("test");
                 keep_connected::<blob::Client>(
-                    &socket,
+                    &at(&socket),
                     &expected,
                     &starter,
                     &ReconnectPlan::new(quick(10_000)),
@@ -81,7 +83,7 @@ fn a_dead_server_that_comes_back_is_reconnected_and_subscribed_again() {
         );
         assert_eq!(recorder.attached.get(), 1);
         // The server dies; nobody may start a new one for a while: the loop tries again, with pauses.
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
         tokio::time::sleep(Duration::from_millis(300)).await;
         ALLOW.store(true, Ordering::SeqCst);
@@ -99,7 +101,7 @@ fn a_dead_server_that_comes_back_is_reconnected_and_subscribed_again() {
         stop.send(()).unwrap();
         assert_eq!(run.await.unwrap(), ReconnectEnd::Stopped);
         assert_eq!(recorder.dropped.get(), 2);
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
 }
@@ -122,7 +124,7 @@ fn a_server_that_never_comes_back_ends_the_loop_within_the_deadline() {
         let end = tokio::time::timeout(
             Duration::from_secs(10),
             keep_connected::<blob::Client>(
-                &socket,
+                &at(&socket),
                 &Expected::new("0.0.3"),
                 &starter,
                 &ReconnectPlan::new(quick(400)),
@@ -175,7 +177,7 @@ fn a_feed_that_ended_on_a_live_server_is_subscribed_again() {
             let (recorder, socket) = (recorder.clone(), socket.clone());
             tokio::task::spawn_local(async move {
                 keep_connected::<blob::Client>(
-                    &socket,
+                    &at(&socket),
                     &Expected::new("0.0.3").with_program("test"),
                     &never,
                     &ReconnectPlan::new(quick(10_000)),
@@ -195,7 +197,7 @@ fn a_feed_that_ended_on_a_live_server_is_subscribed_again() {
         assert_eq!(recorder.attached.get(), 2);
         stop.send(()).unwrap();
         run.await.unwrap();
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
 }
@@ -217,7 +219,7 @@ fn a_lost_link_drops_its_subscription() {
             let (recorder, socket) = (recorder.clone(), socket.clone());
             tokio::task::spawn_local(async move {
                 keep_connected::<blob::Client>(
-                    &socket,
+                    &at(&socket),
                     &Expected::new("0.0.3").with_program("test"),
                     &never,
                     &ReconnectPlan::new(quick(500)),
@@ -229,7 +231,7 @@ fn a_lost_link_drops_its_subscription() {
             })
         };
         until("link", || !recorder.events.borrow().is_empty()).await;
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
         until("dropped", || recorder.dropped.get() == 1).await;
         assert!(matches!(run.await.unwrap(), ReconnectEnd::GaveUp(_)));

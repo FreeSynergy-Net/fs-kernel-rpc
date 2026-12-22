@@ -1,7 +1,9 @@
 //! A server is ended from outside through the protocol (`stop_server`), on every system. Alone in its file: the
 //! request is remembered by the whole process.
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::time::{Duration, Instant};
 
 use capnp_rpc::new_client;
@@ -27,7 +29,7 @@ fn a_stop_request_ends_the_server_in_order_and_its_own_calls_still_pass() {
     let path = dir.path().join("x.sock");
     let socket = path.clone();
     let server = std::thread::spawn(move || {
-        run_until_signal(&socket, || async move {
+        run_until_signal(&at(&socket), || async move {
             let root: blob::Client = new_client(Seven);
             Ok(root.client)
         })
@@ -41,7 +43,7 @@ fn a_stop_request_ends_the_server_in_order_and_its_own_calls_still_pass() {
         // The server starts on its own thread: wait until it answers.
         let began = Instant::now();
         let connection = loop {
-            match connect::<blob::Client>(&path).await {
+            match connect::<blob::Client>(&at(&path)).await {
                 Ok(c) => break c,
                 Err(e) => {
                     assert!(began.elapsed() < Duration::from_secs(10), "no server: {e}");
@@ -59,7 +61,7 @@ fn a_stop_request_ends_the_server_in_order_and_its_own_calls_still_pass() {
             .unwrap();
         assert_eq!(answer.get().unwrap().get_bytes(), 7);
         drop(connection);
-        stop_server(&path).await.unwrap();
+        stop_server(&at(&path)).await.unwrap();
     });
     server.join().unwrap().unwrap();
     assert!(!path.exists());

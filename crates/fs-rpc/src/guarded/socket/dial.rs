@@ -5,8 +5,8 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
+use crate::way::Reach;
 use std::cell::{Cell, RefCell};
-use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -26,7 +26,7 @@ fn unreachable(why: &str) -> Refusal {
 
 /// Pattern: Lazy Proxy subject - the one held connection of a link.
 pub(super) struct Dial {
-    socket: Option<PathBuf>,
+    socket: Option<Reach>,
     limit: Duration,
     held: RefCell<Option<Held>>,
     line: String,
@@ -36,7 +36,7 @@ pub(super) struct Dial {
 
 impl Dial {
     pub(super) fn new(
-        socket: Option<PathBuf>,
+        socket: Option<Reach>,
         limit: Duration,
         line: String,
         report: Rc<dyn Fn(&str)>,

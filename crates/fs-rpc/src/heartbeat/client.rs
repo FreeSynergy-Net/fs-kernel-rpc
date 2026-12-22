@@ -3,8 +3,8 @@
 //! Pattern: Request-reply on a plain line protocol; the wire (a Unix socket, a named pipe) is a Strategy of the system, in
 //! `wire`. A heartbeat is only believed if it is of this user (`SO_PEERCRED` on Unix, the process behind the pipe on Windows).
 
+use crate::way::Reach;
 use std::io;
-use std::path::Path;
 use std::time::Duration;
 
 use super::wire::exchange;
@@ -68,14 +68,14 @@ impl From<io::Error> for BeatError {
 /// # Errors
 /// [`BeatError`]: never a silent `Ok`. A system without both ways says `Unsupported`; no heartbeat or no answer in `limit` is
 /// `NoAnswer`; one of another user or process is `Refused`.
-pub async fn ask_beat(socket: &Path, limit: Duration) -> Result<Pulse, BeatError> {
+pub async fn ask_beat(socket: &Reach, limit: Duration) -> Result<Pulse, BeatError> {
     Ok(ask_beat_from(socket, limit, None).await?)
 }
 
 /// [`ask_beat`], believing only the process `pid` (the one that listens on the server's socket): a heartbeat answered by another
 /// process is an error. `ensure_single` uses it, so a leftover file or a neighbour's heartbeat is never taken for a channel.
 pub(crate) async fn ask_beat_from(
-    socket: &Path,
+    socket: &Reach,
     limit: Duration,
     pid: Option<i32>,
 ) -> io::Result<Pulse> {
@@ -112,13 +112,13 @@ fn parse_pulse(answer: &str) -> io::Result<Pulse> {
 ///
 /// # Errors
 /// As for [`ask_beat`], as an `io::Error` (`Unsupported`, `NotFound`, `TimedOut`, `PermissionDenied`).
-pub async fn ask_save(socket: &Path, limit: Duration) -> io::Result<Saved> {
+pub async fn ask_save(socket: &Reach, limit: Duration) -> io::Result<Saved> {
     ask_save_from(socket, limit, None).await
 }
 
 /// [`ask_save`] with the process check of [`ask_beat_from`].
 pub(crate) async fn ask_save_from(
-    socket: &Path,
+    socket: &Reach,
     limit: Duration,
     pid: Option<i32>,
 ) -> io::Result<Saved> {

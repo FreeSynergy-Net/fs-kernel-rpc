@@ -3,7 +3,9 @@
 //! Pattern: Watchdog (own thread, red after a limit instead of hanging).
 #![cfg(unix)] // signals sent with `kill`
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -21,7 +23,7 @@ fn a_stop_signal_while_open_hangs_ends_the_run_and_removes_the_socket() {
         let socket = path.clone();
         let (done, finished) = mpsc::channel();
         std::thread::spawn(move || {
-            let result = run_until_signal(&socket, || async {
+            let result = run_until_signal(&at(&socket), || async {
                 std::future::pending::<()>().await;
                 unreachable!("open was never to finish")
             });

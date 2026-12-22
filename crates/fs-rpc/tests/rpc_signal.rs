@@ -2,7 +2,9 @@
 //! A hang is red, not endless: a watchdog thread ends the process with 101 after 30 s ([TEST-TIMEOUT]).
 #![cfg(unix)] // signals sent with `kill`
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::cell::Cell;
 use std::io::ErrorKind;
 use std::rc::Rc;
@@ -10,7 +12,7 @@ use std::time::Duration;
 
 use capnp_rpc::new_client;
 use fs_kernel_interfaces::common_capnp::blob;
-use fs_rpc::{ServerIdentity, Serving, Shared, bind_socket, run_until_signal_serving};
+use fs_rpc::{ServerIdentity, Serving, Shared, run_until_signal_serving};
 use rustix::process::{Signal, getpid, kill_process};
 
 struct NoBlob;
@@ -39,14 +41,14 @@ fn sigterm_waits_for_the_write_under_way_and_holds_the_socket_meanwhile() {
 
     let serving = Serving::new(ServerIdentity::default());
     let underway = serving.underway.clone();
-    run_until_signal_serving(&path, serving, || async move {
+    run_until_signal_serving(&at(&path), serving, || async move {
         tokio::task::spawn_local(async move {
             let work = underway.run_to_end(async move {
                 for _ in 0..5 {
                     tokio::time::sleep(Duration::from_millis(100)).await;
                     seen.set(seen.get() + 1);
                 }
-                second.set(bind_socket(&again).await.err().map(|e| e.kind()));
+                second.set(at(&again).listen().await.err().map(|e| e.kind()));
             });
             // The client goes away and the work goes on; then the program is told to stop.
             let _ = tokio::time::timeout(Duration::from_millis(50), work).await;

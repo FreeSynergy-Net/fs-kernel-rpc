@@ -1,7 +1,9 @@
 //! A request to stop belongs to one run of one serving: the next run on the same `Stop` is not ended by it, and the
 //! `Stop` of another serving in the same process never hears it.
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::time::{Duration, Instant};
 
 use capnp_rpc::new_client;
@@ -12,7 +14,7 @@ struct NoBlob;
 impl blob::Server for NoBlob {}
 
 fn run(path: &std::path::Path, serving: Serving) {
-    run_until_signal_serving(path, serving, || async move {
+    run_until_signal_serving(&at(path), serving, || async move {
         let root: blob::Client = new_client(NoBlob);
         Ok(Shared(root.client))
     })

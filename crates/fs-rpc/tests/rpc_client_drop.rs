@@ -1,6 +1,8 @@
 //! Dropping the worker of the client half: what it cuts, what it waits for.
 
+mod reach_support;
 mod support;
+use reach_support::at;
 mod typed_support;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -14,7 +16,7 @@ use support::{HANG, OK, Tasks, TestServer, block_on, delete, quick};
 #[test]
 fn dropping_the_worker_closes_the_connection_and_joins() {
     let server = TestServer::start();
-    let (worker, _) = Worker::<Tasks>::start("tasks", &server.path, quick()).unwrap();
+    let (worker, _) = Worker::<Tasks>::start("tasks", &at(&server.path), quick()).unwrap();
     assert!(block_on(delete(&worker, OK)).unwrap().is_ok());
     assert!(!server.items_gone.load(Ordering::SeqCst));
     drop(worker);
@@ -44,7 +46,7 @@ fn start_and_leave<T: Send + 'static, Fut: Future<Output = T> + 'static>(
 #[test]
 fn dropping_the_worker_cuts_the_connection_under_a_running_command() {
     let server = TestServer::start();
-    let (worker, _) = Worker::<Tasks>::start("tasks", &server.path, slow_timeouts()).unwrap();
+    let (worker, _) = Worker::<Tasks>::start("tasks", &at(&server.path), slow_timeouts()).unwrap();
     let seen = Arc::new(Mutex::new(None));
     let slot = seen.clone();
     start_and_leave(&worker, move |r: Tasks| async move {
@@ -70,7 +72,7 @@ fn dropping_the_worker_cuts_the_connection_under_a_running_command() {
 #[test]
 fn dropping_waits_for_a_command_that_does_not_wait_on_the_connection() {
     let server = TestServer::start();
-    let (worker, _) = Worker::<Tasks>::start("tasks", &server.path, quick()).unwrap();
+    let (worker, _) = Worker::<Tasks>::start("tasks", &at(&server.path), quick()).unwrap();
     start_and_leave(&worker, |_: Tasks| async {
         tokio::time::sleep(Duration::from_secs(10)).await;
     });
@@ -85,7 +87,7 @@ fn dropping_waits_for_a_command_that_does_not_wait_on_the_connection() {
 #[test]
 fn the_last_handle_dropped_by_a_command_does_not_join_its_own_thread() {
     let server = TestServer::start();
-    let (worker, _) = Worker::<Tasks>::start("tasks", &server.path, slow_timeouts()).unwrap();
+    let (worker, _) = Worker::<Tasks>::start("tasks", &at(&server.path), slow_timeouts()).unwrap();
     let worker = Arc::new(worker);
     let mine = worker.clone();
     let finished = Arc::new(AtomicBool::new(false));

@@ -2,7 +2,9 @@
 //! neutral: the `Stop` of a serving is the stop that Windows has too.
 //! Pattern: Watchdog (the run is on its own thread, the test is red after a limit instead of hanging).
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -39,7 +41,7 @@ fn a_stop_while_open_hangs_ends_the_run_cleanly_and_leaves_no_socket() {
     let serving = Serving::new(ServerIdentity::default());
     let stop = serving.stop.clone();
     let run = std::thread::spawn(move || {
-        let result = run_until_signal_serving(&socket, serving, || async {
+        let result = run_until_signal_serving(&at(&socket), serving, || async {
             let _guard = SetOnDrop;
             // The store never opens.
             std::future::pending::<()>().await;

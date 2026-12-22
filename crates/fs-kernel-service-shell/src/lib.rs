@@ -8,6 +8,7 @@
 
 mod ask_every;
 mod doors;
+mod edge;
 mod kept_me;
 #[cfg(feature = "kit")]
 pub mod kit;

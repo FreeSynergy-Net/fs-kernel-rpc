@@ -7,6 +7,8 @@
 //! Besides the catalog the test sends an `Edit` carrying values of `fs-types` (`Utc`, `LocalDateTime`, `Zone`, `EmailAddress`,
 //! `PhoneNumber`) to `Persons.change` and compares what the server received with what was sent.
 
+mod reach_support;
+use reach_support::at;
 mod typed_support;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -248,7 +250,7 @@ async fn the_catalog_and_the_values_cross_a_unix_socket() {
         let v = values();
         let reg = registry();
         let seen = Rc::new(RefCell::new(Vec::new()));
-        let bound = fs_rpc::bind_socket(&path).await.unwrap();
+        let bound = at(&path).listen().await.unwrap();
         let server: people::Client = new_client(PeopleServer {
             registry: reg.clone(),
             seen: seen.clone(),
@@ -257,7 +259,7 @@ async fn the_catalog_and_the_values_cross_a_unix_socket() {
         let serving = tokio::task::spawn_local(fs_rpc::serve(bound, server.client, async {
             let _ = stopped.await;
         }));
-        let conn = fs_rpc::connect::<people::Client>(&path).await.unwrap();
+        let conn = fs_rpc::connect::<people::Client>(&at(&path)).await.unwrap();
         check(conn.client.clone(), &reg, &seen, &v).await;
         drop(conn);
         let _ = stop.send(());

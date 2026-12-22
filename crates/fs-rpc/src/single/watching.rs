@@ -4,6 +4,7 @@
 //! A program of this kind is asked at the pace of `hang.ping`: it answers its contract (then it is simply there), it is gone,
 //! it is busy and moves (it is never ended, the busy state is handed up), or it hangs: then it is saved, ended and replaced.
 
+use crate::way::Reach;
 use std::cell::RefCell;
 use std::path::Path;
 use std::time::Instant;
@@ -35,8 +36,8 @@ enum Listener {
 }
 
 /// Who listens at `socket`: asked through a connection (the kernel tells the process that called `listen`).
-async fn listener(socket: &Path, call: std::time::Duration) -> Listener {
-    match tokio::time::timeout(call, tokio::net::UnixStream::connect(socket)).await {
+async fn listener(socket: &Reach, call: std::time::Duration) -> Listener {
+    match tokio::time::timeout(call, tokio::net::UnixStream::connect(socket.path())).await {
         Err(_) => Listener::Unknown,
         Ok(Err(_)) => Listener::Gone,
         Ok(Ok(stream)) => match stream.peer_cred() {
@@ -57,7 +58,7 @@ fn unknown(times: &SingleTimes) -> SingleError {
 /// # Errors
 /// `Unresponsive` when it may not be ended, `Busy` is told through `busy` (the caller reports it when its time runs out).
 pub(super) async fn free_socket(
-    socket: &Path,
+    socket: &Reach,
     times: &SingleTimes,
     exe: Option<&Path>,
     busy: &BusySeen,
@@ -86,7 +87,7 @@ pub(super) async fn free_socket(
             ..Stuck::new(why.code(), times.overall)
         }));
     }
-    let socket_ino = std::fs::symlink_metadata(socket)
+    let socket_ino = std::fs::symlink_metadata(socket.path())
         .ok()
         .map(|m| std::os::unix::fs::MetadataExt::ino(&m));
     // A heartbeat channel is PROVEN, not assumed from a file: it must answer in this watch, and the process that answers must be the
@@ -134,6 +135,6 @@ pub(super) async fn free_socket(
         SingleError::Unresponsive(stuck) => SingleError::Unresponsive(options.mark(stuck)),
         other => other,
     })?;
-    super::ending::remove_if_same(socket, socket_ino);
+    super::ending::remove_if_same(socket.path(), socket_ino);
     Ok(Freed::Free(Some(taken)))
 }

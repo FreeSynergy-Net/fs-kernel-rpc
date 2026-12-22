@@ -2,8 +2,8 @@
 //!
 //! Pattern: Factory Method - the socket twin of the linked root's `neighbours_of`: one read link per declared and listed pair.
 
+use crate::way::Reach;
 use std::io;
-use std::path::PathBuf;
 use std::rc::Rc;
 
 use fs_kernel_interfaces::object::{Keyed as _, Router};
@@ -18,7 +18,7 @@ fn refused(why: String) -> io::Error {
 }
 
 /// The read links of the module `reader`, which runs as its own process, for what it `reads`; `place` says where a
-/// module listens (a service passes [`default_socket`](crate::default_socket)). Nothing is dialled and no neighbour is
+/// module listens (a service passes the default place of the module on its way, [`Reach::default_of`](crate::Reach::default_of)). Nothing is dialled and no neighbour is
 /// started here: a link dials at its first ask. `report` gets one line per link, at its first dial. Call it, and ask the
 /// links, inside a `LocalSet`.
 ///
@@ -31,7 +31,7 @@ fn refused(why: String) -> io::Error {
 pub fn socket_neighbours(
     reader: &ProviderName,
     reads: &[ReadsAt],
-    place: impl Fn(&ProviderName) -> Option<PathBuf>,
+    place: impl Fn(&ProviderName) -> Option<Reach>,
     report: impl Fn(&str) + 'static,
 ) -> io::Result<Router> {
     links(
@@ -48,7 +48,7 @@ pub(super) fn links(
     pairs: &Pairs,
     reader: &ProviderName,
     reads: &[ReadsAt],
-    place: &dyn Fn(&ProviderName) -> Option<PathBuf>,
+    place: &dyn Fn(&ProviderName) -> Option<Reach>,
     report: &Rc<dyn Fn(&str)>,
 ) -> io::Result<Router> {
     let mut router = Router::new();

@@ -12,8 +12,6 @@ use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::transport::{Endpoint, System};
-
 /// Pattern: Value Object - a data folder that went through the private-folder check. Only [`prepare`](Self::prepare) makes one,
 /// so holding one means the folder is private to this user and the path is the checked, canonical one (A2 M8: the door and the
 /// shell take this type, never a `Path`).
@@ -29,7 +27,7 @@ impl PrivateDataDir {
     /// [`DataDirError`]: not private (code `data-dir-not-private` with the cause), or the file system refuses. It converts into
     /// `io::Error` (`PermissionDenied` when not private), so `?` in a function that answers one still works.
     pub fn prepare(dir: &Path) -> Result<Self, DataDirError> {
-        System::prepare_data_dir(dir).map(Self)
+        crate::transport::prepare_data_dir(dir).map(Self)
     }
 
     /// The canonical path that was checked.

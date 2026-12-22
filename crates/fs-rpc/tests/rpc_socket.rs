@@ -2,7 +2,9 @@
 //! stale socket files. `rpc_socket_any.rs` has what holds on every system.
 #![cfg(unix)]
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::io::ErrorKind;
 use std::os::unix::fs::PermissionsExt;
 use std::rc::Rc;
@@ -11,7 +13,7 @@ use capnp_rpc::new_client;
 use fs_kernel_interfaces::UNSUPPORTED_PROBLEM_TYPE;
 use fs_kernel_interfaces::Unsupported;
 use fs_kernel_interfaces::common_capnp::blob;
-use fs_rpc::{Problem, bind_socket, connect, serve, unsupported};
+use fs_rpc::{Problem, connect, serve, unsupported};
 
 /// A `Blob` that always answers "not possible", to see the problem cross a real connection.
 struct NoBlob;
@@ -40,9 +42,9 @@ async fn a_problem_crosses_a_real_socket_and_the_socket_goes_with_the_server() {
     local(async {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("sub").join("x.sock");
-        let bound = bind_socket(&path).await.unwrap();
+        let bound = at(&path).listen().await.unwrap();
         assert_eq!(
-            bind_socket(&path).await.unwrap_err().kind(),
+            at(&path).listen().await.err().expect("refused").kind(),
             ErrorKind::AddrInUse
         );
         let server: blob::Client = new_client(NoBlob);
@@ -51,7 +53,7 @@ async fn a_problem_crosses_a_real_socket_and_the_socket_goes_with_the_server() {
             let _ = stopped.await;
         }));
 
-        let client = connect::<blob::Client>(&path).await.unwrap();
+        let client = connect::<blob::Client>(&at(&path)).await.unwrap();
         let error = client
             .client
             .size_request()
@@ -70,7 +72,7 @@ async fn a_problem_crosses_a_real_socket_and_the_socket_goes_with_the_server() {
         let _ = stop.send(());
         serving.await.unwrap().unwrap();
         assert!(!path.exists());
-        bind_socket(&path).await.expect("free again");
+        at(&path).listen().await.expect("free again");
     })
     .await;
 }
@@ -80,12 +82,12 @@ async fn dropped_connections_close_on_both_sides() {
     local(async {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("x.sock");
-        let bound = bind_socket(&path).await.unwrap();
+        let bound = at(&path).listen().await.unwrap();
         let server: blob::Client = new_client(NoBlob);
         tokio::task::spawn_local(serve(bound, server.client, std::future::pending()));
         let before = open_fds();
         for _ in 0..20 {
-            let client = connect::<blob::Client>(&path).await.unwrap();
+            let client = connect::<blob::Client>(&at(&path)).await.unwrap();
             let _ = client.client.size_request().send().promise.await;
             drop(client);
             tokio::time::sleep(std::time::Duration::from_millis(5)).await;
@@ -103,7 +105,7 @@ async fn only_a_dead_socket_is_ever_removed() {
         let file = dir.path().join("file.sock");
         std::fs::write(&file, "data").unwrap();
         assert_eq!(
-            bind_socket(&file).await.unwrap_err().kind(),
+            at(&file).listen().await.err().expect("refused").kind(),
             ErrorKind::AlreadyExists
         );
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "data");
@@ -111,13 +113,13 @@ async fn only_a_dead_socket_is_ever_removed() {
         let link = dir.path().join("link.sock");
         std::os::unix::fs::symlink(dir.path().join("nowhere"), &link).unwrap();
         assert_eq!(
-            bind_socket(&link).await.unwrap_err().kind(),
+            at(&link).listen().await.err().expect("refused").kind(),
             ErrorKind::AlreadyExists
         );
 
         let stale = dir.path().join("stale.sock");
         drop(std::os::unix::net::UnixListener::bind(&stale).unwrap());
-        bind_socket(&stale).await.expect("stale socket replaced");
+        at(&stale).listen().await.expect("stale socket replaced");
     })
     .await;
 }
@@ -129,7 +131,8 @@ async fn concurrent_starts_have_exactly_one_winner() {
         for round in 0..50 {
             let path = dir.path().join(format!("{round}.sock"));
             drop(std::os::unix::net::UnixListener::bind(&path).unwrap());
-            let (a, b) = tokio::join!(bind_socket(&path), bind_socket(&path));
+            let place = at(&path);
+            let (a, b) = tokio::join!(place.listen(), place.listen());
             assert_eq!(usize::from(a.is_ok()) + usize::from(b.is_ok()), 1);
         }
     })
@@ -143,7 +146,11 @@ async fn a_directory_others_can_reach_is_refused() {
         let open = dir.path().join("open");
         std::fs::create_dir(&open).unwrap();
         std::fs::set_permissions(&open, PermissionsExt::from_mode(0o777)).unwrap();
-        let refused = bind_socket(&open.join("x.sock")).await.unwrap_err();
+        let refused = at(open.join("x.sock"))
+            .listen()
+            .await
+            .err()
+            .expect("refused");
         assert_eq!(refused.kind(), ErrorKind::PermissionDenied);
     })
     .await;
@@ -158,7 +165,11 @@ async fn a_writable_ancestor_is_refused_too() {
         std::fs::create_dir_all(&inner).unwrap();
         std::fs::set_permissions(&inner, PermissionsExt::from_mode(0o755)).unwrap();
         std::fs::set_permissions(&open, PermissionsExt::from_mode(0o777)).unwrap();
-        let refused = bind_socket(&inner.join("x.sock")).await.unwrap_err();
+        let refused = at(inner.join("x.sock"))
+            .listen()
+            .await
+            .err()
+            .expect("refused");
         assert_eq!(refused.kind(), ErrorKind::PermissionDenied);
     })
     .await;
@@ -169,10 +180,10 @@ async fn calls_after_the_connection_was_dropped_fail_instead_of_hanging() {
     local(async {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("x.sock");
-        let bound = bind_socket(&path).await.unwrap();
+        let bound = at(&path).listen().await.unwrap();
         let server: blob::Client = new_client(NoBlob);
         tokio::task::spawn_local(serve(bound, server.client, std::future::pending()));
-        let connection = connect::<blob::Client>(&path).await.unwrap();
+        let connection = connect::<blob::Client>(&at(&path)).await.unwrap();
         let client = connection.client.clone();
         drop(connection);
         let answer = tokio::time::timeout(
@@ -196,7 +207,7 @@ async fn a_fresh_path_is_private_at_every_level() {
         let dir = tempfile::tempdir().unwrap();
         let top = dir.path().join("a");
         let path = top.join("b").join("x.sock");
-        let _bound = bind_socket(&path).await.unwrap();
+        let _bound = at(&path).listen().await.unwrap();
         for d in [top.clone(), top.join("b")] {
             let mode = std::fs::metadata(&d).unwrap().permissions().mode();
             assert_eq!(mode & 0o777, 0o700, "{}", d.display());

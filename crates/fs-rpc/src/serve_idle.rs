@@ -15,7 +15,7 @@ use tokio::sync::Notify;
 use tokio::time::Instant;
 
 use super::serve::{ACCEPT_PAUSE, ReadLimits, system};
-use super::transport::{BoundSocket, PerConnection, Shared, bootstrap_for};
+use super::transport::{PerConnection, Shared, bootstrap_for};
 use capnp_rpc::rpc_twoparty_capnp::Side;
 use fs_kernel_way::{Arrival, Link, Listener};
 
@@ -53,13 +53,13 @@ impl ServeOptions {
 /// # Errors
 /// As for [`serve`](super::serve).
 pub async fn serve_options(
-    socket: BoundSocket,
+    socket: Box<dyn Listener>,
     bootstrap: Client,
     shutdown: impl Future<Output = ()>,
     options: ServeOptions,
 ) -> io::Result<()> {
     let mut per = Shared(bootstrap);
-    accept_idle(&socket, |s| bootstrap_for(s, &mut per), shutdown, options).await
+    accept_idle(&*socket, |s| bootstrap_for(s, &mut per), shutdown, options).await
 }
 
 /// [`serve_callers`](super::serve_callers) with [`ServeOptions`].
@@ -67,12 +67,12 @@ pub async fn serve_options(
 /// # Errors
 /// As for [`serve`](super::serve).
 pub async fn serve_callers_options<P: PerConnection>(
-    socket: BoundSocket,
+    socket: Box<dyn Listener>,
     mut per: P,
     shutdown: impl Future<Output = ()>,
     options: ServeOptions,
 ) -> io::Result<()> {
-    accept_idle(&socket, |s| bootstrap_for(s, &mut per), shutdown, options).await
+    accept_idle(&*socket, |s| bootstrap_for(s, &mut per), shutdown, options).await
 }
 
 /// Counts the connection that is served; on drop it is over, and the loop is told.
@@ -99,7 +99,7 @@ impl Drop for Live {
 }
 
 pub(super) async fn accept_idle(
-    socket: &BoundSocket,
+    socket: &dyn Listener,
     bootstrap: impl FnMut(&dyn Link) -> Option<Client>,
     shutdown: impl Future<Output = ()>,
     options: ServeOptions,

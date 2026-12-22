@@ -4,6 +4,7 @@
 #![cfg(unix)]
 #![allow(dead_code)]
 
+use crate::reach_support::at;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
@@ -25,7 +26,7 @@ pub fn serve(socket: &Path, idle: Duration) {
     let socket: PathBuf = socket.to_owned();
     let handle = std::thread::spawn(move || {
         let serving = Serving::new(ServerIdentity::new("test", "0.0.3")).with_idle_timeout(idle);
-        let _ = run_until_signal_serving(&socket, serving, || async {
+        let _ = run_until_signal_serving(&at(&socket), serving, || async {
             let root: blob::Client = new_client(Seven);
             Ok(Shared(root.client))
         });
@@ -61,7 +62,13 @@ pub fn spec(socket: &Path, idle: Duration, give_up_ms: u64) -> HoldSpec {
         Ok(())
     };
     let expected = Expected::new("0.0.3").with_program("test");
-    HoldSpec::new("test", socket, expected, Box::new(starter)).with_times(quick(give_up_ms))
+    HoldSpec::new(
+        "test",
+        super::reach_support::at(socket),
+        expected,
+        Box::new(starter),
+    )
+    .with_times(quick(give_up_ms))
 }
 
 /// Waits until every server thread of this test has ended (no connection is made: a probe would count as a user and keep it up).

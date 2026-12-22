@@ -142,7 +142,7 @@ mod unix {
 
     use std::io;
 
-    use crate::transport::{SystemWay, own_user_id};
+    use crate::transport::{UnixWay, own_user_id};
     use fs_kernel_way::{Arrival, Way, WayAddress};
 
     fn run<F: std::future::Future>(f: F) -> F::Output {
@@ -160,7 +160,7 @@ mod unix {
         let dir = tempfile::tempdir().unwrap();
         let at = WayAddress::of_way(dir.path().join("w.sock").to_string_lossy());
         run(async {
-            let way = SystemWay;
+            let way = UnixWay;
             let first = way.listen(&at).await.expect("the first listen");
             let Err(second) = way.listen(&at).await else {
                 panic!("a second listen took the place of a live server")
@@ -181,7 +181,7 @@ mod unix {
         let dir = tempfile::tempdir().unwrap();
         let at = WayAddress::of_way(dir.path().join("none.sock").to_string_lossy());
         run(async {
-            assert!(SystemWay.connect(&at).await.is_err());
+            assert!(UnixWay.connect(&at).await.is_err());
         });
     }
 }
@@ -195,7 +195,7 @@ mod windows {
 
     use fs_kernel_trusted_path::windows::sid;
 
-    use crate::transport::{SystemWay, own_user_id};
+    use crate::transport::{WindowsWay, own_user_id};
     use fs_kernel_way::{Arrival, Way, WayAddress};
 
     fn run<F: std::future::Future>(f: F) -> F::Output {
@@ -212,7 +212,7 @@ mod windows {
     fn both_ends_of_a_real_pipe_name_this_user_by_the_text_the_door_compares() {
         let name = format!(r"\\.\pipe\freesynergy-test-way-{}", std::process::id());
         run(async {
-            let way = SystemWay;
+            let way = WindowsWay;
             let at = WayAddress::of_way(name);
             let first = way.listen(&at).await.expect("the first listen");
             let Err(second) = way.listen(&at).await else {

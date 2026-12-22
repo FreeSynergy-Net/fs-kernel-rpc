@@ -7,6 +7,7 @@
 mod guarded_support;
 #[path = "guarded_support/link.rs"]
 mod link;
+mod reach_support;
 mod typed_support;
 
 use crate::typed_support::facts;

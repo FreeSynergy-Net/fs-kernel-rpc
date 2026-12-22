@@ -14,8 +14,10 @@ use fs_rpc::{
 };
 
 mod handshake_support;
+mod reach_support;
 mod reconnect_support;
 use handshake_support::*;
+use reach_support::at;
 use reconnect_support::*;
 
 #[test]
@@ -90,7 +92,7 @@ fn the_loop_waits_and_measures_only_through_its_time_ports() {
         let began = Instant::now();
         // 10 000 s of give-up: only a loop that waits through the port can end before the watchdog.
         let end = keep_connected::<blob::Client>(
-            &socket,
+            &at(&socket),
             &Expected::new("0.0.3"),
             &starter,
             &ReconnectPlan {

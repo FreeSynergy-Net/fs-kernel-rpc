@@ -1,6 +1,7 @@
 //! Shared by the handshake tests: an old server in a child process (this test binary, started again), the new server in a thread.
 #![allow(dead_code)] // each test file uses a part
 
+use crate::reach_support::at;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
@@ -8,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use capnp_rpc::new_client;
 use fs_kernel_interfaces::common_capnp::blob;
-use fs_rpc::{RestartTimes, ServerIdentity, bind_socket, run_until_signal_as, serve};
+use fs_rpc::{RestartTimes, ServerIdentity, run_until_signal_as, serve};
 
 /// The server threads that `start_new` made: `wait_gone` joins the finished ones, so a server that ended is gone before the next
 /// test starts one. A sleep would only hope for that.
@@ -46,7 +47,7 @@ pub fn old_server_main() {
     tokio::task::LocalSet::new().block_on(&runtime, async {
         let mut term =
             tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).unwrap();
-        let bound = bind_socket(Path::new(&socket)).await.unwrap();
+        let bound = at(Path::new(&socket)).listen().await.unwrap();
         let root: blob::Client = new_client(Seven);
         serve(bound, root.client, async move {
             term.recv().await;
@@ -84,10 +85,14 @@ pub fn connect_once(socket: &Path) -> bool {
 pub fn start_new(socket: &Path, version: &'static str) {
     let socket: PathBuf = socket.to_owned();
     let handle = std::thread::spawn(move || {
-        let _ = run_until_signal_as(&socket, ServerIdentity::new("test", version), || async {
-            let root: blob::Client = new_client(Seven);
-            Ok(root.client)
-        });
+        let _ = run_until_signal_as(
+            &at(&socket),
+            ServerIdentity::new("test", version),
+            || async {
+                let root: blob::Client = new_client(Seven);
+                Ok(root.client)
+            },
+        );
     });
     SERVERS
         .lock()

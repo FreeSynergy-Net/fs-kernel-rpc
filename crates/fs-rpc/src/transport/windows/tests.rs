@@ -12,11 +12,10 @@ use windows_sys::Win32::Security::{
     ACL, ACL_SIZE_INFORMATION, AclSizeInformation, DACL_SECURITY_INFORMATION, GetAclInformation,
 };
 
-use super::super::endpoint::{Accepted, Endpoint};
 use super::name::{companion_stem, encode, pipe_name};
-use super::{Windows, bind_socket};
+use super::{accept, bind_socket, connect, prepare_data_dir};
 use fs_kernel_trusted_path::windows::sid;
-use fs_kernel_way::{CallerError, CallerSource};
+use fs_kernel_way::{Arrival, CallerError, CallerSource};
 
 /// A handle that is no pipe.
 struct NoPipe;
@@ -95,10 +94,10 @@ async fn the_pipe_is_open_to_this_user_alone_and_both_ends_check_the_other() {
     assert_ne!(ok, 0);
     assert_eq!(size.AceCount, 1);
 
-    let (client, accepted) = tokio::join!(Windows::connect(&path), Windows::accept(&bound));
+    let (client, accepted) = tokio::join!(connect(&path), accept(&bound));
     let client = client.unwrap(); // the client found the server to be this user
     assert!(sid::server_is_me(&client));
-    let Accepted::Peer(served) = accepted.unwrap() else {
+    let Arrival::Peer(served) = accepted.unwrap() else {
         panic!("the caller is this user and must be served");
     };
     assert!(sid::client_is_me(&served));
@@ -109,14 +108,14 @@ async fn a_caller_that_hangs_up_before_the_accept_does_not_end_the_server() {
     let path = unique("hangup");
     let bound = bind_socket(&path).await.unwrap();
     // Connects and hangs up before anybody accepted.
-    drop(Windows::connect(&path).await.unwrap());
+    drop(connect(&path).await.unwrap());
     // Skipped, or taken as a connection that is closed already: what matters is that it is no error that ends the server.
-    let first = Windows::accept(&bound).await;
+    let first = accept(&bound).await;
     assert!(first.is_ok(), "{:?}", first.err());
     // The next caller is served, on a new instance.
-    let (client, accepted) = tokio::join!(Windows::connect(&path), Windows::accept(&bound));
+    let (client, accepted) = tokio::join!(connect(&path), accept(&bound));
     let mut client = client.unwrap();
-    let Accepted::Peer(mut served) = accepted.unwrap() else {
+    let Arrival::Peer(mut served) = accepted.unwrap() else {
         panic!("not served after a caller hung up");
     };
     client.write_all(b"x").await.unwrap();
@@ -130,13 +129,13 @@ async fn many_callers_at_once_all_find_an_instance() {
     let path = unique("many");
     let bound = bind_socket(&path).await.unwrap();
     let clients = async {
-        let all = (0..24).map(|_| Windows::connect(&path));
+        let all = (0..24).map(|_| connect(&path));
         futures::future::join_all(all).await
     };
     let accepting = async {
         let mut served = Vec::new();
         while served.len() < 24 {
-            if let Accepted::Peer(s) = Windows::accept(&bound).await.unwrap() {
+            if let Arrival::Peer(s) = accept(&bound).await.unwrap() {
                 served.push(s);
             }
         }
@@ -165,10 +164,10 @@ async fn a_second_start_on_the_same_name_is_refused() {
 #[test]
 fn the_data_folder_is_made_private_and_comes_back_without_the_prefix_of_the_long_form() {
     let dir = std::env::temp_dir().join(format!("fs-interfaces-data-{}", std::process::id()));
-    let made = Windows::prepare_data_dir(&dir).unwrap();
+    let made = prepare_data_dir(&dir).unwrap();
     assert!(!made.to_string_lossy().starts_with(r"\\?\"));
     // Again, now that it exists: still ours.
-    Windows::prepare_data_dir(&dir).unwrap();
+    prepare_data_dir(&dir).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -178,9 +177,9 @@ fn the_data_folder_is_made_private_and_comes_back_without_the_prefix_of_the_long
 async fn the_caller_of_a_pipe_is_this_user_by_sid_with_the_account_name_of_the_system() {
     let path = unique("caller");
     let bound = bind_socket(&path).await.unwrap();
-    let (client, accepted) = tokio::join!(Windows::connect(&path), Windows::accept(&bound));
+    let (client, accepted) = tokio::join!(connect(&path), accept(&bound));
     let _client = client.unwrap();
-    let Accepted::Peer(served) = accepted.unwrap() else {
+    let Arrival::Peer(served) = accepted.unwrap() else {
         panic!("the caller is this user and must be served");
     };
     let caller = served.caller().unwrap();
@@ -194,9 +193,9 @@ async fn the_caller_of_a_pipe_is_this_user_by_sid_with_the_account_name_of_the_s
         );
     }
     // Asked again for the next connection, the answer is the same user.
-    let (client2, accepted2) = tokio::join!(Windows::connect(&path), Windows::accept(&bound));
+    let (client2, accepted2) = tokio::join!(connect(&path), accept(&bound));
     let _client2 = client2.unwrap();
-    let Accepted::Peer(served2) = accepted2.unwrap() else {
+    let Arrival::Peer(served2) = accepted2.unwrap() else {
         panic!("second caller must be served");
     };
     assert_eq!(served2.caller().unwrap().id(), caller.id());
@@ -251,8 +250,8 @@ async fn the_server_is_never_ended_when_it_is_this_process_or_another_program() 
 async fn the_caller_of_a_pipe_carries_the_pid_of_its_process_as_information() {
     let path = unique("pid");
     let bound = bind_socket(&path).await.unwrap();
-    let client = Windows::connect(&path).await.unwrap();
-    let Accepted::Peer(served) = Windows::accept(&bound).await.unwrap() else {
+    let client = connect(&path).await.unwrap();
+    let Arrival::Peer(served) = accept(&bound).await.unwrap() else {
         panic!("the client is this user");
     };
     let caller = served.caller().unwrap();
@@ -265,8 +264,8 @@ async fn an_accepted_connection_carries_the_moment_it_was_accepted() {
     let path = unique("accept-moment");
     let bound = bind_socket(&path).await.unwrap();
     let before = fs_kernel_trusted_path::ConnectedAt::now();
-    let client = Windows::connect(&path).await.unwrap();
-    let Accepted::Peer(served) = Windows::accept(&bound).await.unwrap() else {
+    let client = connect(&path).await.unwrap();
+    let Arrival::Peer(served) = accept(&bound).await.unwrap() else {
         panic!("the client is this user");
     };
     let after = fs_kernel_trusted_path::ConnectedAt::now();

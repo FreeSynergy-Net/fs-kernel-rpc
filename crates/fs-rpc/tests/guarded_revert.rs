@@ -5,6 +5,7 @@
 #![allow(clippy::unused_async_trait_impl, clippy::result_large_err)]
 
 mod guarded_support;
+mod reach_support;
 mod typed_support;
 
 use std::sync::atomic::Ordering;

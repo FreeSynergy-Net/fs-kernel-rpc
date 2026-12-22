@@ -4,6 +4,7 @@
 #![allow(clippy::result_large_err, clippy::wildcard_imports)] // `Refusal` is the contract's own value
 
 mod guarded_support;
+mod reach_support;
 mod tree_support;
 mod typed_support;
 

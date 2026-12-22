@@ -2,8 +2,8 @@
 //!
 //! Pattern: Strategy (the wire of the heartbeat client on Unix).
 
+use crate::way::Reach;
 use std::io;
-use std::path::Path;
 use std::time::Duration;
 
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
@@ -17,7 +17,7 @@ fn timed_out() -> io::Error {
 
 /// Send `line`, read the one line that answers; every step within `limit`.
 pub(super) async fn exchange(
-    socket: &Path,
+    socket: &Reach,
     line: &str,
     limit: Duration,
     expect_pid: Option<i32>,

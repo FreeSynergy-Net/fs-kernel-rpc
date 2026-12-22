@@ -7,8 +7,7 @@ use std::path::PathBuf;
 
 use futures::future::LocalBoxFuture;
 
-use super::endpoint::Endpoint;
-use super::unix::{Unix, bind_socket, default_socket};
+use super::unix::{bind_socket, connect, default_socket};
 use fs_kernel_types::{CheckedName as _, ProviderName};
 use fs_kernel_way::{Link, Listener, Way, WayAddress};
 
@@ -29,6 +28,6 @@ impl Way for UnixWay {
 
     fn connect(&self, at: &WayAddress) -> LocalBoxFuture<'_, io::Result<Box<dyn Link>>> {
         let path = PathBuf::from(at.text());
-        Box::pin(async move { Ok(Box::new(Unix::connect(&path).await?) as Box<dyn Link>) })
+        Box::pin(async move { Ok(Box::new(connect(&path).await?) as Box<dyn Link>) })
     }
 }

@@ -8,6 +8,7 @@
 mod guarded_support;
 #[path = "guarded_support/link.rs"]
 mod link;
+mod reach_support;
 mod typed_support;
 
 use fs_kernel_interfaces::formsource_capnp::{form_source, value};

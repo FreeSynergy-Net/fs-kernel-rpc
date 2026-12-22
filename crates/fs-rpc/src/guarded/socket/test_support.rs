@@ -58,7 +58,7 @@ pub(super) fn linked_to(path: &Path, list: &str) -> (Router, Rc<RefCell<Vec<Stri
         &Pairs::parse(list).expect("the list reads"),
         &name("packages"),
         &catalog_reads(),
-        &|_| Some(path.clone()),
+        &|_| Some(crate::way::test_at(&path)),
         &(Rc::new(move |line: &str| told.borrow_mut().push(line.to_owned())) as Rc<dyn Fn(&str)>),
     )
     .expect("a router");

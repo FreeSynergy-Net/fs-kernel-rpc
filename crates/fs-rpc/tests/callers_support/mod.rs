@@ -1,6 +1,7 @@
 //! A server that builds a capability per connection from its `Caller`, and a client that claims to be somebody else.
 #![allow(dead_code)]
 
+use crate::reach_support::at;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -10,7 +11,7 @@ use capnp::capability::Client;
 use capnp_rpc::new_client;
 use fs_kernel_interfaces::tasks_capnp::{items, tasks};
 use fs_kernel_way::Caller;
-use fs_rpc::{PerConnection, bind_socket, connect, serve_callers};
+use fs_rpc::{PerConnection, connect, serve_callers};
 use tempfile::TempDir;
 
 /// What a call saw: who the connection says, and what the client claimed in its own field.
@@ -97,7 +98,7 @@ impl Server {
                 .build()
                 .unwrap();
             tokio::task::LocalSet::new().block_on(&rt, async move {
-                let bound = bind_socket(&p).await.unwrap();
+                let bound = at(&p).listen().await.unwrap();
                 ready.send(()).unwrap();
                 let _ = serve_callers(bound, factory, async {
                     let _ = stopped.await;
@@ -135,7 +136,7 @@ pub fn call_as(path: &Path, claim: &str) {
         .build()
         .unwrap();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        let conn = connect::<tasks::Client>(path).await.unwrap();
+        let conn = connect::<tasks::Client>(&at(path)).await.unwrap();
         let reply = conn.client.items_request().send().promise.await.unwrap();
         let items = reply.get().unwrap().get_items().unwrap();
         let mut req = items.assign_request();

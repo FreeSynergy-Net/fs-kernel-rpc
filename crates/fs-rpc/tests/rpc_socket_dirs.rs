@@ -2,6 +2,7 @@
 //! is a domain, a data directory is for this user alone. The socket tests are in `rpc_socket.rs`.
 #![cfg(unix)]
 
+mod reach_support;
 mod typed_support;
 use std::io::ErrorKind;
 use std::os::unix::fs::PermissionsExt;
@@ -9,8 +10,13 @@ use std::os::unix::fs::PermissionsExt;
 #[test]
 fn options_refuse_what_they_cannot_use() {
     use fs_rpc::ServerOptions;
-    let parse =
-        |args: &[&str]| ServerOptions::parse("x", args.iter().map(std::ffi::OsString::from));
+    let parse = |args: &[&str]| {
+        ServerOptions::parse(
+            reach_support::os_way(),
+            &<fs_kernel_types::ProviderName as fs_kernel_types::CheckedName>::parse("x").unwrap(),
+            args.iter().map(std::ffi::OsString::from),
+        )
+    };
     let full = ["--socket", "/s", "--data", "/d", "--actor", "me"];
     let options = parse(&full).unwrap().unwrap();
     assert_eq!(options.actor, "me");
@@ -26,7 +32,11 @@ fn an_instance_is_a_domain() {
     use fs_rpc::ServerOptions;
     let parse = |name: &str| {
         let args = ["--socket", "/s", "--data", "/d", "--instance", name];
-        ServerOptions::parse("x", args.map(Into::into))
+        ServerOptions::parse(
+            reach_support::os_way(),
+            &<fs_kernel_types::ProviderName as fs_kernel_types::CheckedName>::parse("x").unwrap(),
+            args.map(Into::into),
+        )
     };
     for good in [
         "example.org",

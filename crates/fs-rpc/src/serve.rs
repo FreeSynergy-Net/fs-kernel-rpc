@@ -5,7 +5,6 @@
 
 use std::future::Future;
 use std::io;
-use std::path::Path;
 use std::time::Duration;
 
 use capnp::capability::{Client, FromClientHook};
@@ -20,10 +19,9 @@ use super::control::ServerIdentity;
 use super::finish::FINISH_TIMEOUT;
 use super::serve_idle::{ServeOptions, accept_idle};
 use super::serving::Serving;
-use super::transport::{
-    BoundSocket, Endpoint, PerConnection, Shared, System, bind_socket, bootstrap_for,
-};
-use fs_kernel_way::Link;
+use super::transport::{PerConnection, Shared, bootstrap_for, stop_signal};
+use super::way::Reach;
+use fs_kernel_way::{Link, Listener};
 
 /// What this end of a connection reads at most in one message; the default is
 /// [`MAX_MESSAGE_BYTES`](super::MAX_MESSAGE_BYTES). It says nothing about what the other end reads, so
@@ -53,7 +51,7 @@ pub(super) fn system<S: AsyncRead + AsyncWrite + Unpin + 'static>(
 /// # Errors
 /// The listener failed in a way that will not pass; a shortage of descriptors or memory only pauses.
 pub async fn serve(
-    socket: BoundSocket,
+    socket: Box<dyn Listener>,
     bootstrap: Client,
     shutdown: impl Future<Output = ()>,
 ) -> io::Result<()> {
@@ -65,13 +63,13 @@ pub async fn serve(
 /// # Errors
 /// As for [`serve`].
 pub async fn serve_with(
-    socket: BoundSocket,
+    socket: Box<dyn Listener>,
     bootstrap: Client,
     shutdown: impl Future<Output = ()>,
     limits: ReadLimits,
 ) -> io::Result<()> {
     let mut per = Shared(bootstrap);
-    accept_until(&socket, |s| bootstrap_for(s, &mut per), shutdown, limits).await
+    accept_until(&*socket, |s| bootstrap_for(s, &mut per), shutdown, limits).await
 }
 
 /// [`serve`], but the program builds the capability of each connection from who is on it ([`PerConnection`]): the caller is
@@ -81,12 +79,12 @@ pub async fn serve_with(
 /// # Errors
 /// As for [`serve`].
 pub async fn serve_callers<P: PerConnection>(
-    socket: BoundSocket,
+    socket: Box<dyn Listener>,
     mut per: P,
     shutdown: impl Future<Output = ()>,
 ) -> io::Result<()> {
     accept_until(
-        &socket,
+        &*socket,
         |s| bootstrap_for(s, &mut per),
         shutdown,
         ReadLimits::default(),
@@ -95,7 +93,7 @@ pub async fn serve_callers<P: PerConnection>(
 }
 
 async fn accept_until(
-    socket: &BoundSocket,
+    socket: &dyn Listener,
     bootstrap: impl FnMut(&dyn Link) -> Option<Client>,
     shutdown: impl Future<Output = ()>,
     limits: ReadLimits,
@@ -112,12 +110,12 @@ pub struct Connection<C> {
     _close: oneshot::Sender<()>,
 }
 
-/// Reach the capability served on `socket`.
+/// Reach the capability served at `reach`.
 ///
 /// # Errors
 /// Nothing listens there, or the server runs as another user (`PermissionDenied`).
-pub async fn connect<C: FromClientHook>(socket: &Path) -> io::Result<Connection<C>> {
-    connect_with(socket, ReadLimits::default()).await
+pub async fn connect<C: FromClientHook>(reach: &Reach) -> io::Result<Connection<C>> {
+    connect_with(reach, ReadLimits::default()).await
 }
 
 /// [`connect`] with other read limits.
@@ -125,10 +123,10 @@ pub async fn connect<C: FromClientHook>(socket: &Path) -> io::Result<Connection<
 /// # Errors
 /// As for [`connect`].
 pub async fn connect_with<C: FromClientHook>(
-    socket: &Path,
+    reach: &Reach,
     limits: ReadLimits,
 ) -> io::Result<Connection<C>> {
-    let stream = System::connect(socket).await?;
+    let stream = reach.connect().await?;
     let mut rpc = system(stream, Side::Client, None, limits);
     let client: C = rpc.bootstrap(Side::Server);
     let disconnector = rpc.get_disconnector();
@@ -156,12 +154,12 @@ pub async fn connect_with<C: FromClientHook>(
 ///
 /// # Errors
 /// The runtime, the socket or `open` failed, or work under way did not finish in time.
-pub fn run_until_signal<F, Fut>(socket: &Path, open: F) -> io::Result<()>
+pub fn run_until_signal<F, Fut>(reach: &Reach, open: F) -> io::Result<()>
 where
     F: FnOnce() -> Fut,
     Fut: Future<Output = io::Result<Client>>,
 {
-    run_until_signal_as(socket, ServerIdentity::default(), open)
+    run_until_signal_as(reach, ServerIdentity::default(), open)
 }
 
 /// [`run_until_signal`] that also tells who it is (`Control.version`), so a client of another version can replace this server
@@ -170,7 +168,7 @@ where
 /// # Errors
 /// As for [`run_until_signal`].
 pub fn run_until_signal_as<F, Fut>(
-    socket: &Path,
+    reach: &Reach,
     identity: ServerIdentity,
     open: F,
 ) -> io::Result<()>
@@ -178,7 +176,7 @@ where
     F: FnOnce() -> Fut,
     Fut: Future<Output = io::Result<Client>>,
 {
-    run_until_signal_callers(socket, identity, || async { Ok(Shared(open().await?)) })
+    run_until_signal_callers(reach, identity, || async { Ok(Shared(open().await?)) })
 }
 
 /// [`run_until_signal_as`] with a capability built for each connection from its caller ([`PerConnection`], see
@@ -187,7 +185,7 @@ where
 /// # Errors
 /// As for [`run_until_signal`].
 pub fn run_until_signal_callers<F, Fut, P>(
-    socket: &Path,
+    reach: &Reach,
     identity: ServerIdentity,
     open: F,
 ) -> io::Result<()>
@@ -196,7 +194,7 @@ where
     Fut: Future<Output = io::Result<P>>,
     P: PerConnection,
 {
-    run_until_signal_serving(socket, Serving::new(identity), open)
+    run_until_signal_serving(reach, Serving::new(identity), open)
 }
 
 /// [`run_until_signal_callers`] with a [`Serving`]: the identity and the [`ServeOptions`], so the service also ends after
@@ -205,7 +203,7 @@ where
 /// # Errors
 /// As for [`run_until_signal`].
 pub fn run_until_signal_serving<F, Fut, P>(
-    socket: &Path,
+    reach: &Reach,
     serving: Serving,
     open: F,
 ) -> io::Result<()>
@@ -230,7 +228,7 @@ where
         let _run = asked.run();
         // Handlers first: a stop during the start (a lease that ran out, a stop under load) must reach the clean shutdown
         // below, not kill the process. A signal that comes now is remembered and ends the serving as soon as it starts.
-        let signal = System::stop_signal()?;
+        let signal = stop_signal()?;
         let inside = asked.clone();
         let stop = async move {
             tokio::select! {
@@ -239,11 +237,11 @@ where
             }
         };
         tokio::pin!(stop);
-        let bound = bind_socket(socket).await?;
+        let bound = reach.listen().await?;
         // The sign of life comes first after the bind: a caller that finds the socket finds the heartbeat too. It is dropped at the end
         // of this block, after the serving, so it goes with the service.
         let beating = if heartbeat {
-            Some(super::heartbeat::Beating::start(socket)?)
+            Some(super::heartbeat::Beating::start(reach)?)
         } else {
             None
         };
@@ -260,7 +258,7 @@ where
                     bootstrap_for(s, &mut per)
                         .map(|c| super::control::with_control(c, identity.clone(), asked.clone()))
                 };
-                accept_idle(&bound, make, stop, options).await
+                accept_idle(&*bound, make, stop, options).await
             }
         };
         let finished = underway.finish(FINISH_TIMEOUT).await;

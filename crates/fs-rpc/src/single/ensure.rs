@@ -2,6 +2,7 @@
 //!
 //! Pattern: Template method.
 
+use crate::way::Reach;
 use std::cell::RefCell;
 use std::path::Path;
 use std::time::Duration;
@@ -92,7 +93,7 @@ use other::{BusySeen, Freed, free_socket};
 /// # Errors
 /// [`SingleError`]; `RpcError::from(&error)` gives the code (`server-unresponsive`, `server-busy`, or the handshake's).
 pub async fn ensure_single<C: FromClientHook>(
-    socket: &Path,
+    socket: &Reach,
     expected: &Expected,
     starter: &dyn ServerStarter,
     times: &SingleTimes,
@@ -115,7 +116,7 @@ pub async fn ensure_single<C: FromClientHook>(
 /// # Errors
 /// As [`ensure_single`].
 pub async fn ensure_single_with<C: FromClientHook>(
-    socket: &Path,
+    socket: &Reach,
     expected: &Expected,
     starter: &dyn ServerStarter,
     times: &SingleTimes,
@@ -138,7 +139,7 @@ pub async fn ensure_single_with<C: FromClientHook>(
 }
 
 async fn run<C: FromClientHook>(
-    socket: &Path,
+    socket: &Reach,
     expected: &Expected,
     starter: &dyn ServerStarter,
     times: &SingleTimes,

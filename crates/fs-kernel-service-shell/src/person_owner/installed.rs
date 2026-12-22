@@ -9,6 +9,7 @@ use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_kernel_types::PersonRef;
 
 use super::PersonServiceOwner;
+use crate::edge::edge_way;
 
 /// The source [`installation_source`] builds: the module person, or the answer that its place is unknown.
 pub struct InstalledOwner(Box<dyn LocalOwner>);
@@ -23,7 +24,7 @@ impl LocalOwner for InstalledOwner {
 /// `PATH`), with no window and no waiting (the kit asks on its own thread, at its own pace, and keeps asking to see a drift).
 #[must_use]
 pub fn installation_source(running: &Path) -> InstalledOwner {
-    InstalledOwner(match PersonServiceOwner::standard(running) {
+    InstalledOwner(match PersonServiceOwner::standard(edge_way(), running) {
         Some(owner) => Box::new(owner),
         None => Box::new(NoPlace),
     })

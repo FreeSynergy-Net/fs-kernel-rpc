@@ -4,6 +4,7 @@
 //! (not `unknown-form`); without `set_type` the echo is empty. An ask without a type is answered as before.
 
 mod guarded_support;
+mod reach_support;
 mod typed_support;
 
 use crate::typed_support::kind;

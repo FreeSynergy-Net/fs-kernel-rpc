@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_kernel_types::PersonRef;
-use fs_rpc::{NotSetUpYet, Serving};
+use fs_rpc::{NotSetUpYet, Serving, SharedWay};
 
 use crate::kept_me::KeptMe;
 use crate::log::Log;
@@ -34,6 +34,7 @@ pub(crate) struct OwnerWatch<S: DoorStart> {
     pub(crate) late: NotSetUpYet<S::Doors>,
     pub(crate) data: PrivateDataDir,
     pub(crate) serving: Serving,
+    pub(crate) way: SharedWay,
     pub(crate) log: Log,
     pub(crate) ending: Rc<Cell<Ending>>,
 }
@@ -82,6 +83,7 @@ impl<S: DoorStart + 'static> OwnerWatch<S> {
             &self.data,
             &self.serving,
             Some(me.clone()),
+            &self.way,
         ) {
             Ok(value) => self.start.doors(&value).await,
             Err(e) => Err(e),

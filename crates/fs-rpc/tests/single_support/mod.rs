@@ -1,6 +1,7 @@
 //! Shared by the `ensure_single` tests: the hanging server in a child process, and the child's guard.
 #![allow(dead_code)]
 
+use crate::reach_support::at;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
@@ -10,8 +11,8 @@ use std::path::PathBuf;
 
 use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{
-    Expected, HangTimes, Heartbeat, RestartTimes, Saved, SingleError, SingleTimes, bind_socket,
-    ensure_single, stop_server,
+    Expected, HangTimes, Heartbeat, RestartTimes, Saved, SingleError, SingleTimes, ensure_single,
+    stop_server,
 };
 
 use crate::handshake_support::*;
@@ -46,7 +47,7 @@ pub fn hanging_server_main() {
     let mode = mode.to_string_lossy().into_owned();
     let runtime = runtime();
     let _bound = tokio::task::LocalSet::new().block_on(&runtime, async {
-        bind_socket(Path::new(&socket)).await.unwrap()
+        at(Path::new(&socket)).listen().await.unwrap()
     });
     let _ignore = (mode == "ignore-term").then(|| {
         runtime.block_on(async {
@@ -54,7 +55,7 @@ pub fn hanging_server_main() {
         })
     });
     let beat = (mode != "silent" && mode != "ignore-term")
-        .then(|| Heartbeat::start(Path::new(&socket)).unwrap());
+        .then(|| Heartbeat::start(&at(Path::new(&socket))).unwrap());
     if let (Some(hb), Some(marker)) = (&beat, std::env::var_os("FS_SINGLE_MARKER")) {
         hb.on_save(move || {
             std::fs::write(&marker, "saved").unwrap();
@@ -158,11 +159,12 @@ pub fn run(
     let starter = starter(socket);
     let rt = runtime();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        let single = ensure_single::<blob::Client>(socket, &expected(), &starter, t, exe).await?;
+        let single =
+            ensure_single::<blob::Client>(&at(socket), &expected(), &starter, t, exe).await?;
         assert_eq!(seven(&single.connection.client).await, 7);
         let taken = single.taken_over.clone();
         drop(single);
-        stop_server(socket).await.unwrap();
+        stop_server(&at(socket)).await.unwrap();
         wait_gone(socket).await;
         Ok(taken)
     })

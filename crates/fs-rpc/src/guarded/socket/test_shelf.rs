@@ -24,8 +24,7 @@ use tokio::sync::oneshot;
 
 use crate::typed_support::{AllowAll, kind};
 use crate::{
-    FixedPerson, Guarded, NeighbourRead, NoPermits, PerConnection, Ports, ReaderList, bind_socket,
-    serve_callers,
+    FixedPerson, Guarded, NeighbourRead, NoPermits, PerConnection, Ports, ReaderList, serve_callers,
 };
 use fs_kernel_way::Caller;
 
@@ -135,7 +134,7 @@ impl Served {
                 .build()
                 .expect("a runtime");
             tokio::task::LocalSet::new().block_on(&runtime, async {
-                let socket = bind_socket(&path).await.expect("bind");
+                let socket = at(&path).listen().await.expect("bind");
                 bound.send(()).expect("the test waits");
                 let until = async {
                     let _ = stopped.await;
@@ -151,4 +150,9 @@ impl Served {
         let _ = self.stop.send(());
         self.thread.join().expect("the neighbour ends");
     }
+}
+
+/// The place at `path` on the OS way of the test platform.
+fn at(path: impl AsRef<std::path::Path>) -> crate::Reach {
+    crate::way::test_at(path)
 }

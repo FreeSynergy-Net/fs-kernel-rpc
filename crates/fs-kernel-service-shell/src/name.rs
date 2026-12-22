@@ -2,6 +2,8 @@
 //!
 //! Pattern: Value Object.
 
+use fs_kernel_types::{CheckedName as _, ProviderName};
+
 /// Pattern: Value Object - the contract name of a module (`group`): lower-case letters, digits and inner hyphens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ModuleName(&'static str);
@@ -40,13 +42,17 @@ impl ModuleName {
         self.0
     }
 
-    /// The name of the socket: the module's own, and a sample never takes the file of the real one.
-    pub(crate) fn socket(self, sample: bool) -> String {
-        if sample {
+    /// The name of the socket: the module's own, and a sample never takes the file of the real one. A name that is not a provider
+    /// name (it starts with a digit) gets `module-` in front, so the answer is always one.
+    pub(crate) fn socket(self, sample: bool) -> ProviderName {
+        let text = if sample {
             format!("{}-sample", self.0)
         } else {
             self.0.to_owned()
-        }
+        };
+        ProviderName::parse(&text)
+            .or_else(|_| ProviderName::parse(&format!("module-{text}")))
+            .expect("a module name (at most 40 bytes of a-z, 0-9, hyphens) is a provider name with `module-` in front")
     }
 
     /// The data folder below the data home.

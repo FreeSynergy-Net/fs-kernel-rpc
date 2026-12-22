@@ -1,8 +1,10 @@
 //! One deadline for every call on a bare connection (what `fs-files` has after `connect_matching`), and per call on the worker.
 
+mod reach_support;
 mod support;
 mod typed_support;
 
+use reach_support::at;
 use std::time::{Duration, Instant};
 
 use fs_kernel_interfaces::tasks_capnp::items;
@@ -13,7 +15,7 @@ use fs_rpc::write_uuid;
 use support::{HANG, OK, SLOW, Tasks, TestServer, block_on, delete, quick};
 
 async fn items_of(socket: &std::path::Path) -> (items::Client, impl Sized) {
-    let connection = connect::<tasks::Client>(socket).await.unwrap();
+    let connection = connect::<tasks::Client>(&at(socket)).await.unwrap();
     let items = connection
         .client
         .items_request()
@@ -109,7 +111,7 @@ fn a_slow_but_answering_server_is_not_cut() {
 #[test]
 fn the_worker_takes_a_deadline_per_call() {
     let server = TestServer::start();
-    let (worker, _) = Worker::<Tasks>::start("tasks", &server.path, quick()).unwrap();
+    let (worker, _) = Worker::<Tasks>::start("tasks", &at(&server.path), quick()).unwrap();
     // The default (400 ms) cuts a call of 300 ms + overhead only if it is slower; a longer limit lets the same call finish.
     let long = block_on(
         worker.call_within(Duration::from_secs(5), |r: Tasks| async move {

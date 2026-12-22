@@ -2,8 +2,8 @@
 //!
 //! Pattern: Strategy (the wire of the heartbeat client on Windows).
 
+use crate::way::Reach;
 use std::io;
-use std::path::Path;
 use std::time::Duration;
 
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
@@ -13,7 +13,7 @@ use crate::transport::beat;
 /// Send `line`, read the one line that answers; every step within `limit`. `expect_pid` is a Unix notion (a pipe knows its server
 /// by user, and the server's process is checked as such), so it is not used here.
 pub(super) async fn exchange(
-    socket: &Path,
+    socket: &Reach,
     line: &str,
     limit: Duration,
     _expect_pid: Option<i32>,
@@ -23,13 +23,13 @@ pub(super) async fn exchange(
 
 /// [`exchange`] with the check of the server's process as an argument (the test of the refusal gives a check that says no).
 pub(super) async fn exchange_with(
-    socket: &Path,
+    socket: &Reach,
     line: &str,
     limit: Duration,
     server_ok: beat::Admit,
 ) -> io::Result<String> {
     let work = async {
-        let mut stream = beat::connect(socket, server_ok).await?;
+        let mut stream = beat::connect(socket.path(), server_ok).await?;
         stream.write_all(format!("{line}\n").as_bytes()).await?;
         let mut answer = String::new();
         BufReader::new((&mut stream).take(256))

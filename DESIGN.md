@@ -8,7 +8,7 @@ The runtime half of the interface contracts: what every program's server and cli
 |---|---|---|
 | `src/lib.rs` | Facade (declarations) | the public names of the former `fs_kernel_interfaces::rpc` |
 | `src/catalog.rs` | Adapter | `type_catalog::Server` over a `fs_types::TypeRegistry` (moved here from `fs-types`; the registry and the schema stay there) |
-| `src/serve.rs`, `transport/` | Adapter, Strategy (`Endpoint`: Unix socket, named pipe) | one RPC system per connection on a local endpoint |
+| `src/serve.rs`, `transport/` | Adapter, Strategy (`Way` of fs-kernel-way: Unix socket, named pipe) | one RPC system per connection on a local endpoint |
 | `src/envelope.rs`, `ids.rs`, `cursor.rs` | Adapter | `fs_objects::Envelope` / `ObjectId` to the `common.capnp` wire form |
 | `src/problem/` | Value object (`Problem`), Adapter (`wire`: error text), constants (`keys`) | RFC 9457 problems as RPC errors |
 | `src/code/`, `src/cause.rs` | Value objects, Adapter (`from`) | error code + typed parameters for the program's MessageFormat 2 messages (ADR 0057); `RestartCause` types the reason of a failed replacement |

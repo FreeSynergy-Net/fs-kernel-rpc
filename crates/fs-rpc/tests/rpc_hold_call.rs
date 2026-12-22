@@ -3,7 +3,9 @@
 //! Pattern: Test (a real server per test in a thread, short real times, an outer watchdog); one server run at a time.
 #![cfg(unix)]
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::io;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -89,7 +91,7 @@ fn a_job_runs_on_the_held_connection() {
     drop(held);
     let rt = runtime();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
 }
@@ -105,7 +107,7 @@ fn the_registration_runs_again_after_a_reconnect() {
     let (held, attached, dropped) = start(&socket, 10_000);
     let rt = runtime();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
     let began = Instant::now();
@@ -131,7 +133,7 @@ fn the_registration_runs_again_after_a_reconnect() {
     assert_eq!(answer, Some(7));
     drop(held);
     tokio::task::LocalSet::new().block_on(&rt, async {
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
 }
@@ -170,7 +172,7 @@ fn no_connection_is_not_connected_and_a_slow_job_times_out() {
     );
     let rt = runtime();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
     std::thread::sleep(Duration::from_millis(300));
@@ -201,7 +203,7 @@ fn a_plain_hold_cannot_call() {
     drop(held);
     let rt = runtime();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        stop_server(&socket).await.unwrap();
+        stop_server(&at(&socket)).await.unwrap();
         wait_gone(&socket).await;
     });
 }

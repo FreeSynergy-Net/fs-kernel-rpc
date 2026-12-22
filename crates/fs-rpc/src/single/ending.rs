@@ -6,6 +6,7 @@
 //! stands and no heartbeat answers: look once more, SIGKILL. A heartbeat that still answers is never killed. The socket file is
 //! removed only if it is the very file the ended process listened on. Every step is written to `<socket>.takeover.log` (0600).
 
+use crate::way::Reach;
 use std::io::Write;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, OpenOptionsExt};
 use std::path::Path;
@@ -171,7 +172,7 @@ pub(super) fn remove_if_same(socket: &Path, ino: Option<u64>) -> bool {
 
 /// The real system.
 pub(super) struct Real<'a> {
-    pub socket: &'a Path,
+    pub socket: &'a Reach,
     /// The process that listens on the socket: the only one whose heartbeat is believed.
     pub pid: i32,
     pub call: Duration,
@@ -224,7 +225,7 @@ impl Env for Real<'_> {
     fn log(&self, line: &str) {
         let mut options = std::fs::OpenOptions::new();
         options.create(true).append(true).mode(0o600);
-        if let Ok(mut file) = options.open(self.socket.with_extension("takeover.log")) {
+        if let Ok(mut file) = options.open(self.socket.path().with_extension("takeover.log")) {
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_secs());

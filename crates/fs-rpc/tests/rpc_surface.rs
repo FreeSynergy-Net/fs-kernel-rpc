@@ -8,7 +8,9 @@
 //! Pattern: Table of environments over a child (the test binary again), a watchdog around the children ([TEST-TIMEOUT]).
 #![cfg(target_os = "linux")]
 
+mod reach_support;
 mod typed_support;
+use reach_support::at;
 use std::process::{Command, Stdio};
 
 use fs_kernel_interfaces::common_capnp::blob;
@@ -34,7 +36,7 @@ fn helper_surface_child() {
     let starter = starter(&socket);
     let rt = runtime();
     let result = tokio::task::LocalSet::new().block_on(&rt, async {
-        ensure_single::<blob::Client>(&socket, &expected(), &starter, &times(), None)
+        ensure_single::<blob::Client>(&at(&socket), &expected(), &starter, &times(), None)
             .await
             .map(|_| ())
     });

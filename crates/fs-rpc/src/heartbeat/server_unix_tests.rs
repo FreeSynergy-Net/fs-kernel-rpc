@@ -38,10 +38,10 @@ fn a_client_that_is_not_this_user_gets_nothing_and_runs_no_hook() {
         RUNS.fetch_add(1, Ordering::SeqCst);
         Saved::Saved
     }));
-    let (_path, _guard) = open_with(&socket, &shared, nobody).unwrap();
-    let e = block_on(ask_beat(&socket, LIMIT)).unwrap_err();
+    let (_path, _guard) = open_with(&at(&socket), &shared, nobody).unwrap();
+    let e = block_on(ask_beat(&at(&socket), LIMIT)).unwrap_err();
     assert!(matches!(e, BeatError::NoAnswer), "{e:?}");
-    let e = block_on(ask_save(&socket, LIMIT)).unwrap_err();
+    let e = block_on(ask_save(&at(&socket), LIMIT)).unwrap_err();
     // The server hung up without a word: how the system tells it differs (end of file, reset, broken pipe), what it is does not.
     assert!(matches!(BeatError::from(e), BeatError::NoAnswer));
     assert_eq!(
@@ -55,10 +55,10 @@ fn a_client_that_is_not_this_user_gets_nothing_and_runs_no_hook() {
 fn a_heartbeat_of_another_process_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     let socket = dir.path().join("p.sock");
-    let _hb = crate::Heartbeat::start(&socket).unwrap();
+    let _hb = crate::Heartbeat::start(&at(&socket)).unwrap();
     let mine = i32::try_from(std::process::id()).unwrap();
-    assert!(block_on(ask_beat_from(&socket, LIMIT, Some(mine))).is_ok());
-    let e = block_on(ask_beat_from(&socket, LIMIT, Some(mine + 1))).unwrap_err();
+    assert!(block_on(ask_beat_from(&at(&socket), LIMIT, Some(mine))).is_ok());
+    let e = block_on(ask_beat_from(&at(&socket), LIMIT, Some(mine + 1))).unwrap_err();
     assert_eq!(e.kind(), std::io::ErrorKind::PermissionDenied, "{e:?}");
     assert!(matches!(BeatError::from(e), BeatError::Refused));
 }
@@ -71,7 +71,7 @@ fn dropping_the_heartbeat_ends_even_when_its_file_is_gone() {
         let dir = tempfile::tempdir().unwrap();
         let socket = dir.path().join("p.sock");
         let shared = Arc::new(Shared::new());
-        let (path, guard) = open_with(&socket, &shared, super::is_me).unwrap();
+        let (path, guard) = open_with(&at(&socket), &shared, super::is_me).unwrap();
         std::fs::remove_file(&path).unwrap();
         if foreign_file {
             std::fs::write(&path, b"not a socket").unwrap();
@@ -95,7 +95,7 @@ fn a_child_process_does_not_keep_the_heartbeat_from_ending() {
     let dir = tempfile::tempdir().unwrap();
     let socket = dir.path().join("p.sock");
     let shared = Arc::new(Shared::new());
-    let (_path, guard) = open_with(&socket, &shared, super::is_me).unwrap();
+    let (_path, guard) = open_with(&at(&socket), &shared, super::is_me).unwrap();
     let mut child = std::process::Command::new("sleep")
         .arg("60")
         .spawn()
@@ -109,4 +109,9 @@ fn a_child_process_does_not_keep_the_heartbeat_from_ending() {
     let _ = child.kill();
     let _ = child.wait();
     assert!(ok, "drop did not end within 5 s while a child lives");
+}
+
+/// The place at `path` on the OS way of the test platform.
+fn at(path: impl AsRef<std::path::Path>) -> crate::Reach {
+    crate::way::test_at(path)
 }

@@ -1,9 +1,9 @@
 //! The image of the caller on a real pipe with a real child: proven at the accept, from the same handle as the pid.
 //! Pattern: Test (the child is PowerShell, a program other than this test program).
 
-use super::super::endpoint::{Accepted, Endpoint};
 use super::tests::unique;
-use super::{Windows, bind_socket};
+use super::{accept, bind_socket};
+use fs_kernel_way::Arrival;
 use fs_kernel_way::CallerSource;
 
 /// A real child (PowerShell, a program other than this test) opens the client end of the pipe and keeps it open.
@@ -44,7 +44,7 @@ async fn the_caller_carries_the_image_of_a_proven_peer() {
     let path = unique("peer-image");
     let bound = bind_socket(&path).await.unwrap();
     let _child = PipeChild::connect_to(&path);
-    let Accepted::Peer(served) = Windows::accept(&bound).await.unwrap() else {
+    let Arrival::Peer(served) = accept(&bound).await.unwrap() else {
         panic!("the child is this user");
     };
     let caller = served.caller().unwrap();
@@ -62,7 +62,7 @@ async fn a_process_that_began_after_the_accept_has_no_image() {
     let bound = bind_socket(&path).await.unwrap();
     let before_child = fs_kernel_trusted_path::ConnectedAt::now();
     let _child = PipeChild::connect_to(&path);
-    let Accepted::Peer(served) = Windows::accept(&bound).await.unwrap() else {
+    let Arrival::Peer(served) = accept(&bound).await.unwrap() else {
         panic!("the child is this user");
     };
     // Judged against a moment from before the child began: the child cannot be that connection's peer.
