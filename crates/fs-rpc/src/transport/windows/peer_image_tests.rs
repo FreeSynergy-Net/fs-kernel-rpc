@@ -2,9 +2,9 @@
 //! Pattern: Test (the child is PowerShell, a program other than this test program).
 
 use super::super::endpoint::{Accepted, Endpoint};
-use super::super::peer::CallerSource;
 use super::tests::unique;
 use super::{Windows, bind_socket};
+use fs_kernel_way::CallerSource;
 
 /// A real child (PowerShell, a program other than this test) opens the client end of the pipe and keeps it open.
 struct PipeChild(std::process::Child);
