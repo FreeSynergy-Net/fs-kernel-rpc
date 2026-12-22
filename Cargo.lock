@@ -835,7 +835,7 @@ name = "fs-kernel-providers"
 version = "0.14.4"
 dependencies = [
  "capnp",
- "fs-trusted-path",
+ "fs-kernel-trusted-path",
  "fs-types",
  "tempfile",
 ]
@@ -875,8 +875,8 @@ dependencies = [
  "capnp",
  "fs-kernel-interfaces",
  "fs-kernel-rights",
+ "fs-kernel-trusted-path",
  "fs-rpc",
- "fs-trusted-path",
  "fs-types",
  "rustix 1.1.7",
  "serde_json",
@@ -904,6 +904,17 @@ checksum = "da49f05897856cdf8b553296b7771f9df45651d8f53eb4d7af38574ce73d95c3"
 dependencies = [
  "async-trait",
  "fs-types",
+]
+
+[[package]]
+name = "fs-kernel-trusted-path"
+version = "0.14.4"
+dependencies = [
+ "fs-kernel-trusted-path",
+ "rustix 1.1.7",
+ "same-file",
+ "tempfile",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -990,8 +1001,8 @@ dependencies = [
  "fs-kernel-interfaces",
  "fs-kernel-module",
  "fs-kernel-rights",
+ "fs-kernel-trusted-path",
  "fs-objects",
- "fs-trusted-path",
  "fs-types",
  "futures",
  "getrandom 0.4.4",
@@ -1003,17 +1014,6 @@ dependencies = [
  "tokio-util",
  "toml 0.8.23",
  "uuid",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "fs-trusted-path"
-version = "0.14.4"
-dependencies = [
- "fs-trusted-path",
- "rustix 1.1.7",
- "same-file",
- "tempfile",
  "windows-sys 0.61.2",
 ]
 

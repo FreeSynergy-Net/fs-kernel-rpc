@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use capnp::message::ReaderOptions;
-use fs_trusted_path::{SystemPlaces, plain_name};
+use fs_kernel_trusted_path::{SystemPlaces, plain_name};
 use fs_types::describe::TypeRegistry;
 use fs_types::types_capnp::type_catalog::describe_results;
 

@@ -6,9 +6,9 @@ use std::fs::{File, OpenOptions};
 use std::os::windows::io::{AsRawHandle, FromRawHandle};
 use std::ptr::null;
 
-use fs_trusted_path::ConnectedAt;
-use fs_trusted_path::windows::PeerProcess;
-use fs_trusted_path::windows::sid::{Sid, my_owners};
+use fs_kernel_trusted_path::ConnectedAt;
+use fs_kernel_trusted_path::windows::PeerProcess;
+use fs_kernel_trusted_path::windows::sid::{Sid, my_owners};
 use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
 use windows_sys::Win32::Storage::FileSystem::PIPE_ACCESS_DUPLEX;
 use windows_sys::Win32::System::Pipes::{CreateNamedPipeW, PIPE_TYPE_BYTE, PIPE_WAIT};
@@ -16,7 +16,7 @@ use windows_sys::Win32::System::Pipes::{CreateNamedPipeW, PIPE_TYPE_BYTE, PIPE_W
 /// A pipe with one server end and one client end, both in this process.
 fn pipe_pair(tag: &str) -> (File, File) {
     let name = format!(
-        r"\\.\pipe\fs-trusted-path-peerproc-{}-{tag}",
+        r"\\.\pipe\fs-kernel-trusted-path-peerproc-{}-{tag}",
         std::process::id()
     );
     let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();

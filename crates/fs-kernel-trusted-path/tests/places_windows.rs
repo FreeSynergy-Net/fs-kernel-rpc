@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use fs_trusted_path::{
+use fs_kernel_trusted_path::{
     PlaceRefusal, ProgramPlaces, ProgramRefusal, SystemPlaces, SystemRefusal, system_modules_dir,
 };
 

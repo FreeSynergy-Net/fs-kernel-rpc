@@ -23,10 +23,10 @@ jobs:
       - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@67b2f7efef4404967abd21e4616185fa18dcae6b
         with:
           cache-key: semver
-      - name: semver fs-trusted-path
+      - name: semver fs-kernel-trusted-path
         uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@67b2f7efef4404967abd21e4616185fa18dcae6b
         with:
-          package: fs-trusted-path
+          package: fs-kernel-trusted-path
           version: "0.12.0"
       - name: semver fs-rpc
         uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@67b2f7efef4404967abd21e4616185fa18dcae6b

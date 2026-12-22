@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use fs_trusted_path::FileRefusal;
+use fs_kernel_trusted_path::FileRefusal;
 
 /// Pattern: Repository – read only: which installed module provides a kind.
 pub trait Providers {

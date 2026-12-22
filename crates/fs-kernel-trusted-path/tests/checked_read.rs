@@ -6,7 +6,7 @@ use std::fs;
 use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 
-use fs_trusted_path::{FileRefusal, SystemPlaces, open_plain, plain_file, read_bounded};
+use fs_kernel_trusted_path::{FileRefusal, SystemPlaces, open_plain, plain_file, read_bounded};
 
 fn mode(p: &Path, m: u32) {
     fs::set_permissions(p, fs::Permissions::from_mode(m)).unwrap();

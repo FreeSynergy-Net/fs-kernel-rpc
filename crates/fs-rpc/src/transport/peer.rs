@@ -10,7 +10,7 @@ use std::fmt;
 use std::io;
 
 use capnp::capability::Client;
-use fs_trusted_path::{ConnectedAt, ImagePath};
+use fs_kernel_trusted_path::{ConnectedAt, ImagePath};
 
 /// Who is on the other end: what the system says about the process that opened the connection.
 /// The system's id of the user THIS process runs as, in the form of [`Caller::id`]: what a service compares a caller with to
@@ -23,7 +23,11 @@ pub fn own_user_id() -> Option<String> {
     }
     #[cfg(windows)]
     {
-        fs_trusted_path::windows::sid::me().ok()?.user.text().ok()
+        fs_kernel_trusted_path::windows::sid::me()
+            .ok()?
+            .user
+            .text()
+            .ok()
     }
     #[cfg(not(any(unix, windows)))]
     {
@@ -83,7 +87,7 @@ impl Caller {
 
     /// The moment the server accepted THIS connection, from the system clock; `None` where the transport does not read it (Unix:
     /// the kernel measures the peer at connect). A server that judges the process of the client passes it to
-    /// `fs_trusted_path::windows::PeerProcess::of_client_to_judge_since`: a process that began after it is not the client.
+    /// `fs_kernel_trusted_path::windows::PeerProcess::of_client_to_judge_since`: a process that began after it is not the client.
     #[must_use]
     pub const fn connected_at(&self) -> Option<ConnectedAt> {
         self.connected_at
@@ -116,7 +120,7 @@ impl Caller {
     /// The process id of the peer, as the operating system measured it on THIS connection (`SO_PEERCRED` on Unix); never
     /// what the peer says. Pattern: Value object - the pid is a fact of the connection, read once, never set from outside.
     /// On Windows it is the id of the named pipe client's process (`GetNamedPipeClientProcessId`); it is information only and
-    /// never a way to find or end the process again (see `fs_trusted_path::windows::PeerProcess`).
+    /// never a way to find or end the process again (see `fs_kernel_trusted_path::windows::PeerProcess`).
     ///
     /// `None` where the system does not say it: when the process cannot be looked at on Windows, and when the kernel reports none or 0 (a peer in a pid namespace this process cannot see). `None` means "unknown", so whoever decides by the pid (the vault looks at the
     /// program on the other end) must refuse: fail closed. The pid is true at `connect`; a pid can be reused later.

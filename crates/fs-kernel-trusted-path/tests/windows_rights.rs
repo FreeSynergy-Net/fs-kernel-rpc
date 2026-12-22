@@ -8,8 +8,8 @@ use std::fs;
 use std::path::Path;
 
 use common::{file_with, icacls};
-use fs_trusted_path::windows::sid::my_sid_text;
-use fs_trusted_path::{Level, PlaceRefusal, system_owned};
+use fs_kernel_trusted_path::windows::sid::my_sid_text;
+use fs_kernel_trusted_path::{Level, PlaceRefusal, system_owned};
 use windows_sys::Win32::Foundation::LocalFree;
 use windows_sys::Win32::Security::Authorization::{
     ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1, SE_FILE_OBJECT,

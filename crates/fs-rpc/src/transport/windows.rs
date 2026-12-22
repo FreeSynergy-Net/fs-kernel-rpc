@@ -26,9 +26,9 @@ use tokio::sync::Mutex;
 
 use super::endpoint::{Accepted, Endpoint};
 use crate::datadir::DataDirError;
-use fs_trusted_path::windows::sid;
-use fs_trusted_path::windows::{EndRefused, Ended, PeerExpectation, PeerProcess};
-use fs_trusted_path::{ConnectedAt, ImagePath};
+use fs_kernel_trusted_path::windows::sid;
+use fs_kernel_trusted_path::windows::{EndRefused, Ended, PeerExpectation, PeerProcess};
+use fs_kernel_trusted_path::{ConnectedAt, ImagePath};
 use name::{companion_stem, default_name, pipe_name};
 use pipe::create_pipe;
 pub use served::ServedPipe;
@@ -110,13 +110,15 @@ fn run_dir() -> PathBuf {
     let local = std::env::var_os("LOCALAPPDATA")
         .filter(|v| !v.is_empty())
         .map(|b| PathBuf::from(b).join("FreeSynergy").join("run"));
-    if let Some(dir) = local.filter(|d| fs_trusted_path::windows::acl::make_private(d).is_ok()) {
+    if let Some(dir) =
+        local.filter(|d| fs_kernel_trusted_path::windows::acl::make_private(d).is_ok())
+    {
         return dir;
     }
     let who = sid::my_sid_text().unwrap_or_default();
     let dir = std::env::temp_dir().join(format!("FreeSynergy-run-{who}"));
     // If this fails too, the caller's attempt to make its file says why.
-    let _ = fs_trusted_path::windows::acl::make_private(&dir);
+    let _ = fs_kernel_trusted_path::windows::acl::make_private(&dir);
     dir
 }
 
@@ -178,7 +180,7 @@ impl Endpoint for Windows {
     }
 
     fn prepare_data_dir(dir: &Path) -> Result<PathBuf, DataDirError> {
-        fs_trusted_path::windows::acl::make_private(dir)?;
+        fs_kernel_trusted_path::windows::acl::make_private(dir)?;
         Ok(dir.canonicalize().map(plain)?)
     }
 

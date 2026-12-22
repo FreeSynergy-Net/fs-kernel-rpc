@@ -16,7 +16,7 @@ use super::super::endpoint::{Accepted, Endpoint};
 use super::super::peer::{CallerError, CallerSource};
 use super::name::{companion_stem, encode, pipe_name};
 use super::{Windows, bind_socket};
-use fs_trusted_path::windows::sid;
+use fs_kernel_trusted_path::windows::sid;
 
 /// A handle that is no pipe.
 struct NoPipe;
@@ -219,7 +219,7 @@ fn the_checks_of_the_heartbeat_say_no_for_a_handle_that_is_no_pipe() {
 
 #[tokio::test]
 async fn the_server_is_never_ended_when_it_is_this_process_or_another_program() {
-    use fs_trusted_path::windows::EndRefused;
+    use fs_kernel_trusted_path::windows::EndRefused;
 
     use super::end_server_holding;
 
@@ -264,12 +264,12 @@ async fn the_caller_of_a_pipe_carries_the_pid_of_its_process_as_information() {
 async fn an_accepted_connection_carries_the_moment_it_was_accepted() {
     let path = unique("accept-moment");
     let bound = bind_socket(&path).await.unwrap();
-    let before = fs_trusted_path::ConnectedAt::now();
+    let before = fs_kernel_trusted_path::ConnectedAt::now();
     let client = Windows::connect(&path).await.unwrap();
     let Accepted::Peer(served) = Windows::accept(&bound).await.unwrap() else {
         panic!("the client is this user");
     };
-    let after = fs_trusted_path::ConnectedAt::now();
+    let after = fs_kernel_trusted_path::ConnectedAt::now();
     let at = served.connected_at();
     assert!(
         before <= at && at <= after,

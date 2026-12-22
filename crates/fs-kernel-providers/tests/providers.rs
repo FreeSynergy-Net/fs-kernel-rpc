@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use fs_kernel_providers::{
     Clock, InstalledProviders, Journal, Providers, REREAD_AFTER, Refused, Why,
 };
-use fs_trusted_path::{FileRefusal, SystemPlaces};
+use fs_kernel_trusted_path::{FileRefusal, SystemPlaces};
 use fs_types::describe::{TypeDescription, TypeRegistry};
 use fs_types::types_capnp::type_catalog::describe_results;
 

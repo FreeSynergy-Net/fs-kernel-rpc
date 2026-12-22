@@ -1,13 +1,13 @@
 //! Where the program file of the service is looked for.
 //!
 //! Pattern: Specification – a fixed rule that says where the server may come from, in this order: the module folder of the system
-//! (`modules/person/service`, checked by `fs-trusted-path`), `/usr/bin` (Unix, same check), next to the running program. Never
+//! (`modules/person/service`, checked by `fs-kernel-trusted-path`), `/usr/bin` (Unix, same check), next to the running program. Never
 //! `PATH`, a relative path or an environment variable: a planted file must not become the server. The first place that has a
 //! file decides; a refused one is never skipped.
 
 use std::path::{Path, PathBuf};
 
-use fs_trusted_path::{
+use fs_kernel_trusted_path::{
     ModulePlaces, ModuleRefusal, SystemPlaces, program_file, system_modules_dir,
 };
 

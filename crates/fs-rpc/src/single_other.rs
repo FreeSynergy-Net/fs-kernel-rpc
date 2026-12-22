@@ -136,7 +136,7 @@ async fn silent<C: FromClientHook>(
     exe: Option<&Path>,
 ) -> Result<Single<C>, SingleError> {
     use crate::transport::end_server_holding;
-    use fs_trusted_path::windows::EndRefused;
+    use fs_kernel_trusted_path::windows::EndRefused;
 
     let Some(exe) = exe else {
         return Err(SingleError::Unresponsive(Stuck::new(
