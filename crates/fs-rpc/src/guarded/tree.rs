@@ -17,7 +17,7 @@ use fs_kernel_interfaces::module::{ModuleCore, PageQuery, RecordView, Refusal};
 use fs_kernel_interfaces::object::{Node, TreeAsk};
 use fs_types::CheckedName as _;
 
-use super::conn::Conn;
+use super::conn_state::Conn;
 use super::tree_cursors::{Asker, GoOn, TreeCursors};
 use super::wire::{CURSOR, NAME, PAGE_LIMIT, bad_arguments};
 use crate::page::check_answer;

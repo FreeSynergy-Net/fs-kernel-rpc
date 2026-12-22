@@ -9,7 +9,7 @@ use fs_kernel_interfaces::module::{
     Actor, Ask, Context, HiddenField, HiddenReason, ModuleCore, Page, Refusal,
 };
 
-use super::conn::Conn;
+use super::conn_state::Conn;
 use super::ruled::passes;
 use super::{READ_COMMAND, Seat};
 

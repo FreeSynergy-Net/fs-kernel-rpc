@@ -14,7 +14,7 @@ use fs_kernel_interfaces::module::{
 };
 use fs_kernel_interfaces::object::{Keyed as _, Node, Proof, ProofAsk, TreeAsk};
 
-use super::conn::Conn;
+use super::conn_state::Conn;
 use super::proofs::{Beside, Proofs};
 
 /// The most bytes of the `detail` of a refusal (a rule's reason is one) that leave the door: a code or a short text.

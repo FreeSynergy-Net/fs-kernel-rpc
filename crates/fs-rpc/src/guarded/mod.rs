@@ -14,6 +14,7 @@ mod blob;
 mod clears;
 mod conditions;
 mod conn;
+mod conn_state;
 mod empty_door;
 mod exits;
 mod filter_door;

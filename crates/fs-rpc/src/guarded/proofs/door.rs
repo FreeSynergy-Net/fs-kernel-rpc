@@ -14,7 +14,7 @@ use std::rc::Rc;
 use fs_kernel_interfaces::module::{Ask, Context, ModuleCore, PageQuery, Refusal, TargetType};
 use fs_kernel_interfaces::object::{PROVABLE, Proof, ProofAsk, Redeem, Sight, not_shown};
 
-use super::super::conn::Conn;
+use super::super::conn_state::Conn;
 use super::super::ruled::passes;
 use super::super::wire::NAME;
 use super::super::{Guarded, READ_COMMAND, Seat};

@@ -9,7 +9,7 @@ use fs_kernel_interfaces::common_capnp::blob;
 use fs_kernel_interfaces::module::{Applied, Context, Invocation, ModuleCore, Refusal};
 use fs_kernel_interfaces::object::Stamped;
 
-use super::conn::Conn;
+use super::conn_state::Conn;
 use super::proofs::Beside;
 use super::pull::{BlobLimits, ClientBlob, Limited};
 use super::wire::{admit_invocation, bad_arguments};

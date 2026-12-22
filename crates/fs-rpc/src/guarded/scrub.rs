@@ -7,7 +7,7 @@
 
 use fs_kernel_interfaces::module::{Context, ModuleCore, Origin, Refusal};
 
-use super::conn::Conn;
+use super::conn_state::Conn;
 use super::hub::hears_of;
 
 impl<M: ModuleCore> Conn<M> {
