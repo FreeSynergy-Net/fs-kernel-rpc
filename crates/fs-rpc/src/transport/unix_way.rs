@@ -3,7 +3,7 @@
 //! Pattern: Strategy - one way among the ways of the system; see [`Way`].
 
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use futures::future::LocalBoxFuture;
 
@@ -16,9 +16,15 @@ use fs_kernel_way::{Link, Listener, Way, WayAddress};
 #[derive(Clone, Copy, Debug, Default)]
 pub struct UnixWay;
 
+/// The address of a socket path: its text, or none when the path is no text.
+fn address_of(path: &Path) -> Option<WayAddress> {
+    path.to_str().map(WayAddress::of_way)
+}
+
 impl Way for UnixWay {
     fn address(&self, program: &ProviderName) -> Option<WayAddress> {
-        default_socket(program.as_str()).map(|path| WayAddress::of_way(path.to_string_lossy()))
+        // An address is text: a runtime folder that is not UTF-8 gives none (never a lossy path that is another place).
+        default_socket(program.as_str()).and_then(|path| address_of(&path))
     }
 
     fn listen(&self, at: &WayAddress) -> LocalBoxFuture<'_, io::Result<Box<dyn Listener>>> {
@@ -29,5 +35,21 @@ impl Way for UnixWay {
     fn connect(&self, at: &WayAddress) -> LocalBoxFuture<'_, io::Result<Box<dyn Link>>> {
         let path = PathBuf::from(at.text());
         Box::pin(async move { Ok(Box::new(connect(&path).await?) as Box<dyn Link>) })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    use std::path::Path;
+
+    use super::address_of;
+
+    #[test]
+    fn a_path_that_is_text_is_the_address_and_one_that_is_not_gives_none() {
+        let at = address_of(Path::new("/run/u/freesynergy/x.sock")).expect("text");
+        assert_eq!(at.text(), "/run/u/freesynergy/x.sock");
+        assert!(address_of(Path::new(OsStr::from_bytes(b"/run/\xff/x.sock"))).is_none());
     }
 }

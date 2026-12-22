@@ -183,3 +183,65 @@ fn a_replacement_that_is_still_wrong_is_a_mismatch() {
         wait_gone(&socket).await;
     });
 }
+
+/// A way that reaches `real` whatever address it is asked for: the address of the test is a path too long for the system to
+/// connect to, so the process of the server cannot be found through it, while the way itself still reaches the old server.
+struct Redirect {
+    real: std::path::PathBuf,
+}
+
+impl fs_kernel_way::Way for Redirect {
+    fn address(&self, _: &fs_kernel_types::ProviderName) -> Option<fs_kernel_way::WayAddress> {
+        None
+    }
+
+    fn listen(
+        &self,
+        _: &fs_kernel_way::WayAddress,
+    ) -> futures::future::LocalBoxFuture<'_, std::io::Result<Box<dyn fs_kernel_way::Listener>>>
+    {
+        Box::pin(async { Err(std::io::ErrorKind::Unsupported.into()) })
+    }
+
+    fn connect(
+        &self,
+        _: &fs_kernel_way::WayAddress,
+    ) -> futures::future::LocalBoxFuture<'_, std::io::Result<Box<dyn fs_kernel_way::Link>>> {
+        let real = at(&self.real);
+        Box::pin(async move { real.connect().await })
+    }
+}
+
+/// An old server that cannot be ended by a request, whose process cannot be found, and that still answers: it is "too old to
+/// stop", never "gone while we looked". Hand mutant (killed here): the check `reach.connect().is_err()` replaced by `true`.
+#[test]
+fn a_live_old_server_whose_process_is_not_found_is_too_old_to_stop() {
+    let _one = ONE_AT_A_TIME.lock().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let socket = dir.path().join("t.sock");
+    let mut old = spawn_old_server(&socket);
+    let long = dir.path().join("x".repeat(200)).join("t.sock");
+    let reach = fs_rpc::Reach::named(
+        std::sync::Arc::new(Redirect {
+            real: socket.clone(),
+        }),
+        &long.to_string_lossy(),
+    );
+    let rt = runtime();
+    tokio::task::LocalSet::new().block_on(&rt, async {
+        let starter = || Err(std::io::Error::other("must not start"));
+        let e = connect_matching::<blob::Client>(&reach, &Expected::new("0.0.3"), &starter)
+            .await
+            .err()
+            .unwrap();
+        match &e {
+            HandshakeError::CannotRestart { cause, .. } => assert!(
+                matches!(&**cause, fs_rpc::RestartCause::TooOldToStop),
+                "{cause:?}"
+            ),
+            other => panic!("{other}"),
+        }
+    });
+    old.kill().unwrap();
+    old.wait().unwrap();
+}
