@@ -20,7 +20,8 @@ use std::time::{Duration, Instant};
 
 use fs_kernel_interfaces::common_capnp::blob;
 use fs_rpc::{
-    Backoff, Expected, ReconnectEnd, ReconnectTimes, Reconnected, keep_connected, stop_server,
+    Backoff, Expected, ReconnectEnd, ReconnectPlan, ReconnectPorts, ReconnectTimes, Reconnected,
+    keep_connected, stop_server,
 };
 
 mod handshake_support;
@@ -63,7 +64,7 @@ fn a_dead_server_that_comes_back_is_reconnected_and_subscribed_again() {
                     &socket,
                     &expected,
                     &starter,
-                    &quick(10_000),
+                    &ReconnectPlan::new(quick(10_000)),
                     &*recorder,
                     &*recorder,
                     async {
@@ -127,7 +128,7 @@ fn a_server_that_never_comes_back_ends_the_loop_within_the_deadline() {
                 &socket,
                 &Expected::new("0.0.3"),
                 &starter,
-                &quick(400),
+                &ReconnectPlan::new(quick(400)),
                 &recorder,
                 &recorder,
                 std::future::pending(),
@@ -180,7 +181,7 @@ fn a_feed_that_ended_on_a_live_server_is_subscribed_again() {
                     &socket,
                     &Expected::new("0.0.3").with_program("test"),
                     &never,
-                    &quick(10_000),
+                    &ReconnectPlan::new(quick(10_000)),
                     &*recorder,
                     &*recorder,
                     async {
@@ -222,7 +223,7 @@ fn a_lost_link_drops_its_subscription() {
                     &socket,
                     &Expected::new("0.0.3").with_program("test"),
                     &never,
-                    &quick(500),
+                    &ReconnectPlan::new(quick(500)),
                     &*recorder,
                     &*recorder,
                     std::future::pending(),
@@ -265,5 +266,77 @@ fn the_defaults_are_the_plan_of_the_self_update() {
     assert!(
         t.attempt <= s(10) && t.ping_limit <= s(5),
         "every step has a limit"
+    );
+}
+
+/// A timer that never waits and a clock that moves only when the timer is asked: the loop's time is entirely the port's.
+struct Stepped {
+    now: std::sync::atomic::AtomicU64,
+    asked: std::sync::Mutex<Vec<Duration>>,
+}
+impl fs_rpc::Timer for Stepped {
+    fn sleep(&self, span: Duration) -> futures::future::LocalBoxFuture<'static, ()> {
+        self.asked.lock().unwrap().push(span);
+        self.now.fetch_add(
+            u64::try_from(span.as_millis()).unwrap(),
+            std::sync::atomic::Ordering::SeqCst,
+        );
+        Box::pin(std::future::ready(()))
+    }
+}
+struct SteppedClock(std::sync::Arc<Stepped>);
+impl fs_types::Monotonic for SteppedClock {
+    fn elapsed(&self) -> Duration {
+        Duration::from_millis(self.0.now.load(std::sync::atomic::Ordering::SeqCst))
+    }
+}
+
+#[test]
+fn the_loop_waits_and_measures_only_through_its_time_ports() {
+    let _limit = watchdog(60);
+    let dir = tempfile::tempdir().unwrap();
+    let socket = dir.path().join("none.sock");
+    let starter = || -> io::Result<()> { Err(io::Error::other("no server can be started here")) };
+    let stepped = std::sync::Arc::new(Stepped {
+        now: std::sync::atomic::AtomicU64::new(0),
+        asked: std::sync::Mutex::new(Vec::new()),
+    });
+    let ports = ReconnectPorts {
+        timer: stepped.clone(),
+        monotonic: std::sync::Arc::new(SteppedClock(stepped.clone())),
+    };
+    let rt = runtime();
+    tokio::task::LocalSet::new().block_on(&rt, async {
+        let recorder = Recorder::default();
+        let began = Instant::now();
+        // 10 000 s of give-up: only a loop that waits through the port can end before the watchdog.
+        let end = keep_connected::<blob::Client>(
+            &socket,
+            &Expected::new("0.0.3"),
+            &starter,
+            &ReconnectPlan {
+                times: quick(10_000_000),
+                ports,
+            },
+            &recorder,
+            &recorder,
+            std::future::pending(),
+        )
+        .await;
+        assert!(matches!(end, ReconnectEnd::GaveUp(_)));
+        assert!(
+            began.elapsed() < Duration::from_secs(20),
+            "real time was spent"
+        );
+    });
+    let asked = stepped.asked.lock().unwrap();
+    assert!(
+        asked.contains(&Duration::from_millis(30)),
+        "the backoff pauses went through the port"
+    );
+    assert!(
+        asked.len() > 3,
+        "pauses went through the port: {}",
+        asked.len()
     );
 }

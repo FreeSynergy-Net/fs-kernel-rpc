@@ -130,7 +130,8 @@ pub use problem::{
     unsupported,
 };
 pub use reconnect::{
-    Backoff, ReconnectEnd, ReconnectTimes, Reconnected, Resync, Session, keep_connected,
+    Backoff, ReconnectEnd, ReconnectPlan, ReconnectPorts, ReconnectTimes, Reconnected, Resync,
+    Session, Timer, TokioTimer, keep_connected,
 };
 pub use saved::Saved;
 pub use serve::{
