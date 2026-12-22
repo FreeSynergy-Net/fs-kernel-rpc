@@ -7,7 +7,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use fs_types::{BasicRules, Dimensions, QuantityProblem, UcumTable};
+use fs_kernel_types::{BasicRules, Dimensions, QuantityProblem, UcumTable};
 
 /// The standard rules with the standard dimension registry.
 ///

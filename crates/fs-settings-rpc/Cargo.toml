@@ -20,7 +20,7 @@ fs-kernel-way = { path = "../fs-kernel-way", version = "0.14.4", registry = "fre
 # fs-settings spans two lines on purpose: the sources of 0.4.0 and 0.5.0 are the same (only the versions of its neighbours moved),
 # so a user of either line keeps compiling. The next line (it changes the port SettingsStore) is a break here too.
 fs-settings = { version = ">=0.4.0, <0.6.0", registry = "freesynergy" }
-fs-types = { version = "0.1", registry = "freesynergy" }
+fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 # `settings_capnp` (contract settings 0.2) and `common_capnp` come from fs-kernel-interfaces; no schema copy in this crate.
 fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy" }
 # `read_commands` + `declaration`: the module makes its declaration from its data file (`data/commands.json`).
@@ -34,7 +34,7 @@ futures = "0.3"
 rustix = { version = "1", features = ["process"] }
 
 [dev-dependencies]
-# The frame of the suites (repo fs-types).
+# The frame of the suites (repo fs-kernel-types).
 fs-conformance = { version = "0.1", registry = "freesynergy" }
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "net", "sync", "macros", "time", "rt-multi-thread"] }

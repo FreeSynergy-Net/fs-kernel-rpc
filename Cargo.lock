@@ -836,7 +836,7 @@ version = "0.14.4"
 dependencies = [
  "capnp",
  "fs-kernel-trusted-path",
- "fs-types",
+ "fs-kernel-types",
  "tempfile",
 ]
 
@@ -851,7 +851,7 @@ name = "fs-kernel-rights"
 version = "0.14.4"
 dependencies = [
  "fs-kernel-interfaces",
- "fs-types",
+ "fs-kernel-types",
 ]
 
 [[package]]
@@ -860,9 +860,9 @@ version = "0.14.4"
 dependencies = [
  "capnp",
  "fs-kernel-interfaces",
+ "fs-kernel-types",
  "fs-objects",
  "fs-rpc",
- "fs-types",
  "serde_json",
  "tokio",
  "uuid",
@@ -876,9 +876,9 @@ dependencies = [
  "fs-kernel-interfaces",
  "fs-kernel-rights",
  "fs-kernel-trusted-path",
+ "fs-kernel-types",
  "fs-kernel-way",
  "fs-rpc",
- "fs-types",
  "rustix 1.1.7",
  "serde_json",
  "tempfile",
@@ -998,8 +998,8 @@ name = "fs-record-words"
 version = "0.14.4"
 dependencies = [
  "fs-kernel-interfaces",
+ "fs-kernel-types",
  "fs-record-words",
- "fs-types",
 ]
 
 [[package]]
@@ -1013,9 +1013,9 @@ dependencies = [
  "fs-kernel-module",
  "fs-kernel-rights",
  "fs-kernel-trusted-path",
+ "fs-kernel-types",
  "fs-kernel-way",
  "fs-objects",
- "fs-types",
  "futures",
  "getrandom 0.4.4",
  "hex",

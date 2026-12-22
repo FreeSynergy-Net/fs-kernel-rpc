@@ -133,7 +133,7 @@ fn the_words_are_absent_by_nature_even_when_the_sheet_forgets_to_strike_them() {
 
 #[test]
 fn a_field_of_basic_type_secret_is_derived_and_cloned_empty_with_the_notice() {
-    use fs_types::{BasicType, FieldDescription};
+    use fs_kernel_types::{BasicType, FieldDescription};
     // no `keeping_secret` anywhere: the type says it, the host cannot forget it
     let description = shared().description().clone();
     let mut plain =

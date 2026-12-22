@@ -9,7 +9,7 @@ use std::sync::Arc;
 use fs_kernel_interfaces::object::{
     ConditionMaker, ConditionSpec, Registry, register_combinators, register_record_leaves,
 };
-use fs_types::{BasicRules, BasicType, CheckedName as _, PartName, TypeDescription};
+use fs_kernel_types::{BasicRules, BasicType, CheckedName as _, PartName, TypeDescription};
 
 use crate::basic;
 use crate::nature::{Nature, Provider};

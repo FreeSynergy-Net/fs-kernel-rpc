@@ -13,7 +13,7 @@ use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_interfaces::vault::{
     AccessName, EntryKind, EntryLabel, NewEntry, NoVaultAccess, Purpose, VaultAccess, VaultReason,
 };
-use fs_types::{CheckedName as _, ObjectId, ProviderName, SecretId, Utc};
+use fs_kernel_types::{CheckedName as _, ObjectId, ProviderName, SecretId, Utc};
 
 use super::guarded_support::client::{ALICE, run};
 use super::{Attested, Ports, Seat};

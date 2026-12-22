@@ -64,7 +64,7 @@ impl fs_rpc::Timer for Stepped {
     }
 }
 struct SteppedClock(std::sync::Arc<Stepped>);
-impl fs_types::Monotonic for SteppedClock {
+impl fs_kernel_types::Monotonic for SteppedClock {
     fn elapsed(&self) -> Duration {
         Duration::from_millis(self.0.now.load(std::sync::atomic::Ordering::SeqCst))
     }

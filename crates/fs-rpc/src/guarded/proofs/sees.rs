@@ -10,7 +10,7 @@ use fs_kernel_interfaces::module::{ModuleCore, Refusal, Sees, Value};
 use fs_kernel_interfaces::object::{
     Command, ObjectRef, PROVABLE, Proven, Sight, Stamped, not_shown,
 };
-use fs_types::{CheckedName as _, KindName};
+use fs_kernel_types::{CheckedName as _, KindName};
 
 use super::super::conn_state::Conn;
 use super::super::own_words::own_words;

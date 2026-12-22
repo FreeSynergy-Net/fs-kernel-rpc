@@ -6,7 +6,7 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
 use fs_kernel_interfaces::object::{Budget, Permit, Permits, ProfileRef, Reply};
-use fs_types::CommandKey;
+use fs_kernel_types::CommandKey;
 
 /// Pattern: Strategy - a source of shipped profiles: for a profile name it owns, the command keys the profile lists.
 pub trait ShippedProfiles {

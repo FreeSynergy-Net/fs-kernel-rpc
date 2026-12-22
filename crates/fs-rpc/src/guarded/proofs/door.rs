@@ -20,7 +20,7 @@ use super::super::wire::NAME;
 use super::super::{Guarded, READ_COMMAND, Seat};
 use super::table::{Asker, Table};
 use crate::handled::ReadForms;
-use fs_types::{CheckedName as _, KindName, Utc};
+use fs_kernel_types::{CheckedName as _, KindName, Utc};
 
 /// The kinds a module proves and shows, each with the form that shows ONE record of it.
 pub(in super::super) type RecordForms = Rc<RefCell<BTreeMap<String, String>>>;

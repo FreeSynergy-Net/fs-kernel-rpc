@@ -10,7 +10,7 @@ use fs_kernel_interfaces::decision::{Decide, Ruling};
 use fs_kernel_interfaces::module::{
     Actor, Allowed, Ask, Caller, Context, Denied, HiddenReason, RightsRules, Verdict,
 };
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 
 use crate::code::{NO_CONNECTION, NOT_A_PERSON, NOT_THE_OWNER, RefusalCode};
 use crate::extra::{FieldRef, Nothing, OwnerExtra};

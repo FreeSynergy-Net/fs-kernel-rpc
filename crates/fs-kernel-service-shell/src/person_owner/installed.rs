@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 
 use super::PersonServiceOwner;
 

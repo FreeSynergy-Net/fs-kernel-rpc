@@ -20,7 +20,7 @@ use fs_kernel_interfaces::object::{
     ABOUT_RECORD, Answer, Command, Condition, ConditionMaker, ConditionSpec, Dispatch, Makers,
     Node, Registry, Reply, TreeAsk, register_combinators,
 };
-use fs_types::{KindName, Utc};
+use fs_kernel_types::{KindName, Utc};
 
 use super::where_wire::within;
 

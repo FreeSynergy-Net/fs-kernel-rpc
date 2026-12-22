@@ -75,7 +75,7 @@ impl InstanceStore for Counted {
     ) -> Result<bool, Coded<SettingCode>> {
         self.inner.write_lock(k, c, who)
     }
-    fn instance_log(&self, after: Option<fs_types::ObjectId>, size: u32) -> Vec<InstanceLogEntry> {
+    fn instance_log(&self, after: Option<fs_kernel_types::ObjectId>, size: u32) -> Vec<InstanceLogEntry> {
         self.read().instance_log(after, size)
     }
 }

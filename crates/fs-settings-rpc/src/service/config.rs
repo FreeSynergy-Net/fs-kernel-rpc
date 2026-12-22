@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use fs_kernel_way::Caller;
 use fs_settings::Catalog;
-use fs_types::{PersonRef, Utc};
+use fs_kernel_types::{PersonRef, Utc};
 
 use super::door::{LockRightsOfSeat, NobodyLocks, OwnerIsAdmin};
 use crate::actor::{ActorOfConnection, FailClosed, OsUserIsPerson};
@@ -31,7 +31,7 @@ pub struct SettingsService<S: ?Sized, I: ?Sized> {
     pub os_user: OsUserOf,
     /// The actor of every admin call: derived from `Caller::id` ONLY (default `urn:fs:os-user:<id>`); never the `by` of the client, not the
     /// name (display), not the environment. An AI seat would be its own caller later.
-    pub actor_of: Arc<dyn Fn(&Caller) -> fs_types::Reference + Send + Sync>,
+    pub actor_of: Arc<dyn Fn(&Caller) -> fs_kernel_types::Reference + Send + Sync>,
     /// Called with the code (`caller-credentials`) of a connection the system could not name: nothing is served to it. Default: standard
     /// error.
     pub refused_note: Option<ClaimNote>,

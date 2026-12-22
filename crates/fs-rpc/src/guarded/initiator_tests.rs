@@ -13,7 +13,7 @@ use fs_kernel_interfaces::object::{
     Budget, DEPTH, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS,
 };
 use fs_kernel_interfaces::owner::fake::person;
-use fs_types::{CheckedName as _, Utc};
+use fs_kernel_types::{CheckedName as _, Utc};
 
 use super::ai::AiName;
 use super::attested::Attested;

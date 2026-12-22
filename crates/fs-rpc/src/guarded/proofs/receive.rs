@@ -4,7 +4,7 @@
 
 use fs_kernel_interfaces::module::Actor;
 use fs_kernel_interfaces::object::{Command, Dispatch, Redeem, Reply, Sight};
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 
 /// May the caller stamped `actor` / `person` see `expected`? Takes the proof `command` names for `param` (a parameter
 /// that declares `sees`) and redeems it over `owner` - the routing the door was handed at its start, which finds the

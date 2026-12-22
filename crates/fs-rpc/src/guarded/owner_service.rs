@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use capnp::capability::Client;
 use fs_kernel_interfaces::module::ModuleCore;
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 
 use super::{FixedPerson, Guarded, OsUserIsPerson, Ports};
 use crate::transport::PerConnection;

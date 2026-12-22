@@ -10,7 +10,7 @@ use fs_kernel_interfaces::module::kinds;
 use fs_kernel_interfaces::module::{PageQuery, Refusal};
 use fs_kernel_interfaces::object::{Command, Dispatch, Router};
 use fs_kernel_rights::{KindSet, RecordKinds};
-use fs_types::{CheckedName, KindName};
+use fs_kernel_types::{CheckedName, KindName};
 
 use super::Living;
 use super::links::neighbours_of;

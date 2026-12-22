@@ -17,14 +17,14 @@ use std::time::Duration;
 use fs_kernel_interfaces::common_capnp::blob;
 use fs_kernel_interfaces::module::kinds;
 use fs_kernel_interfaces::module::{PulledBlob, PulledSize, Refusal};
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 use super::wire::{NAME, bad_arguments};
 
 use std::sync::Arc;
 
 use crate::page::clamp_read;
-use fs_types::Clock;
+use fs_kernel_types::Clock;
 
 /// The most bytes ONE blob may have for the door, whatever a sheet declares (the floor of the door: no data lifts it).
 pub const DOOR_BLOB_MAX_BYTES: u64 = 256 * 1024 * 1024;

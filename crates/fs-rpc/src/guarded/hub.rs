@@ -15,7 +15,7 @@ use capnp_rpc::new_client;
 use fs_kernel_interfaces::common_capnp::subscription;
 use fs_kernel_interfaces::formsource_capnp::change_sink;
 use fs_kernel_interfaces::module::{Ask, ChangeRef, Context, FeedLoss, Follow, RightsRules};
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 use tokio::sync::mpsc::{self, Receiver, Sender, error::TrySendError};
 use tokio::task::JoinHandle;
 

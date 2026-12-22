@@ -16,10 +16,10 @@ use fs_kernel_interfaces::object::Keyed as _;
 use fs_kernel_interfaces::object::{Command, Dispatch, Link, PROVABLE, ProofAsk};
 use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_rights::{KindSet, OwnerOnly, PublishedRead};
+use fs_kernel_types::CheckedName;
+use fs_kernel_types::KindName;
 use fs_kernel_way::Caller;
 use fs_rpc::{Guarded, NeighbourRead, NoPermits, Ports, ProviderName, Reader, ReaderList};
-use fs_types::CheckedName;
-use fs_types::KindName;
 use guarded_support::client::run;
 use tree_support::*;
 

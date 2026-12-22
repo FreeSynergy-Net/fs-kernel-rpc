@@ -13,12 +13,12 @@ use capnp::capability::Client;
 use fs_kernel_interfaces::object::{Keyed, Registry};
 use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_interfaces::vault::conformance::{Sender, sender_stamp};
+use fs_kernel_types::{PersonRef, Utc};
 use fs_kernel_way::Caller;
 use fs_rpc::{
     CatalogFile, Composition, Guarded, Made, Maker, PerConnection, Redeemable, Start, Stop,
     Underway,
 };
-use fs_types::{PersonRef, Utc};
 use futures::future::LocalBoxFuture;
 
 use crate::guarded_support::client::{ALICE, BOB};

@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use fs_kernel_interfaces::module::{Actor, Declaration, PageQuery, Refusal};
 use fs_kernel_interfaces::owner::fake::person;
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 use super::guarded_support::client::{ALICE, invoke_if};
 use super::guarded_support::{CREATE, Notes, Rules};
@@ -105,7 +105,7 @@ pub(super) async fn ai_seat(host: &Host) -> (Ports, Seat) {
     (ports, seat)
 }
 
-pub(super) fn person_of() -> fs_types::PersonRef {
+pub(super) fn person_of() -> fs_kernel_types::PersonRef {
     person(ALICE)
 }
 

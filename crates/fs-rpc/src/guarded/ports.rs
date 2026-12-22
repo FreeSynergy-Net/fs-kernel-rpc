@@ -8,7 +8,7 @@ use fs_kernel_interfaces::object::{Permit, Permits, ProfileRef, Reply, Router};
 use std::rc::Rc;
 
 use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 
 use super::ai::{AiOff, AiSwitch, EveryFieldSecret, SecretMarks, StopKi, StopKiPulled};
 use super::conditions::Conditions;
@@ -16,7 +16,7 @@ use super::run_ids::{RandomRunIds, RunIds};
 use super::seat_profiles::SeatProfiles;
 use std::sync::Arc;
 
-use fs_types::Clock;
+use fs_kernel_types::Clock;
 
 use crate::clock::system_clock;
 use crate::transport::own_user_id;

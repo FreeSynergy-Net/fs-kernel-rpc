@@ -11,7 +11,7 @@ use fs_kernel_interfaces::decision::{Decide, Ruling};
 use fs_kernel_interfaces::module::{
     Allowed, Ask, Caller, Context, Denied, HiddenReason, READ_COMMAND, RightsRules, Verdict,
 };
-use fs_types::KindName;
+use fs_kernel_types::KindName;
 
 /// Pattern: Value Object - names of kinds. Empty = none (the `Default`: fail closed).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

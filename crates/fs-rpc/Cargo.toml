@@ -15,7 +15,7 @@ fs-kernel-way = { path = "../fs-kernel-way", version = "0.14.4", registry = "fre
 fs-kernel-trusted-path = { path = "../fs-kernel-trusted-path", version = "0.14.4", registry = "freesynergy" }
 # Versions from the registry `freesynergy` (ADR 0093, workflow bibliothek-fassung): taken by a range `0.N`, no `git`, no `rev`.
 # `ProviderName` (re-exported): from 0.1.6.
-fs-types = { version = "0.2.1", registry = "freesynergy" }
+fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy" }
 # `KindSet`: which kinds a door publishes and a neighbour reads.
 fs-kernel-rights = { path = "../fs-kernel-rights", version = "0.14.4", registry = "freesynergy" }

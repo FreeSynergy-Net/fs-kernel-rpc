@@ -6,7 +6,7 @@
 
 use std::collections::BTreeSet;
 
-use fs_types::{CheckedName, ProviderName, TypeProblem};
+use fs_kernel_types::{CheckedName, ProviderName, TypeProblem};
 
 /// Pattern: Allow List - the modules a publisher lets read its published kinds. Empty = nobody (fails closed); a holder
 /// that is not listed gets no read link, whatever it declared it reads.

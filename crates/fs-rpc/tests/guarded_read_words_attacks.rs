@@ -11,10 +11,10 @@ use fs_kernel_interfaces::module::RevisionToken;
 use fs_kernel_interfaces::module::{Actor, Applied, Invocation, Page, PageQuery, Refusal, StepRef};
 use fs_kernel_interfaces::object::{ConditionSpec, Dispatch, Keyed};
 use fs_kernel_rights::{KindSet, RecordKinds};
+use fs_kernel_types::CheckedName;
 use fs_kernel_way::Caller;
 use fs_rpc::handled::ReadWord;
 use fs_rpc::{NeighbourRead, NoPermits, Ports, ProviderName};
-use fs_types::CheckedName;
 use guarded_support::client::{connect, invoke_if, run};
 use words_support::*;
 
@@ -113,7 +113,7 @@ fn a_read_word_takes_only_its_own_arguments() {
 fn a_bot_without_a_profile_and_a_neighbour_send_no_read_word() {
     struct People;
     impl RecordKinds for People {
-        fn kind_of(&self, _: &str) -> Option<fs_types::KindName> {
+        fn kind_of(&self, _: &str) -> Option<fs_kernel_types::KindName> {
             Some(kind())
         }
     }

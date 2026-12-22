@@ -129,8 +129,8 @@ fn anchor_ref_canonical_variant_compares_equal() {
 
 #[test]
 fn anchor_ref_typed_builder_sets_the_typed_value() {
+    use fs_kernel_types::{BasicValue, Reference};
     use fs_record_words::Stored;
-    use fs_types::{BasicValue, Reference};
     let anchor = Reference::parse("urn:memory:me").expect("a reference");
     let stored = Stored::new("urn:memory:x", "1", Fields::new()).with_anchor(anchor.clone());
     assert_eq!(stored.anchor_id, Some(anchor));

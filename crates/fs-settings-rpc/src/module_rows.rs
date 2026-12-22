@@ -5,7 +5,7 @@
 
 use fs_kernel_interfaces::module::{RecordView, Refusal, Value as Field, kinds};
 use fs_settings::{Coded, Declaration, Effective, Kind, SettingCode, Value};
-use fs_types::{BasicValue, Language, TimeZoneName};
+use fs_kernel_types::{BasicValue, Language, TimeZoneName};
 
 /// The form this module serves.
 pub const FORM: &str = "fields-in-groups";

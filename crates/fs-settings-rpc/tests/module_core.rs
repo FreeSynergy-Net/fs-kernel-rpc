@@ -21,7 +21,7 @@ use fs_kernel_module::conformance::run_conformance;
 use fs_rpc::Guarded;
 use fs_settings::{MemoryStore, Place, Raw, Scope, SettingsStore};
 use fs_settings_rpc::SettingsCore;
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 use module_support::{
     AI, DENSITY, PINNED, SettingsFixture, WEEK, connect, core, invoke, lock_pinned, ports, rows,
     run,

@@ -8,11 +8,11 @@ use std::sync::Arc;
 
 use support::*;
 
-use fs_record_words::{MemoryUnit, ResolvedKind};
-use fs_types::{
+use fs_kernel_types::{
     BasicRules, BasicType, CheckedName as _, DimensionName, Dimensions, FieldDescription,
     TypeDescription, UcumTable,
 };
+use fs_record_words::{MemoryUnit, ResolvedKind};
 
 fn dish_with(dimension: &str) -> ResolvedKind {
     let description = TypeDescription::new("Dish", "dishes", "as2:Note", "Dish")

@@ -18,7 +18,7 @@ use fs_kernel_interfaces::module::{
     Refusal, RightsRules, StepRef, Verdict,
 };
 use fs_kernel_interfaces::object::{Command, Stamped};
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 pub(super) type Log = Arc<Mutex<Vec<String>>>;
 

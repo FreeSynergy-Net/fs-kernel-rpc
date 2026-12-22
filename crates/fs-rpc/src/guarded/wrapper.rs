@@ -34,8 +34,8 @@ use super::{Ports, Run, Seat, WatchHub};
 use std::sync::Arc;
 
 use crate::transport::PerConnection;
+use fs_kernel_types::Clock;
 use fs_kernel_way::Caller;
-use fs_types::Clock;
 
 /// Pattern: Template Method as a wrapper + Factory per connection - serves `FormSource` for a module `M` (the level is the module's).
 /// The `where` of `page` (level 3) is the wrapper's work: it is applied to the CUT page with the leaf makers of

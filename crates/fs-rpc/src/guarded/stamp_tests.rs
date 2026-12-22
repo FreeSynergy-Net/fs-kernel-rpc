@@ -11,8 +11,8 @@ use fs_kernel_interfaces::object::{
     Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS,
 };
 use fs_kernel_interfaces::owner::fake::person;
-use fs_types::CheckedName as _;
-use fs_types::Utc;
+use fs_kernel_types::CheckedName as _;
+use fs_kernel_types::Utc;
 
 use super::guarded_support::client::{ALICE, invoke_if, run};
 use super::guarded_support::{CREATE, Notes, Rules, SET, declaration};

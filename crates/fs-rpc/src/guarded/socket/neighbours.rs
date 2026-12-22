@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use fs_kernel_interfaces::object::{Keyed as _, Router};
-use fs_types::{CheckedName as _, ProviderName};
+use fs_kernel_types::{CheckedName as _, ProviderName};
 
 use super::link::SocketLink;
 use super::pairs::Pairs;

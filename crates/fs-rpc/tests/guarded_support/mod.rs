@@ -32,7 +32,7 @@ use fs_kernel_interfaces::module::{
     Value,
 };
 use fs_kernel_interfaces::object::Stamped;
-use fs_types::{BasicValue, Utc};
+use fs_kernel_types::{BasicValue, Utc};
 
 pub const CREATE: &str = "note.create";
 pub const SET: &str = "note.set";

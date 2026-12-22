@@ -10,7 +10,7 @@ use fs_kernel_interfaces::module::PageQuery;
 use fs_kernel_interfaces::object::{
     Disclosure, Dispatch, Keyed as _, Node, ObjectRef, Router, TreeAsk,
 };
-use fs_types::{CheckedName as _, ProviderName};
+use fs_kernel_types::{CheckedName as _, ProviderName};
 use tempfile::TempDir;
 
 use super::neighbours::links;

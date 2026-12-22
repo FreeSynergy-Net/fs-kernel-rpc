@@ -8,8 +8,8 @@
 
 use std::io;
 
+use fs_kernel_types::{CheckedName as _, PersonRef};
 use fs_rpc::{OsUserIsPerson, Serving, Start, default_socket, socket_neighbours};
-use fs_types::{CheckedName as _, PersonRef};
 
 use crate::DoorStart;
 use fs_rpc::PrivateDataDir;

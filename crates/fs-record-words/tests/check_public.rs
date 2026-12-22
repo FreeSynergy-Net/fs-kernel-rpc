@@ -4,8 +4,8 @@
 
 mod support;
 
+use fs_kernel_types::{BasicType, FieldDescription, TypeDescription};
 use fs_record_words::{Fields, ReadOnly, ResolvedKind, checked_fields, require_complete};
-use fs_types::{BasicType, FieldDescription, TypeDescription};
 use support::{extending, extending_with_describes, note};
 
 fn fields(rows: &[(&str, &[&str])]) -> Fields {

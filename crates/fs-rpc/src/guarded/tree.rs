@@ -15,7 +15,7 @@ use std::collections::{HashMap, HashSet};
 use fs_kernel_interfaces::forms::{self, Relation};
 use fs_kernel_interfaces::module::{ModuleCore, PageQuery, RecordView, Refusal};
 use fs_kernel_interfaces::object::{Node, TreeAsk};
-use fs_types::CheckedName as _;
+use fs_kernel_types::CheckedName as _;
 
 use super::conn_state::Conn;
 use super::tree_cursors::{Asker, GoOn, TreeCursors};

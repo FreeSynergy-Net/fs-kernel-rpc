@@ -1,8 +1,8 @@
 //! Pattern: Object Mother (the `Note` with the shared words joined, and the helpers the rows of clone, link and archive share).
 #![allow(clippy::result_large_err, dead_code, unused_imports)]
 
+use fs_kernel_types::{BasicType, FieldDescription};
 use fs_record_words::{Fields, ResolvedKind};
-use fs_types::{BasicType, FieldDescription};
 
 use crate::support::note;
 

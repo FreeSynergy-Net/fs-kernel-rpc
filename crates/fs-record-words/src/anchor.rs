@@ -7,7 +7,7 @@
 
 use fs_kernel_interfaces::module::Value;
 use fs_kernel_interfaces::object::anchor_ref_fact;
-use fs_types::{BasicType, BasicValue, Reference};
+use fs_kernel_types::{BasicType, BasicValue, Reference};
 
 use crate::{ResolvedKind, Stored};
 

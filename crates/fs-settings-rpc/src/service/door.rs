@@ -12,7 +12,7 @@ use fs_rpc::Ports;
 use fs_settings::{
     Actor, GrantedLockRights, LockGrant, LockRights, NoLockRights, SettingCode, keys,
 };
-use fs_types::{PersonRef, Utc};
+use fs_kernel_types::{PersonRef, Utc};
 
 use crate::Coded;
 

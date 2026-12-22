@@ -94,7 +94,7 @@ fn both_notices_are_named_together_and_a_plain_clone_says_only_done() {
 
 #[test]
 fn a_part_of_another_kind_refuses_the_clone_with_clone_foreign_part() {
-    use fs_types::{BasicType, FieldDescription};
+    use fs_kernel_types::{BasicType, FieldDescription};
     let description = shared().description().clone().field(
         FieldDescription::new("files", BasicType::Reference)
             .multiple()

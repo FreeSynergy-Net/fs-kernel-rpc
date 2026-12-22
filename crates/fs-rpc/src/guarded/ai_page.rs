@@ -7,7 +7,7 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
 use fs_kernel_interfaces::module::{ModuleCore, Refusal};
-use fs_types::{CheckedName as _, Utc};
+use fs_kernel_types::{CheckedName as _, Utc};
 
 use super::conn_state::Conn;
 use super::{Ports, READ_COMMAND};

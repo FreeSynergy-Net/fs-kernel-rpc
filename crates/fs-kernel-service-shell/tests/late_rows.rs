@@ -12,8 +12,8 @@ use std::sync::{Arc, Mutex};
 use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_service_shell::kit::{OwnHello, late_rows};
 use fs_kernel_service_shell::{ModuleName, ModuleService, ServiceStart, Words, serve_late};
+use fs_kernel_types::PersonRef;
 use fs_rpc::ServerIdentity;
-use fs_types::PersonRef;
 use support::{ME, Me, Note};
 
 /// A module of parts that opens for its "me" (a unit struct: it can be sent to the thread of the service).
@@ -104,7 +104,7 @@ fn a_store_that_does_not_open_after_me_ends_the_service_with_one_line_and_failur
 
 #[test]
 fn every_module_name_is_a_provider_name() {
-    use fs_types::contract_name::CheckedName;
+    use fs_kernel_types::contract_name::CheckedName;
     // A name that starts with a digit is not a provider name by itself: it gets `module-` in front, so the answer always is one.
     for (name, provider) in [("note", "note"), ("2fa", "module-2fa"), ("a-b-9", "a-b-9")] {
         struct Named(ModuleName);
@@ -121,7 +121,7 @@ fn every_module_name_is_a_provider_name() {
     }
     let longest = ModuleName::new("a123456789-123456789-123456789-123456789");
     assert!(
-        fs_types::ProviderName::parse(&format!("module-{}", longest.as_str())).is_ok(),
+        fs_kernel_types::ProviderName::parse(&format!("module-{}", longest.as_str())).is_ok(),
         "the longest name with its prefix is a provider name"
     );
 }

@@ -14,7 +14,7 @@ use fs_kernel_interfaces::object::{
     Command, Dispatch, Keyed, Link, Node, Proof, ProofAsk, Redeem, Reply, Sight, TreeAsk,
 };
 use fs_kernel_rights::{KindSet, RecordKinds};
-use fs_types::KindName;
+use fs_kernel_types::KindName;
 
 use super::Guarded;
 use super::ReaderList;

@@ -19,9 +19,9 @@ use fs_kernel_interfaces::object::{
     Budget, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS, Trail,
 };
 use fs_kernel_interfaces::owner::fake::person;
+use fs_kernel_types::Utc;
 use fs_kernel_way::Caller;
 use fs_rpc::{Ports, Run};
-use fs_types::Utc;
 use guarded_support::client::{ALICE, invoke_if, run};
 use guarded_support::held::Held;
 use guarded_support::{CREATE, LIST, Notes, Rules, SEAL};
@@ -48,7 +48,7 @@ impl Permits for Lists {
 /// The notes behind a wrapper whose clock TICKS at every read: two reads of "now" give two values.
 fn world(actor: Actor) -> (Held<Notes>, Rules) {
     let rules = Rules::default();
-    let clock: std::sync::Arc<dyn fs_types::Clock> =
+    let clock: std::sync::Arc<dyn fs_kernel_types::Clock> =
         std::sync::Arc::new(guarded_support::clock::TickClock::default());
     let ports =
         Ports::new(move |_: &Caller| actor, |_: &Caller| Some(person(ALICE))).with_permits(Lists);

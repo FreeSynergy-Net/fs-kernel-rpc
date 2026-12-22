@@ -7,7 +7,7 @@ use std::io;
 
 use fs_kernel_interfaces::object::{Keyed as _, Router};
 use fs_kernel_rights::KindSet;
-use fs_types::CheckedName;
+use fs_kernel_types::CheckedName;
 
 use super::Living;
 use crate::ProviderName;

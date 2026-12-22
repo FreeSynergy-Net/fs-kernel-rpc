@@ -7,7 +7,7 @@
 
 use fs_kernel_interfaces::module::RightsRules;
 use fs_kernel_interfaces::object::{Keyed, Refused, Registry};
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 
 use crate::owner::OwnerOnly;
 

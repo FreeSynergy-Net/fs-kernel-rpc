@@ -12,7 +12,7 @@ use fs_kernel_interfaces::module::{
     Applied, Ask, Blob, ChangePage, ChangesQuery, Context, Follow, Invocation, ModuleCore, Page,
     PageQuery, Refusal, StepRef, admit_revert,
 };
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 use super::filter_door::Sieve;
 use super::hub::hears_of;

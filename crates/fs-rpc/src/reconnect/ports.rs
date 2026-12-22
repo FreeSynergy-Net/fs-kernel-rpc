@@ -6,7 +6,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use fs_types::{Monotonic, SystemMonotonic};
+use fs_kernel_types::{Monotonic, SystemMonotonic};
 use futures::future::LocalBoxFuture;
 
 /// Waits for a span: the timer port of the door (A1 M12).

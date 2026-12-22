@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use fs_kernel_interfaces::module::{Actor, ConnectionMark, Refusal};
 use fs_kernel_interfaces::object::{Proof, Redeem, Sight};
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 use sha2::{Digest, Sha256};
 
 /// How long a proof lives (rule 2). The one constant.

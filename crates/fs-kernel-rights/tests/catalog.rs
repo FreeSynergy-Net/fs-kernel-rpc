@@ -4,7 +4,7 @@ use fs_kernel_interfaces::module::{Actor, Caller, Context};
 use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_rights::{OWNER_ONLY, RightsCatalog};
 
-fn connection(who: fs_types::PersonRef) -> Context {
+fn connection(who: fs_kernel_types::PersonRef) -> Context {
     let caller = Caller::Connection {
         system_id: "1000".into(),
         system_name: None,

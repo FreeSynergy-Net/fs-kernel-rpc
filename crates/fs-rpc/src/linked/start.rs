@@ -20,11 +20,11 @@ use std::rc::Rc;
 
 use fs_kernel_interfaces::object::Router;
 use fs_kernel_interfaces::vault::{NoVaultAccess, VaultAccess};
-use fs_types::PersonRef;
+use fs_kernel_types::PersonRef;
 
 use std::sync::Arc;
 
-use fs_types::Clock;
+use fs_kernel_types::Clock;
 
 use crate::clock::system_clock;
 use crate::transport::own_user_id;

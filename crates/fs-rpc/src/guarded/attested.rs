@@ -10,7 +10,7 @@
 use fs_kernel_interfaces::module::{
     Actor, Caller as WhoCaller, Connection, Context, ModuleSeat, ProgramName,
 };
-use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
+use fs_kernel_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 
 use super::ai::AiName;
 use super::run::Run;

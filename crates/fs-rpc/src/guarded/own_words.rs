@@ -7,7 +7,7 @@
 use std::sync::LazyLock;
 
 use fs_kernel_interfaces::module::{CommandFacts, Declaration};
-use fs_types::{CheckedName as _, CommandKey, KindName};
+use fs_kernel_types::{CheckedName as _, CommandKey, KindName};
 
 use super::{READ_COMMAND, REVERT_COMMAND, START_COMMAND, WATCH_COMMAND};
 

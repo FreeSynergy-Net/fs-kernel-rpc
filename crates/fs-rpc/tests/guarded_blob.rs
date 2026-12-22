@@ -13,9 +13,9 @@ use std::time::Duration;
 use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_kernel_interfaces::module::{Actor, Initiator};
 use fs_kernel_interfaces::owner::fake::person;
+use fs_kernel_types::Utc;
 use fs_kernel_way::Caller;
 use fs_rpc::{AiReaderProfile, BlobLimits, DOOR_BLOB_MAX_BYTES, NoPermits, Ports, Shipped};
-use fs_types::Utc;
 use guarded_blob_support::{Asked, Sent, Served, send};
 use guarded_profile_support::{permit, plain, ports, seat};
 use guarded_support::client::{ALICE, connect, run};
@@ -146,7 +146,7 @@ fn a_source_that_overruns_its_size_is_rejected() {
 /// The fake clock of the sender: the milliseconds the trickling sender has spent.
 struct AskedClock(std::sync::Arc<std::sync::atomic::AtomicI64>);
 
-impl fs_types::Clock for AskedClock {
+impl fs_kernel_types::Clock for AskedClock {
     fn now(&self) -> Utc {
         Utc::from_millis(self.0.load(std::sync::atomic::Ordering::SeqCst))
     }

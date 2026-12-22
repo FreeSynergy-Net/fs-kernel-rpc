@@ -6,7 +6,7 @@ use std::io;
 use std::time::Duration;
 
 use fs_kernel_rights::KindSet;
-use fs_types::{CheckedName as _, KindName, ProviderName};
+use fs_kernel_types::{CheckedName as _, KindName, ProviderName};
 
 const SHIPPED: &str = include_str!("../../../data/socket_links.toml");
 

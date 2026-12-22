@@ -142,7 +142,7 @@ impl InstanceStore for Combined {
     }
     fn instance_log(
         &self,
-        after: Option<fs_types::ObjectId>,
+        after: Option<fs_kernel_types::ObjectId>,
         size: u32,
     ) -> Vec<fs_settings::InstanceLogEntry> {
         self.admin.instance_log(after, size)

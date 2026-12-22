@@ -5,9 +5,9 @@
 
 use std::io;
 
+use fs_kernel_types::PersonRef;
 use fs_rpc::handled::Handled;
 use fs_rpc::{OwnerService, PerConnection, ReadsAt, Start};
-use fs_types::PersonRef;
 
 use crate::{DeclarationFile, ModuleService, ServiceStart};
 

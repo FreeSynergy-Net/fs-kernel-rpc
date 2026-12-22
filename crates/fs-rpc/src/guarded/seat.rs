@@ -15,7 +15,7 @@ use fs_kernel_interfaces::module::{
     Actor, Caller as WhoCaller, Claimed, CommandFacts, Connection, Context, Invocation, Refusal,
 };
 use fs_kernel_interfaces::object::{Command, ProfileRef, Stamped};
-use fs_types::{PersonRef, Utc};
+use fs_kernel_types::{PersonRef, Utc};
 
 use super::ai::{AI_READER, AiName};
 use super::attested::Attested;

@@ -11,7 +11,7 @@ use fs_kernel_interfaces::owner::fake::sample;
 use fs_kernel_rights::{
     KeptRecord, KindSet, KindsBroken, OwnerOnly, PublishedRead, RecordKinds, check_record_kinds,
 };
-use fs_types::{CheckedName, KindName, PersonRef, Utc};
+use fs_kernel_types::{CheckedName, KindName, PersonRef, Utc};
 
 /// The yes of the rules.
 fn yes() -> Verdict {
