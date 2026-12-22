@@ -20,6 +20,11 @@ fn options_refuse_what_they_cannot_use() {
     let full = ["--socket", "/s", "--data", "/d", "--actor", "me"];
     let options = parse(&full).unwrap().unwrap();
     assert_eq!(options.actor, "me");
+    assert_eq!(
+        options.socket.address().text(),
+        "/s",
+        "--socket names the place"
+    );
     assert_eq!(parse(&["--help"]), Ok(None));
     assert!(parse(&["--nonsense"]).is_err());
     assert!(parse(&["--socket"]).is_err());
@@ -112,4 +117,24 @@ fn a_data_directory_below_a_writable_parent_is_refused() {
     std::fs::set_permissions(&open, PermissionsExt::from_mode(0o777)).unwrap();
     let refused = prepare_data_dir(&open.join("data")).unwrap_err();
     assert_eq!(refused.kind(), ErrorKind::PermissionDenied);
+}
+
+#[test]
+fn a_socket_that_is_not_utf8_is_refused_and_never_made_lossy() {
+    use std::ffi::OsString;
+    use std::os::unix::ffi::OsStringExt;
+
+    use fs_rpc::ServerOptions;
+    let args = [
+        OsString::from("--socket"),
+        OsString::from_vec(b"/x/\xff".to_vec()),
+        OsString::from("--data"),
+        OsString::from("/d"),
+    ];
+    let refused = ServerOptions::parse(
+        reach_support::os_way(),
+        &<fs_kernel_types::ProviderName as fs_kernel_types::CheckedName>::parse("x").unwrap(),
+        args,
+    );
+    assert_eq!(refused, Err("--socket needs UTF-8 text".to_owned()));
 }

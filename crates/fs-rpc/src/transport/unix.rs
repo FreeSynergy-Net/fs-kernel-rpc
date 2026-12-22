@@ -25,8 +25,13 @@ use fs_kernel_way::{Arrival, Link, Listener};
 /// `$XDG_RUNTIME_DIR/freesynergy/<program>.sock`, the same place for every program.
 #[must_use]
 pub(crate) fn default_socket(program: &str) -> Option<PathBuf> {
+    socket_in(std::env::var_os("XDG_RUNTIME_DIR"), program)
+}
+
+/// [`default_socket`] under the runtime folder `dir` (the variable's value).
+fn socket_in(dir: Option<std::ffi::OsString>, program: &str) -> Option<PathBuf> {
     // An empty variable counts as unset (XDG Base Directory).
-    let dir = std::env::var_os("XDG_RUNTIME_DIR").filter(|d| !d.is_empty())?;
+    let dir = dir.filter(|d| !d.is_empty())?;
     Some(
         PathBuf::from(dir)
             .join("freesynergy")
@@ -240,5 +245,22 @@ impl Listener for BoundSocket {
                 },
             })
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ffi::OsString;
+
+    use super::socket_in;
+
+    #[test]
+    fn a_runtime_folder_is_the_place_and_an_empty_or_missing_one_is_none() {
+        assert_eq!(
+            socket_in(Some("/run/u".into()), "x").as_deref(),
+            Some(std::path::Path::new("/run/u/freesynergy/x.sock"))
+        );
+        assert!(socket_in(Some(OsString::new()), "x").is_none());
+        assert!(socket_in(None, "x").is_none());
     }
 }

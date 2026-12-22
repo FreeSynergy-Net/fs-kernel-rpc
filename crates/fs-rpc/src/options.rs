@@ -130,7 +130,12 @@ impl ServerOptions {
             *slot = Some(value);
         }
         let socket = match socket {
-            Some(text) => Reach::named(way, &text.to_string_lossy()),
+            Some(text) => Reach::named(
+                way,
+                &text
+                    .into_string()
+                    .map_err(|_| "--socket needs UTF-8 text".to_owned())?,
+            ),
             None => Reach::default_of(way, program)
                 .ok_or("no default socket (no $XDG_RUNTIME_DIR on Unix): pass --socket")?,
         };
