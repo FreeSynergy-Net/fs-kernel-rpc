@@ -1,7 +1,7 @@
 [package]
 name = "fs-kernel-service-shell"
 description = "How every FreeSynergy module service starts: its words, the sample, the data folder, the socket, the signal and the exit code"
-version = "0.14.4"
+version = "0.14.5"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
