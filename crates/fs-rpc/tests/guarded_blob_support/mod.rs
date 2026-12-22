@@ -31,6 +31,8 @@ pub struct Served {
     pub greedy: bool,
     /// Every read moves the fake clock by this much (a sender that trickles).
     pub tick_ms: i64,
+    /// Every answer takes this long (tokio time; use with `start_paused`).
+    pub delay_ms: u64,
     pub asked: Rc<Asked>,
 }
 
@@ -42,6 +44,7 @@ impl Served {
             says: None,
             greedy: false,
             tick_ms: 0,
+            delay_ms: 0,
             asked: asked.clone(),
         };
         (served, asked)
@@ -55,6 +58,7 @@ impl blob::Server for Served {
         mut results: blob::SizeResults,
     ) -> Result<(), capnp::Error> {
         self.asked.sizes.set(self.asked.sizes.get() + 1);
+        tokio::time::sleep(std::time::Duration::from_millis(self.delay_ms)).await;
         let mut out = results.get();
         out.set_bytes(self.says.unwrap_or(self.data.len() as u64));
         out.set_media_type("text/plain");
@@ -67,6 +71,7 @@ impl blob::Server for Served {
         mut results: blob::ReadResults,
     ) -> Result<(), capnp::Error> {
         self.asked.reads.set(self.asked.reads.get() + 1);
+        tokio::time::sleep(std::time::Duration::from_millis(self.delay_ms)).await;
         self.asked
             .clock_ms
             .set(self.asked.clock_ms.get() + self.tick_ms);

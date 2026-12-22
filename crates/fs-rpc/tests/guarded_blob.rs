@@ -167,6 +167,22 @@ fn a_stalled_sender_runs_out_of_time() {
     });
 }
 
+/// Row 6b (K2): two slow calls that each fit the deadline but not together end at ONE instant (paused tokio time, no real sleep).
+#[tokio::test(flavor = "current_thread", start_paused = true)]
+async fn two_calls_share_one_deadline() {
+    tokio::task::LocalSet::new()
+        .run_until(async {
+            let g = door(&[]).with_blob_limits(limits(16, 10));
+            let (mut served, asked) = Served::of(b"abcd");
+            served.delay_ms = 6000;
+            let out = send(&plain(&g, "alice"), CREATE, served).await;
+            assert!(out.failed && out.status == 422, "{out:?}");
+            assert_eq!((asked.sizes.get(), asked.reads.get()), (1, 1));
+            assert!(g.core().blobs.borrow().is_empty());
+        })
+        .await;
+}
+
 /// Row 7: a run's stamp is the initiator of its run (a person), with the trail of the run, never anything the caller sent.
 #[test]
 fn a_run_pulls_with_the_stamp_of_its_initiator() {

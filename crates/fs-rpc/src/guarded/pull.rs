@@ -11,7 +11,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the contract's own value
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
 use fs_kernel_interfaces::common_capnp::blob;
@@ -28,8 +28,9 @@ pub const DOOR_BLOB_MAX_BYTES: u64 = 256 * 1024 * 1024;
 /// The longest the door lets ONE pull take, whatever a sheet declares.
 pub const DOOR_BLOB_MAX_TIME: Duration = Duration::from_secs(600);
 
-/// Pattern: Value Object - what the door allows one pull: the ceiling in bytes and the time for the whole pull. Both come
-/// from data (the sheet field of the blob) and are held to the floors of the door.
+/// Pattern: Value Object - what the door allows ONE pull: the ceiling in bytes and the time for the whole pull. They are
+/// DOOR-WIDE: the host sets them on the door ([`Guarded::with_blob_limits`]) from its own data, held to the floors of the door. A
+/// tighter ceiling of one blob field is NOT known to the door: the module enforces it on `PulledBlob::size` before it reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BlobLimits {
     max_bytes: u64,
@@ -149,7 +150,8 @@ impl<S: PulledBlob> PulledBlob for Limited<S> {
         Ok(size)
     }
 
-    /// Never more than the declared size is asked of the source, and never more than it was asked is taken from it. At the declared
+    /// Every range is read ONCE: a range read again counts twice in `delivered` and ends as an overrun (`rejected` 422); a module
+    /// that needs a second look keeps the bytes it has. Never more than the declared size is asked of the source, and never more than it was asked is taken from it. At the declared
     /// end ONE byte more is asked, once: a source that has it lied (`rejected` 422).
     async fn read(&self, offset: u64, length: u32) -> Result<Vec<u8>, Refusal> {
         let declared = self.size().await?.bytes;
@@ -208,23 +210,41 @@ impl<S: PulledBlob> PulledBlob for Limited<S> {
 }
 
 /// Pattern: Adapter - the `Blob` capability of the caller as a [`PulledBlob`]. A call that does not answer within the deadline of
-/// the pull ends as `rejected` 422 (the one timer of the pull: at the wire, never in [`Limited`]).
+/// the pull ends as `rejected` 422. ONE end instant for the whole pull (the one timer: at the wire, never in [`Limited`]), so
+/// two calls that each fit the deadline but not together are refused too.
 pub(super) struct ClientBlob {
     client: blob::Client,
-    per_call: Duration,
+    window: Duration,
+    /// The ONE end instant of the pull, set at the first call; every call waits only for what is left of it.
+    end: Cell<Option<tokio::time::Instant>>,
 }
 
 impl ClientBlob {
     pub(super) fn new(client: blob::Client, limits: &BlobLimits) -> Self {
         Self {
             client,
-            per_call: limits.deadline(),
+            window: limits.deadline(),
+            end: Cell::new(None),
         }
+    }
+
+    /// The end instant of the whole pull (fixed by the first call).
+    fn end(&self) -> tokio::time::Instant {
+        if let Some(end) = self.end.get() {
+            return end;
+        }
+        let end = tokio::time::Instant::now() + self.window;
+        self.end.set(Some(end));
+        end
     }
 }
 
 fn stalled() -> Refusal {
     Refusal::saying(&kinds::REJECTED, "the blob did not answer")
+}
+
+fn malformed() -> Refusal {
+    Refusal::saying(&kinds::REJECTED, "the blob media type is malformed")
 }
 
 fn broken(_: capnp::Error) -> Refusal {
@@ -234,7 +254,7 @@ fn broken(_: capnp::Error) -> Refusal {
 impl PulledBlob for ClientBlob {
     async fn size(&self) -> Result<PulledSize, Refusal> {
         let ask = self.client.size_request().send().promise;
-        let answer = tokio::time::timeout(self.per_call, ask)
+        let answer = tokio::time::timeout_at(self.end(), ask)
             .await
             .map_err(|_| stalled())?
             .map_err(broken)?;
@@ -244,7 +264,7 @@ impl PulledBlob for ClientBlob {
         let claimed = if claimed.len() > NAME.max {
             ""
         } else {
-            claimed.to_str().map_err(|_| stalled())?
+            claimed.to_str().map_err(|_| malformed())?
         };
         Ok(PulledSize::new(said.get_bytes(), claimed))
     }
@@ -253,15 +273,18 @@ impl PulledBlob for ClientBlob {
         let mut req = self.client.read_request();
         req.get().set_offset(offset);
         req.get().set_length(length);
-        let answer = tokio::time::timeout(self.per_call, req.send().promise)
+        let answer = tokio::time::timeout_at(self.end(), req.send().promise)
             .await
             .map_err(|_| stalled())?
             .map_err(broken)?;
-        Ok(answer
-            .get()
-            .map_err(broken)?
-            .get_data()
-            .map_err(broken)?
-            .to_vec())
+        let data = answer.get().map_err(broken)?.get_data().map_err(broken)?;
+        // Before the copy: a hostile answer up to the message limit is never copied.
+        if data.len() as u64 > u64::from(length) {
+            return Err(Refusal::saying(
+                &kinds::REJECTED,
+                "the blob answered more than it was asked",
+            ));
+        }
+        Ok(data.to_vec())
     }
 }

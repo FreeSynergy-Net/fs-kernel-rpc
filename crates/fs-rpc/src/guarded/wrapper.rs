@@ -92,8 +92,9 @@ impl<M: ModuleCore> Guarded<M> {
         }
     }
 
-    /// The same door that takes the bytes of `invokeWithBlob`, one blob at a time inside `limits` (the ceiling and the time come from
-    /// the sheet field of the blob, held to the floors of the door by [`BlobLimits::new`]). Without it the door answers `unsupported`.
+    /// The same door that takes the bytes of `invokeWithBlob`, one blob at a time inside `limits`. The limits are DOOR-WIDE: the host
+    /// sets them from its own data (held to the floors of the door by [`BlobLimits::new`]); a tighter ceiling of one blob field is the
+    /// module's to enforce when it reads `PulledBlob::size`. Without it the door answers `unsupported`.
     #[must_use]
     pub fn with_blob_limits(mut self, limits: BlobLimits) -> Self {
         self.blob_limits = Some(limits);

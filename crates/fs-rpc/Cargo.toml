@@ -45,6 +45,8 @@ windows-sys = { version = "0.61", features = [
 
 [dev-dependencies]
 tempfile = "3"
+# `start_paused` for the rows of the pull deadline (no real sleep).
+tokio = { version = "1", features = ["test-util"] }
 # The fake module "only the owner may change" and the sample persons (`owner::fake`) for tests/guarded.rs.
 # 0.6.1 in the tests: `offer@1.0.0`, the one form with `= parent`, for the tree tests.
 fs-kernel-interfaces = { version = "0.8.4", registry = "freesynergy", features = ["fake", "conformance"] }
