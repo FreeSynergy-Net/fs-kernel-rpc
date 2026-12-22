@@ -145,7 +145,7 @@ async fn silent<C: FromClientHook>(
             times.overall,
         )));
     };
-    let ended = match end_server_holding(socket, exe).await {
+    let ended = match end_server_holding(socket.path(), exe).await {
         Ok(ended) => ended,
         Err(refused) => {
             let why = match refused {
