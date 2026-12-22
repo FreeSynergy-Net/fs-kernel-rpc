@@ -24,6 +24,7 @@ use fs_kernel_interfaces::module::{ChangeRef, ModuleCore};
 
 use super::attested::Attested;
 use super::conn_state::Conn;
+use super::proofs::Linked;
 use super::proofs::Proofs;
 use super::published::Published;
 use super::pull::BlobLimits;
@@ -156,8 +157,22 @@ impl<M: ModuleCore> Guarded<M> {
     /// that is open refuses every new call.
     #[must_use]
     pub fn connect_run_link(&self, run: &Rc<Run>) -> form_source::Client {
-        let seat = self.ports.run_link_seat(run);
-        self.connect_seat(seat.map(Rc::new))
+        self.connect_seat(self.run_link_seat(run))
+    }
+
+    /// Pattern: Adapter (of the run link) - the same in-process link as [`connect_run_link`](Self::connect_run_link), as the
+    /// `Dispatch` of a program that holds no capnp client (the workflow runner): the SAME run seat, made by the same call, so the
+    /// same checks, the ONE shared budget of the run and the same refusals. In-process only: it is not part of [`RunDoor`] or of
+    /// any transport. A run that is ended ([`Run::end`]) gets a link that refuses everything, and a link that is open refuses
+    /// every new call.
+    #[must_use]
+    pub fn run_link(&self, run: &Rc<Run>) -> Linked<M> {
+        self.linked(self.run_link_seat(run))
+    }
+
+    /// THE one place the seat of a run link is asked for: both entries of the link call it. `None`: the run is ended.
+    fn run_link_seat(&self, run: &Rc<Run>) -> Option<Rc<Seat>> {
+        self.ports.run_link_seat(run).map(Rc::new)
     }
 
     /// The door of ONE run: serve it on a listener only that run can reach.
