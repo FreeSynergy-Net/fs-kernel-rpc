@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use fs_kernel_interfaces::object::Registry;
-use fs_types::Utc;
+use fs_types::Clock;
 
 use super::Maker;
 use crate::transport::Caller;
@@ -22,7 +22,7 @@ pub(super) const IN_PROCESS: &str = "in-process";
 
 type Places = Box<dyn Fn(&str) -> PathBuf + Send>;
 type Actors = Arc<dyn ActorOfConnection + Send + Sync>;
-type Now = Arc<dyn Fn() -> Utc + Send + Sync>;
+type Now = Arc<dyn Clock>;
 
 /// Pattern: Builder - the choices of the composition root for [`hold_linked`](super::hold_linked). `Send`: they travel to
 /// the module thread.
@@ -118,8 +118,8 @@ impl Composition {
     }
 
     /// Another "now" than the clock of the system.
-    pub fn with_clock(mut self, now: impl Fn() -> Utc + Send + Sync + 'static) -> Self {
-        self.now = Some(Arc::new(now));
+    pub fn with_clock(mut self, now: Arc<dyn Clock>) -> Self {
+        self.now = Some(now);
         self
     }
 }

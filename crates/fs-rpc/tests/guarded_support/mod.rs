@@ -12,6 +12,7 @@
 )]
 
 pub mod client;
+pub mod clock;
 pub mod held;
 mod module;
 pub mod people_only;

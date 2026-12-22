@@ -8,13 +8,17 @@ use fs_kernel_interfaces::object::{Permit, Permits, ProfileRef, Reply, Router};
 use std::rc::Rc;
 
 use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
-use fs_types::{PersonRef, Utc};
+use fs_types::PersonRef;
 
 use super::ai::{AiOff, AiSwitch, EveryFieldSecret, SecretMarks, StopKi, StopKiPulled};
 use super::conditions::Conditions;
 use super::run_ids::{RandomRunIds, RunIds};
 use super::seat_profiles::SeatProfiles;
-use crate::clock::{Clock, system_clock};
+use std::sync::Arc;
+
+use fs_types::Clock;
+
+use crate::clock::system_clock;
 use crate::transport::{Caller, own_user_id};
 
 /// Pattern: Strategy - the person a connection acts for, from the connection alone.
@@ -78,7 +82,7 @@ pub struct Ports {
     /// The names of the runs this door starts. The default is [`RandomRunIds`].
     pub run_ids: Box<dyn RunIds>,
     /// The "now" of this door: what the rules are asked for and what a change is stamped with. The default is the clock of the system.
-    pub clock: Clock,
+    pub clock: Arc<dyn Clock>,
     /// The owners the door redeems proofs at, found by the KIND of the object ([`with_owners`](Self::with_owners)). Not
     /// readable from outside: a module that holds its ports cannot redeem through them. The default knows no owner.
     pub(crate) owners: Rc<Router>,
@@ -160,8 +164,8 @@ impl Ports {
 
     /// The same ports, asking `clock` for "now". Chosen by the program that builds the door, never by a caller.
     #[must_use]
-    pub fn with_clock(mut self, clock: impl Fn() -> Utc + 'static) -> Self {
-        self.clock = Rc::new(clock);
+    pub fn with_clock(mut self, clock: Arc<dyn Clock>) -> Self {
+        self.clock = clock;
         self
     }
 

@@ -89,7 +89,7 @@ impl<M: ModuleCore> Conn<M> {
         seat.reads_only(facts)?;
         // ONE now and ONE stamp per command: kind and activity from the declaration, the arguments of the call, the trail
         // of the seat's run. The profile is asked about THIS stamp and the module is handed the same one.
-        let at = (self.clock)();
+        let at = self.clock.now();
         let stamped = seat.stamp(facts, inv, at);
         if let Some(word) = &facts.reads {
             if bytes {

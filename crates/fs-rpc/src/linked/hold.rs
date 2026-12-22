@@ -210,7 +210,7 @@ async fn make_each(
         let mut start = Start::new((composition.places)(&key), move |c: &Caller| actor.actor(c))
             .with_ending(stop.clone(), underway.clone());
         if let Some(now) = composition.now.clone() {
-            start = start.with_clock(Rc::new(move || now()));
+            start = start.with_clock(now);
         }
         start = owner.handed_to(start);
         if let Some(me) = composition.own.clone() {

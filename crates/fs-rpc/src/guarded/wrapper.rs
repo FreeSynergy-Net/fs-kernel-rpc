@@ -30,8 +30,10 @@ use super::pull::BlobLimits;
 use super::read_words::ReadKinds;
 use super::tree_cursors::TreeCursors;
 use super::{Ports, Run, Seat, WatchHub};
-use crate::clock::Clock;
+use std::sync::Arc;
+
 use crate::transport::{Caller, PerConnection};
+use fs_types::Clock;
 
 /// Pattern: Template Method as a wrapper + Factory per connection - serves `FormSource` for a module `M` (the level is the module's).
 /// The `where` of `page` (level 3) is the wrapper's work: it is applied to the CUT page with the leaf makers of
@@ -40,7 +42,7 @@ pub struct Guarded<M: ModuleCore> {
     pub(super) core: Rc<M>,
     ports: Rc<Ports>,
     hub: Rc<WatchHub>,
-    clock: Clock,
+    clock: Arc<dyn Clock>,
     /// The proofs of sight of the module: ONE table for all its links.
     pub(super) proofs: Rc<Proofs>,
     /// The cursors of the trees: ONE store for all links.
@@ -75,7 +77,7 @@ impl<M: ModuleCore> Guarded<M> {
         // A weak reference: the module holds the sink, the sink must not hold the module (no cycle).
         core.feed(Box::new(move |change: &ChangeRef| {
             if let Some(core) = weak.upgrade() {
-                sink_hub.publish(core.rules(), sink_clock(), change);
+                sink_hub.publish(core.rules(), sink_clock.now(), change);
             }
         }));
         Self {
@@ -115,7 +117,7 @@ impl<M: ModuleCore> Guarded<M> {
     /// # Panics
     /// As [`new`](Self::new).
     #[must_use]
-    pub fn with_clock(core: M, mut ports: Ports, clock: Clock) -> Self {
+    pub fn with_clock(core: M, mut ports: Ports, clock: Arc<dyn Clock>) -> Self {
         ports.clock = clock;
         Self::new(core, ports)
     }
