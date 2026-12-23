@@ -29,7 +29,7 @@ capnp = { version = "0.27", optional = true }
 kit = ["fs-kernel-interfaces/fake", "dep:tempfile", "dep:capnp"]
 
 [target.'cfg(unix)'.dependencies]
-# The Unix way of this system (not on the registry yet: the root [patch.freesynergy] names the neighbour checkout).
+# The Unix way of this system.
 fs-os-unix-way = { version = "0.0.1", registry = "freesynergy" }
 
 [dev-dependencies]
