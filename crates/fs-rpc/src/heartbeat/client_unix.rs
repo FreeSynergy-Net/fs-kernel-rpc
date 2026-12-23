@@ -14,12 +14,33 @@ fn timed_out() -> io::Error {
     io::Error::new(io::ErrorKind::TimedOut, "the heartbeat did not answer")
 }
 
+/// A check of the process behind the heartbeat socket: `true` if it runs as this user.
+pub(super) type Admit = fn(&UnixStream) -> bool;
+
+/// The client's check of its server: the user of the process that listens is this user.
+fn server_is_me(stream: &UnixStream) -> bool {
+    stream
+        .peer_cred()
+        .is_ok_and(|c| c.uid() == rustix::process::geteuid().as_raw())
+}
+
 /// Send `line`, read the one line that answers; every step within `limit`.
 pub(super) async fn exchange(
     socket: &Reach,
     line: &str,
     limit: Duration,
     expect_pid: Option<i32>,
+) -> io::Result<String> {
+    exchange_with(socket, line, limit, expect_pid, server_is_me).await
+}
+
+/// [`exchange`] with the check of the server as an argument (the test of the refusal gives a check that says no).
+pub(super) async fn exchange_with(
+    socket: &Reach,
+    line: &str,
+    limit: Duration,
+    expect_pid: Option<i32>,
+    admit: Admit,
 ) -> io::Result<String> {
     let work = async {
         let stream = UnixStream::connect(beat_place(socket)?.text()).await?;
@@ -33,7 +54,7 @@ pub(super) async fn exchange(
                 "the heartbeat belongs to another process",
             ));
         }
-        if cred.uid() != rustix::process::geteuid().as_raw() {
+        if !admit(&stream) {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
                 "served by another user",

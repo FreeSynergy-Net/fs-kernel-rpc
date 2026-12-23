@@ -3,12 +3,13 @@
 //! Pattern: Test. Another user cannot be made here, so the check is a function the unit gets (`Admit`): the test gives one that
 //! says no, and what the check protects is looked at. Mutants (each turns its test red): M1 the server does not check the
 //! client (`admit` is not asked in `serve_one`): `a_client_that_is_not_this_user_gets_nothing_and_runs_no_hook`; M2 the
-//! client does not check the process behind the socket (`expect_pid` is not compared): `a_heartbeat_of_another_process_is_refused`. M3 the guard wakes the thread by a connect to the file and joins without end (the old `Drop`): `dropping_the_heartbeat_ends_even_when_its_file_is_gone`.
+//! client does not check the process behind the socket (`expect_pid` is not compared): `a_heartbeat_of_another_process_is_refused`. M4 the client does not ask its check of the server (`admit` is not called in `exchange_with`): `a_server_that_is_not_this_user_is_not_believed`. M3 the guard wakes the thread by a connect to the file and joins without end (the old `Drop`): `dropping_the_heartbeat_ends_even_when_its_file_is_gone`.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
+use super::super::client_unix::exchange_with;
 use super::super::server::Shared;
 use super::super::{BeatError, ask_beat, ask_beat_from, ask_save};
 use super::open_with;
@@ -114,4 +115,17 @@ fn a_child_process_does_not_keep_the_heartbeat_from_ending() {
 /// The place at `path` on the OS way of the test platform.
 fn at(path: impl AsRef<std::path::Path>) -> crate::Reach {
     crate::way::test_at(path)
+}
+
+/// The client's check of the server: a server whose check says "not this user" is not believed, and nothing is sent. Hand mutant
+/// (killed here): the client does not ask `admit` (the old uid check removed).
+#[test]
+fn a_server_that_is_not_this_user_is_not_believed() {
+    let dir = tempfile::tempdir().unwrap();
+    let socket = dir.path().join("p.sock");
+    let _hb = crate::Heartbeat::start(&at(&socket)).unwrap();
+    let ok = block_on(exchange_with(&at(&socket), "ping", LIMIT, None, |_| true));
+    assert!(ok.is_ok(), "the control: an admitted server answers");
+    let e = block_on(exchange_with(&at(&socket), "ping", LIMIT, None, |_| false)).unwrap_err();
+    assert_eq!(e.kind(), std::io::ErrorKind::PermissionDenied, "{e}");
 }
