@@ -38,7 +38,7 @@ pub(super) fn open_with(
     shared: &Arc<Shared>,
     admit: Admit,
 ) -> io::Result<(PathBuf, Guard)> {
-    let name = beat::pipe_name(socket.path())?;
+    let name = beat::pipe_name(&super::place::beat_place(socket)?)?;
     let stop = Arc::new(Notify::new());
     let (started, told) = mpsc::channel::<io::Result<()>>();
     let thread = {

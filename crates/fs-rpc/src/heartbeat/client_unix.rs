@@ -2,14 +2,13 @@
 //!
 //! Pattern: Strategy (the wire of the heartbeat client on Unix).
 
+use super::place::beat_place;
 use crate::way::Reach;
 use std::io;
 use std::time::Duration;
 
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
-
-use crate::companion_path;
 
 fn timed_out() -> io::Error {
     io::Error::new(io::ErrorKind::TimedOut, "the heartbeat did not answer")
@@ -23,7 +22,7 @@ pub(super) async fn exchange(
     expect_pid: Option<i32>,
 ) -> io::Result<String> {
     let work = async {
-        let stream = UnixStream::connect(companion_path(socket, "beat")).await?;
+        let stream = UnixStream::connect(beat_place(socket)?.text()).await?;
         let cred = stream.peer_cred()?;
         if let Some(pid) = expect_pid
             && cred.pid() != Some(pid)

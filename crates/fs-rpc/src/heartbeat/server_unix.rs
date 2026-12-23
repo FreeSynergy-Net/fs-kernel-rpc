@@ -17,9 +17,9 @@ use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
+use super::place::beat_place;
 use super::server::Shared;
 use super::server_unix_loop::{PAUSE, drain_accepts, system_poll, wait_for_client};
-use crate::companion_path;
 
 fn is_me(stream: &UnixStream) -> bool {
     rustix::net::sockopt::socket_peercred(stream)
@@ -67,7 +67,7 @@ pub(super) fn open_with(
     shared: &Arc<Shared>,
     admit: Admit,
 ) -> io::Result<(PathBuf, Guard)> {
-    let path = companion_path(socket, "beat");
+    let path = PathBuf::from(beat_place(socket)?.text());
     if path.exists() {
         if UnixStream::connect(&path).is_ok() {
             return Err(io::Error::new(

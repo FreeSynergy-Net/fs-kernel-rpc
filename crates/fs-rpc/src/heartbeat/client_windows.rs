@@ -29,7 +29,7 @@ pub(super) async fn exchange_with(
     server_ok: beat::Admit,
 ) -> io::Result<String> {
     let work = async {
-        let mut stream = beat::connect(socket.path(), server_ok).await?;
+        let mut stream = beat::connect(&super::place::beat_place(socket)?, server_ok).await?;
         stream.write_all(format!("{line}\n").as_bytes()).await?;
         let mut answer = String::new();
         BufReader::new((&mut stream).take(256))

@@ -68,6 +68,12 @@ impl Reach {
         Path::new(self.at.text())
     }
 
+    /// The second place of this server for `part` (`beat`), made by the way; `None` when the way has none.
+    #[must_use]
+    pub fn companion(&self, part: &str) -> Option<WayAddress> {
+        self.way.companion(&self.at, part)
+    }
+
     /// Listens here.
     ///
     /// # Errors

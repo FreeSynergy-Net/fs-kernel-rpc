@@ -4,6 +4,8 @@ Version = tag (`fs-rpc-v<x.y.z>`).
 
 ## Unreleased
 
+- Changed (behaviour; AI-written, Claude Sonnet 5.5, c11; work item #9): the heartbeat sockets are on the Way port. The place of the heartbeat is the second address its way makes (`Reach::companion("beat")`, `Way::companion`), never a path or pipe name built by the caller: the Unix server and client and the Windows pipe (`transport/windows/beat.rs` takes a `WayAddress`) use it; a way with no second place answers `Unsupported` (no heartbeat). The file next to the socket is now `<socket>.beat` (the default of the way; before `<stem>.beat`); the Windows pipe name of a pipe address stays `<pipe>.beat`. `companion_path` stays for the lease and log files (#8). Rows `tests/rpc_heartbeat_way.rs`.
+
 - Changed (breaking, rides 0.16.0; AI-written, Claude Sonnet 5.5, c8; work item #7 slice S1): `fs_rpc::UnixWay` is removed (no re-export); the Unix way is the crate `fs-os-unix-way` (repo fs-os-unix), a dev-dependency of the tests of this crate. `server_pid` asks the way for the pid of the link's caller.
 
 ## 0.15.0

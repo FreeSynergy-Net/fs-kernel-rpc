@@ -19,6 +19,7 @@ mod client_other;
 mod client_unix;
 #[cfg(windows)]
 mod client_windows;
+mod place;
 mod server;
 #[cfg(not(any(unix, windows)))]
 mod server_other;

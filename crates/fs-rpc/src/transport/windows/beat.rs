@@ -11,6 +11,7 @@ use std::time::Duration;
 use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient, NamedPipeServer};
 
 use fs_kernel_trusted_path::windows::sid;
+use fs_kernel_way::WayAddress;
 
 use super::{ACCESS_DENIED, NOT_FOUND_TRIES, NOT_FOUND_WAIT, PIPE_BUSY, my_pipe_name, pipe};
 
@@ -31,9 +32,9 @@ impl AsRawHandle for Borrowed {
     }
 }
 
-/// The pipe of the heartbeat of the server at `socket`: its own name, so a ping never meets the work thread's pipe.
-pub(crate) fn pipe_name(socket: &Path) -> io::Result<String> {
-    Ok(format!("{}.beat", my_pipe_name(socket)?))
+/// The pipe of the heartbeat at `place`, the address its way made (its own place, so a ping never meets the work thread's pipe).
+pub(crate) fn pipe_name(place: &WayAddress) -> io::Result<String> {
+    my_pipe_name(Path::new(place.text()))
 }
 
 /// The first instance of the heartbeat pipe: whoever makes it owns the name.
@@ -54,13 +55,13 @@ pub(crate) fn next_instance(name: &str) -> io::Result<NamedPipeServer> {
     pipe::create_pipe(name, false)
 }
 
-/// Open the heartbeat pipe of the server at `socket` and look at the process behind it with `server_ok`.
+/// Open the heartbeat pipe at `place` and look at the process behind it with `server_ok`.
 ///
 /// # Errors
 /// `NotFound` (no heartbeat), `PermissionDenied` (the server is not this user's), or what the system says. A pipe that is
 /// busy is tried again until the caller's own limit ends the wait.
-pub(crate) async fn connect(socket: &Path, server_ok: Admit) -> io::Result<NamedPipeClient> {
-    let name = pipe_name(socket)?;
+pub(crate) async fn connect(place: &WayAddress, server_ok: Admit) -> io::Result<NamedPipeClient> {
+    let name = pipe_name(place)?;
     let mut missing = 0;
     let client = loop {
         match ClientOptions::new().open(&name) {
