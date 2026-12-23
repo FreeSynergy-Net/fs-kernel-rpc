@@ -1,7 +1,7 @@
 [package]
 name = "fs-rpc"
 description = "FreeSynergy RPC runtime: the shared server and client side of every interface contract (Unix socket and named pipe, Cap'n Proto RPC, envelope on the wire, RFC 9457 problems as RPC errors, pages, change feed, version handshake)"
-version = "0.15.0"
+version = "0.16.0"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true

@@ -2,7 +2,9 @@
 
 Version = tag (`fs-kernel-service-shell-v<x.y.z>`).
 
-## Unreleased
+## 0.15.1
+
+- Changed (dependency; AI-written, Claude Sonnet 5.5, c1): requires fs-rpc 0.16.0 (the way port wave: instances, heartbeat on the way, the Unix way in fs-os-unix-way 0.0.1). cargo-semver-checks vs 0.15.0: no semver update required.
 
 - Changed (breaking, rides 0.16.0; AI-written, Claude Sonnet 5.5, c8; work item #7 slice S1): `edge_way()` takes the Unix way from the crate `fs-os-unix-way` (a dependency on Unix only), no longer from `fs_rpc::UnixWay`.
 

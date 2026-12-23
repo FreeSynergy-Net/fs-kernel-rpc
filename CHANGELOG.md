@@ -2,7 +2,12 @@
 
 Version = tag.
 
-## Unreleased
+## 0.16.0
+
+Crates released with this wave: fs-rpc 0.16.0 (breaking: the way port wave), fs-rpc-module-client 0.16.0 (new), fs-kernel-service-shell 0.15.1 and fs-kernel-service-kit 0.15.1 (they require fs-rpc 0.16.0, no code change in the kit). Unchanged: fs-kernel-way 0.15.1 (released before the wave: additive), fs-kernel-trusted-path 0.14.5, fs-kernel-providers 0.15.0, fs-kernel-rights 0.15.0, fs-record-words 0.15.0.
+
+- Changed (behaviour, `<stem>.lease` -> `<socket>.lease`): the Unix lease/log file of a program lives next to its SOCKET as `<socket>.lease` (the place `Way::companion(.., CompanionPart::Lease)` makes), no longer next to the socket's stem. Every reader of those files moves in the same wave: in this repo none outside fs-rpc (it asks the way for the place); consumers that open the file by name must ask the way (`Reach::companion`) instead.
+- Consumers of the breaking fs-rpc 0.16.0 (they move in the same wave, pins last; list: .scratch/c1/BUNDLE-fs-kernel-rpc.md S2): fs-kernel-rights owner.rs/published.rs (this repo), fs-rpc seat.rs (this repo), fs-record-words tests (this repo); fs-object-host (C5), fs-kernel-components/forms tests (C14), fs-module-vault stamp (C4), the module repos in the pin round.
 
 - Removed (AI-written, Claude Sonnet 5.5, c1; Advisor1 card, rides 0.16.0): the dead copy `crates/fs-settings-rpc` (not a workspace member, did not build, `publish = false`). The published `fs-settings-rpc` comes from fs-module-setting; this repo never tags it.
 

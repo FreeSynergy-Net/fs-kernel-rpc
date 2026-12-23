@@ -2,7 +2,7 @@
 
 Version = tag (`fs-rpc-v<x.y.z>`).
 
-## Unreleased
+## 0.16.0
 
 - Changed (behaviour, fix; AI-written, Claude Sonnet 5.5, c1; Advisor3 K3): `Spend::end` (the end of an instance) no longer reports "ended" when its terminate closure panics: the panic puts the state to a refused end (`EndRefused::Unknown`), so a later call is refused again instead of answering Ok. Row: `an_end_that_panics_is_not_ended`.
 - Changed (behaviour, fix; AI-written, Claude Sonnet 5.5, c11; Advisor1 M1 of #8): the Windows instance no longer fails open: a refused end (another user, another program, this process) is remembered, and a second `end()` is refused the same way, never "ended already" (the process handle is consumed by the first call; `spend::Spend` keeps the answer). `RestartCause::CannotTerminate.pid` is an `Option<u32>` (no number from the way is `None`, not 0; the `pid` parameter of the coded error is left out then). Rows `spend::tests::a_refused_end_is_refused_again_and_an_ended_one_stays_ended` (Linux) and the second call in `windows/tests.rs` (compiled by the Windows check).

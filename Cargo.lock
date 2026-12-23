@@ -762,12 +762,12 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-decision"
-version = "0.8.6"
+version = "0.8.8"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "060838641f09bf7fdc4574ff534070c49db5f87b48ab6cccc2782203fdb01069"
+checksum = "9696ff2213184d5a721f88a3853fed5788118bb4006d074e4237c3316760170b"
 dependencies = [
  "fs-kernel-registry",
- "fs-types",
+ "fs-kernel-types",
 ]
 
 [[package]]
@@ -781,12 +781,12 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-formats"
-version = "0.8.6"
+version = "0.8.7"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "26245a50a13a46de3884b9287814bbe7cbeb40134c10c52c02198446e72d1fef"
+checksum = "09e0e0eacdfbd3d9806b531aa30cb5d15b908d06e8b0d5fde54732080173f48f"
 dependencies = [
  "fs-kernel-registry",
- "fs-types",
+ "fs-kernel-types",
 ]
 
 [[package]]
@@ -856,7 +856,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-kit"
-version = "0.15.0"
+version = "0.15.1"
 dependencies = [
  "capnp",
  "fs-kernel-interfaces",
@@ -870,7 +870,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-shell"
-version = "0.15.0"
+version = "0.15.1"
 dependencies = [
  "capnp",
  "fs-kernel-interfaces",
@@ -890,12 +890,12 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-signing"
-version = "0.8.6"
+version = "0.8.7"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "0f558ead277d657485c9e9dc5e362fec3bd9436e2f09d4739f4e06b0c13df343"
+checksum = "496f639c5a10c0ee0203e4f14d62127d2692782dad9af924c63906d80928a984"
 dependencies = [
  "fs-kernel-registry",
- "fs-types",
+ "fs-kernel-types",
 ]
 
 [[package]]
@@ -1044,7 +1044,7 @@ dependencies = [
 
 [[package]]
 name = "fs-rpc"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "capnp",
  "capnp-rpc",
