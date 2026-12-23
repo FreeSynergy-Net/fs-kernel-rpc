@@ -133,3 +133,18 @@ async fn a_slow_save_does_not_block_a_ping() {
     );
     assert_eq!(saving.await.unwrap().unwrap(), Saved::Saved);
 }
+
+/// The pipe of the heartbeat is never the pipe of the work, for a pipe address and for a file-like `--socket` (the names are derived
+/// from the address the way made). Hand mutant: `beat_place` answers the work address itself (also killed on every system by
+/// `place::tests::the_heartbeat_place_is_never_the_work_place`).
+#[test]
+fn the_beat_pipe_name_differs_from_the_work_pipe_name() {
+    use super::super::place::beat_place;
+    use crate::transport::beat::pipe_name;
+    for text in [r"\\.\pipe\freesynergy-test-work", r"C:\tmp\p.sock"] {
+        let reach = Reach::named(Arc::new(WindowsWay), text);
+        let beat = pipe_name(&beat_place(&reach).unwrap()).unwrap();
+        let work = pipe_name(reach.address()).unwrap();
+        assert_ne!(beat, work, "{text}");
+    }
+}

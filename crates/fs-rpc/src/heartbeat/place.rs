@@ -24,3 +24,50 @@ pub(super) fn beat_place(socket: &Reach) -> io::Result<WayAddress> {
         )
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use std::io;
+    use std::sync::Arc;
+
+    use fs_kernel_types::ProviderName;
+    use fs_kernel_way::{Link, Listener, Way, WayAddress};
+    use futures::future::LocalBoxFuture;
+
+    use super::beat_place;
+    use crate::way::Reach;
+
+    /// A way with the default second place and nothing else.
+    struct Plain;
+
+    impl Way for Plain {
+        fn address(&self, _: &ProviderName) -> Option<WayAddress> {
+            None
+        }
+
+        fn listen(&self, _: &WayAddress) -> LocalBoxFuture<'_, io::Result<Box<dyn Listener>>> {
+            Box::pin(async { Err(io::ErrorKind::Unsupported.into()) })
+        }
+
+        fn connect(&self, _: &WayAddress) -> LocalBoxFuture<'_, io::Result<Box<dyn Link>>> {
+            Box::pin(async { Err(io::ErrorKind::Unsupported.into()) })
+        }
+    }
+
+    /// The heartbeat never sits on the work place: for a pipe-like and a file-like address the place differs from the address
+    /// and the two keep apart (the Windows pipe name of each differs too, row in `server_windows_tests.rs`). Hand mutant (killed
+    /// here): `beat_place` answers the work address itself.
+    #[test]
+    fn the_heartbeat_place_is_never_the_work_place() {
+        for text in [
+            r"\\.\pipe\freesynergy-s-p",
+            r"C:\tmp\p.sock",
+            "/run/u/p.sock",
+        ] {
+            let reach = Reach::named(Arc::new(Plain), text);
+            let place = beat_place(&reach).expect("a place");
+            assert_ne!(&place, reach.address(), "{text}");
+            assert!(place.text().starts_with(text), "{text}");
+        }
+    }
+}
