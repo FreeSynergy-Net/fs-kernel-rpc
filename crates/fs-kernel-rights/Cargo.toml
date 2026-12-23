@@ -1,7 +1,7 @@
 [package]
 name = "fs-kernel-rights"
 description = "The rights answer every FreeSynergy module shares: only the owner, on a living connection, as a person; a module adds only its own refusals"
-version = "0.15.0"
+version = "0.16.0"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
@@ -9,10 +9,11 @@ repository.workspace = true
 publish = ["freesynergy"]
 
 [dependencies]
-fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy" }
+fs-kernel-interfaces = { version = "0.9.0", registry = "freesynergy" }
 # 0.1.3: `KindName`.
 fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 
 [dev-dependencies]
+fs-kernel-way = { version = "0.15.1", registry = "freesynergy", features = ["fake"] }
 # `owner::fake` gives the sample persons of the tests.
-fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy", features = ["fake"] }
+fs-kernel-interfaces = { version = "0.9.0", registry = "freesynergy", features = ["fake"] }

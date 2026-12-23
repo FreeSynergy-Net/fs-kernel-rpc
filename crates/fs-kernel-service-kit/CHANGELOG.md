@@ -2,6 +2,10 @@
 
 Version = tag (`fs-kernel-service-kit-v<x.y.z>`).
 
+## 0.16.0
+
+- Changed (BREAKING, dependency; AI-written, Claude Sonnet 5.5, c1): moves onto fs-kernel-interfaces 0.9.0 and requires fs-rpc 0.17.0; no code change in this crate.
+
 ## 0.15.1
 
 - Changed (dependency; AI-written, Claude Sonnet 5.5, c1): requires `fs-rpc` 0.16.0 (the way port wave); no code change.

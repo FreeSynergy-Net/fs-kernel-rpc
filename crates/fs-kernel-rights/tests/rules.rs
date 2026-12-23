@@ -33,10 +33,7 @@ fn stranger() -> PersonRef {
 }
 
 fn caller() -> Caller {
-    Caller::Connection {
-        system_id: "1000".into(),
-        system_name: None,
-    }
+    Caller::Connection(fs_kernel_way::Caller::made_up("1000", None))
 }
 
 /// The yes of the rules.

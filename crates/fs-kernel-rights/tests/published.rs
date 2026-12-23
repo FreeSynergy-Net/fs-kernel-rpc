@@ -21,10 +21,7 @@ fn yes() -> Verdict {
 /// A context on a living connection (the returned `Connection` keeps it alive).
 fn context(actor: Actor, who: PersonRef) -> (Context, Connection) {
     let connection = Connection::new();
-    let caller = Caller::Connection {
-        system_id: "1000".into(),
-        system_name: None,
-    };
+    let caller = Caller::Connection(fs_kernel_way::Caller::made_up("1000", None));
     let cx = Context::from_connection(caller, actor, who).over(&connection);
     (cx, connection)
 }

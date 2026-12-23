@@ -2,6 +2,10 @@
 
 Version = tag.
 
+## 0.17.0
+
+Crates released with this wave: fs-rpc 0.17.0, fs-kernel-rights 0.16.0, fs-kernel-service-shell 0.16.0 and fs-kernel-service-kit 0.16.0: all four move onto fs-kernel-interfaces 0.9.0 (the installer line needs services on interfaces 0.9). Only `module::Caller::Connection` changed for them; see each crate's CHANGELOG. fs-kernel-way, fs-kernel-trusted-path, fs-record-words and fs-kernel-rpc-module-client are not part of this wave (module-client stays 0.16.0 on interfaces 0.8.6). The 0.16.0 line below stays the record of what fs-rpc-v0.16.0 holds; its services (shell, kit 0.15.1) are not released.
+
 ## 0.16.0
 
 Crates released with this wave: fs-rpc 0.16.0 (breaking: the way port wave), fs-kernel-rpc-module-client 0.16.0 (new), fs-kernel-service-shell 0.15.1 and fs-kernel-service-kit 0.15.1 (they require fs-rpc 0.16.0, no code change in the kit). Unchanged: fs-kernel-way 0.15.1 (released before the wave: additive), fs-kernel-trusted-path 0.14.5, fs-kernel-providers 0.15.0, fs-kernel-rights 0.15.0, fs-record-words 0.15.0.

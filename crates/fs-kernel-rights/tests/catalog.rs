@@ -5,10 +5,7 @@ use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_rights::{OWNER_ONLY, RightsCatalog};
 
 fn connection(who: fs_kernel_types::PersonRef) -> Context {
-    let caller = Caller::Connection {
-        system_id: "1000".into(),
-        system_name: None,
-    };
+    let caller = Caller::Connection(fs_kernel_way::Caller::made_up("1000", None));
     Context::from_connection(caller, Actor::Person, who)
 }
 

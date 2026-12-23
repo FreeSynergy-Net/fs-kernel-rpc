@@ -2,6 +2,10 @@
 
 Version = tag (`fs-rpc-v<x.y.z>`).
 
+## 0.17.0
+
+- Changed (BREAKING, dependency; AI-written, Claude Sonnet 5.5, c1): moves onto fs-kernel-interfaces 0.9.0 (and the dev-dependency fs-kernel-module 0.9.0): `module::Caller::Connection` now holds the measured `fs_kernel_way::Caller` instead of `{ system_id, system_name }`. The seat of a served connection is made from the caller as measured; the in-process read link of a run uses `fs_kernel_way::Caller::in_process()` (before: the id `run-link:<run id>`, which no rule read). Nothing else changed in the code of this crate. The tag fs-rpc-v0.16.0 (on interfaces 0.8.6) stays; use 0.17.0 with interfaces 0.9.
+
 ## 0.16.0
 
 - Changed (behaviour, fix; AI-written, Claude Sonnet 5.5, c1; Advisor3 K3): `Spend::end` (the end of an instance) no longer reports "ended" when its terminate closure panics: the panic puts the state to a refused end (`EndRefused::Unknown`), so a later call is refused again instead of answering Ok. Row: `an_end_that_panics_is_not_ended`.

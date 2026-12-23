@@ -26,10 +26,7 @@ fn mark() -> RunMark {
 }
 
 fn base(actor: Actor) -> Context {
-    let who = WhoCaller::Connection {
-        system_id: "x".into(),
-        system_name: None,
-    };
+    let who = WhoCaller::Connection(fs_kernel_way::Caller::made_up("x", None));
     Context::from_connection(who, actor, person(ALICE))
 }
 

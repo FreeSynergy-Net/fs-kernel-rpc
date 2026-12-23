@@ -2,6 +2,10 @@
 
 Version = tag (`fs-kernel-service-shell-v<x.y.z>`).
 
+## 0.16.0
+
+- Changed (BREAKING, dependency; AI-written, Claude Sonnet 5.5, c1): moves onto fs-kernel-interfaces 0.9.0 and requires fs-rpc 0.17.0; no code change in this crate.
+
 ## 0.15.1
 
 - Changed (dependency; AI-written, Claude Sonnet 5.5, c1): requires fs-rpc 0.16.0 (the way port wave: instances, heartbeat on the way, the Unix way in fs-os-unix-way 0.0.1). cargo-semver-checks vs 0.15.0: no semver update required.

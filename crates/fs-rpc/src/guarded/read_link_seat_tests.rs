@@ -88,10 +88,10 @@ fn k1_the_read_seat_is_the_seat_of_the_holder_and_a_neighbour() {
     // The system name is the connection's own name, no longer the holder key.
     assert_eq!(
         cx.caller(),
-        &WhoCaller::Connection {
-            system_id: "1000".to_owned(),
-            system_name: Some("reader-own-key".to_owned()),
-        }
+        &WhoCaller::Connection(fs_kernel_way::Caller::made_up(
+            "1000",
+            Some("reader-own-key".to_owned())
+        ))
     );
     // A module seat alone is no neighbour: only the read link carries the reserved run name.
     let alone = ports

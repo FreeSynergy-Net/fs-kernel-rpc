@@ -749,15 +749,15 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-catalogs"
-version = "0.8.6"
+version = "0.9.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "09e75a15ffe89afd39a367a2cb80e2fc826efd3ba21454268d1d360943ad86e2"
+checksum = "feaaeaba0ddcadcd8992d23cdd43986b1af941a7a5a923f839211b0409aa2f24"
 dependencies = [
  "fs-kernel-decision",
  "fs-kernel-formats",
  "fs-kernel-registry",
  "fs-kernel-signing",
- "fs-types",
+ "fs-kernel-types",
 ]
 
 [[package]]
@@ -798,11 +798,30 @@ dependencies = [
  "async-trait",
  "capnp",
  "fs-kernel-decision",
+ "fs-kernel-formats",
+ "fs-kernel-registry",
+ "fs-kernel-storage 0.8.6",
+ "fs-types",
+ "semver",
+ "serde_json",
+ "toml 0.8.23",
+]
+
+[[package]]
+name = "fs-kernel-interfaces"
+version = "0.9.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "68cf97d91e2f161fe98b1ec85568062b6e9af1a846e243e32adeeae3adcf98f7"
+dependencies = [
+ "async-trait",
+ "capnp",
+ "fs-kernel-decision",
  "fs-kernel-fixture-kit",
  "fs-kernel-formats",
  "fs-kernel-registry",
- "fs-kernel-storage",
- "fs-types",
+ "fs-kernel-storage 0.9.0",
+ "fs-kernel-types",
+ "fs-kernel-way 0.15.1 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
  "futures",
  "semver",
  "serde_json",
@@ -811,19 +830,19 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-module"
-version = "0.8.6"
+version = "0.9.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "cef52bb027734b93c3ca72d89a9072a3d7841c3dc601718385b616b585eb0b5d"
+checksum = "3f68a1060df3f98129a5046a552f8c5178e665889e2cc4daaf8088b2985d3f42"
 dependencies = [
  "capnp",
  "capnp-rpc",
  "fs-jscalendar",
  "fs-kernel-catalogs",
  "fs-kernel-fixture-kit",
- "fs-kernel-interfaces",
+ "fs-kernel-interfaces 0.9.0",
  "fs-kernel-signing",
- "fs-kernel-storage",
- "fs-types",
+ "fs-kernel-storage 0.9.0",
+ "fs-kernel-types",
  "serde_json",
  "tokio",
  "toml 1.2.3+spec-1.1.0",
@@ -848,10 +867,11 @@ checksum = "a542889c64771c28e1392fdfda8ad2b14c6296b6c24cf1ab6afcf202279ef65e"
 
 [[package]]
 name = "fs-kernel-rights"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
- "fs-kernel-interfaces",
+ "fs-kernel-interfaces 0.9.0",
  "fs-kernel-types",
+ "fs-kernel-way 0.15.1 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
 ]
 
 [[package]]
@@ -859,7 +879,7 @@ name = "fs-kernel-rpc-module-client"
 version = "0.16.0"
 dependencies = [
  "capnp",
- "fs-kernel-interfaces",
+ "fs-kernel-interfaces 0.8.6",
  "fs-kernel-types",
  "semver",
  "toml 0.8.23",
@@ -867,10 +887,10 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-kit"
-version = "0.15.1"
+version = "0.16.0"
 dependencies = [
  "capnp",
- "fs-kernel-interfaces",
+ "fs-kernel-interfaces 0.9.0",
  "fs-kernel-types",
  "fs-objects",
  "fs-rpc",
@@ -881,10 +901,10 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-shell"
-version = "0.15.1"
+version = "0.16.0"
 dependencies = [
  "capnp",
- "fs-kernel-interfaces",
+ "fs-kernel-interfaces 0.9.0",
  "fs-kernel-rights",
  "fs-kernel-trusted-path 0.14.5 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
  "fs-kernel-types",
@@ -917,6 +937,16 @@ checksum = "da49f05897856cdf8b553296b7771f9df45651d8f53eb4d7af38574ce73d95c3"
 dependencies = [
  "async-trait",
  "fs-types",
+]
+
+[[package]]
+name = "fs-kernel-storage"
+version = "0.9.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "7e6ffe6bcdb0b9f29e25c282b3459560c24938dbfb5fc08fe0fcaf19d1547a4e"
+dependencies = [
+ "async-trait",
+ "fs-kernel-types",
 ]
 
 [[package]]
@@ -1048,19 +1078,19 @@ dependencies = [
 name = "fs-record-words"
 version = "0.15.0"
 dependencies = [
- "fs-kernel-interfaces",
+ "fs-kernel-interfaces 0.8.6",
  "fs-kernel-types",
  "fs-record-words",
 ]
 
 [[package]]
 name = "fs-rpc"
-version = "0.16.0"
+version = "0.17.0"
 dependencies = [
  "capnp",
  "capnp-rpc",
  "chrono",
- "fs-kernel-interfaces",
+ "fs-kernel-interfaces 0.9.0",
  "fs-kernel-module",
  "fs-kernel-rights",
  "fs-kernel-trusted-path 0.14.5 (registry+https://github.com/FreeSynergy-Net/fs-crates)",

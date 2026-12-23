@@ -189,10 +189,7 @@ impl Ports {
         if run.as_ref().is_some_and(|r| *r.person() != person) {
             return None;
         }
-        let who = WhoCaller::Connection {
-            system_id: caller.id().to_owned(),
-            system_name: caller.name().map(str::to_owned),
-        };
+        let who = WhoCaller::Connection(caller.clone());
         let actor = match run {
             Some(_) => Actor::Bot,
             None => actors.actor(caller),
@@ -204,11 +201,8 @@ impl Ports {
     /// shared budget; the run mark of THIS run). No caller anywhere: nothing measured, nothing named. `None`: the run is ended.
     /// Never served on a listener: only [`Guarded::connect_run_link`](super::Guarded::connect_run_link) and [`Guarded::run_link`](super::Guarded::run_link) call it (through one private helper).
     pub(super) fn run_link_seat(&self, run: &Rc<Run>) -> Option<Seat> {
-        // The contract's `Context` needs some origin; this one names the run and no system user.
-        let who = WhoCaller::Connection {
-            system_id: format!("run-link:{}", run.id()),
-            system_name: None,
-        };
+        // The contract's `Context` needs some origin; this one is the caller of a module inside the program: no system user.
+        let who = WhoCaller::Connection(fs_kernel_way::Caller::in_process());
         let person = run.person().clone();
         self.seat_made(who, None, (Actor::Bot, person), Some(run.clone()), None)
     }
