@@ -45,6 +45,8 @@
 
 mod address;
 mod caller;
+mod companion;
+mod instances;
 mod null;
 #[cfg(not(any(unix, windows)))]
 mod peer_other;
@@ -52,6 +54,7 @@ mod peer_other;
 mod peer_unix;
 #[cfg(windows)]
 mod peer_windows;
+mod stop_signal;
 mod traits;
 
 #[cfg(test)]
@@ -59,7 +62,10 @@ mod tests;
 
 pub use address::WayAddress;
 pub use caller::{Caller, CallerError, CallerSource, IN_PROCESS};
+pub use companion::CompanionPart;
+pub use instances::{EndRefused, ExpectedProgram, Instance, Instances, NullInstances};
 pub use null::NullWay;
+pub use stop_signal::{NoStopSignal, StopSignal};
 pub use traits::{Arrival, Link, Listener, Way};
 
 #[cfg(unix)]

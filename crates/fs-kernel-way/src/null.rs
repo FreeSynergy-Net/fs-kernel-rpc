@@ -7,7 +7,7 @@ use std::io;
 use fs_kernel_types::ProviderName;
 use futures::future::LocalBoxFuture;
 
-use crate::{Link, Listener, Way, WayAddress};
+use crate::{CompanionPart, Link, Listener, Way, WayAddress};
 
 /// The token of the refusal, in the text of the `io::Error` (kind `Unsupported`).
 const REFUSED: &str = "way-unsupported";
@@ -18,6 +18,10 @@ pub struct NullWay;
 
 impl Way for NullWay {
     fn address(&self, _program: &ProviderName) -> Option<WayAddress> {
+        None
+    }
+
+    fn companion(&self, _at: &WayAddress, _part: CompanionPart) -> Option<WayAddress> {
         None
     }
 

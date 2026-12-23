@@ -12,6 +12,9 @@ use tokio::io::{AsyncRead, AsyncWrite};
 
 use crate::address::WayAddress;
 use crate::caller::{Caller, CallerError, CallerSource};
+use crate::companion::CompanionPart;
+use crate::instances::{Instances, NullInstances};
+use crate::stop_signal::{NoStopSignal, StopSignal};
 
 /// What a [`Listener`] found when it looked at the next caller.
 pub enum Arrival<L> {
@@ -34,6 +37,25 @@ pub trait Way {
     /// # Errors
     /// The place is taken, not allowed, or this way has no listener (`Unsupported`).
     fn listen(&self, at: &WayAddress) -> LocalBoxFuture<'_, io::Result<Box<dyn Listener>>>;
+
+    /// The second place of the server at `at` for one `part` of its own (`beat`: the sign of life, answered by a thread that the
+    /// work thread cannot silence): made BY THE WAY, so a caller never builds a path or a pipe name from the text of `at`. Listen
+    /// and connect there as at any address. The default appends `.part` to the text; a way whose places have another form
+    /// overrides it. `None`: this way has no second place (the heartbeat of such a server is unsupported).
+    fn companion(&self, at: &WayAddress, part: CompanionPart) -> Option<WayAddress> {
+        Some(WayAddress::of_way(format!("{}.{}", at.text(), part.word())))
+    }
+
+    /// The instances of this way: find the process that runs a server at an address and end it through a handle. The default is
+    /// the Null Object (nothing is found); an OS way overrides it.
+    fn instances(&self) -> &dyn Instances {
+        &NullInstances
+    }
+
+    /// The request to stop this program, as this system makes it. The default is the Null Object (`Unsupported`).
+    fn stop_signal(&self) -> &dyn StopSignal {
+        &NoStopSignal
+    }
 
     /// Reaches the server at `at`; refuses one that another user runs (`PermissionDenied`).
     ///
