@@ -46,6 +46,20 @@ enum State<H> {
     Ended,
 }
 
+/// Puts the state to a refused end when `end` unwinds (a panic) instead of returning.
+struct OnUnwind<'a, H> {
+    state: &'a RefCell<State<H>>,
+    returned: bool,
+}
+
+impl<H> Drop for OnUnwind<'_, H> {
+    fn drop(&mut self) {
+        if !self.returned {
+            *self.state.borrow_mut() = State::Refused(Refusal::of(&EndRefused::Unknown));
+        }
+    }
+}
+
 /// A handle `H` that an end consumes.
 pub(crate) struct Spend<H>(RefCell<State<H>>);
 
@@ -66,7 +80,13 @@ impl<H> Spend<H> {
         let state = self.0.replace(State::Ended);
         match state {
             State::Held(handle) => {
+                // an end that panics did not end anything: a later call must not be told "ended" (the state was set to Ended first)
+                let mut unwinding = OnUnwind {
+                    state: &self.0,
+                    returned: false,
+                };
                 let answer = end(handle);
+                unwinding.returned = true;
                 if let Err(refused) = &answer {
                     *self.0.borrow_mut() = State::Refused(Refusal::of(refused));
                 }
@@ -90,6 +110,20 @@ mod tests {
 
     /// A refused end stays refused on the second call, and the end is not run again; an end that worked stays ended. Hand mutant
     /// (killed here): the handle is taken before the end and the refusal is not remembered (the second call answers `Ok`).
+    #[test]
+    fn an_end_that_panics_is_not_ended() {
+        let spent = Spend::new(3_u32);
+        let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _ =
+                spent.end(|_| -> Result<(), EndRefused> { panic!("the terminate closure panics") });
+        }));
+        assert!(panicked.is_err(), "the panic goes on");
+        assert!(
+            matches!(spent.end(|_| Ok(())), Err(EndRefused::Unknown)),
+            "a later call said ended although the end never finished"
+        );
+    }
+
     #[test]
     fn a_refused_end_is_refused_again_and_an_ended_one_stays_ended() {
         let refused = Spend::new(1_u32);
