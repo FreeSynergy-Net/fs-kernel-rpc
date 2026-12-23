@@ -137,7 +137,6 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] 21.12. Doors gate: five allowed sites for the PR-5b bundle · Admin set_default, lock and unlock; SettingsStore write, clear and update_index; replace the open block with allow entries when the bundle is pinned
 - [ ] 21.12. Doors list for version 0.6.0 · Add the fake module and conformance kit as dev dependencies in the doors features file, land with the doors list branch
 - [ ] 21.12. Drop guard and FS_TEST_SCALE · Drop guard in hold_support; sentence on FS_TEST_SCALE; CHANGELOG 0.1.4
-- [ ] 21.12. Duplicate settings-rpc crate on publish · the settings-rpc crate is a member of both fs-kernel-rpc (published, 0.6.7) and the settings module, so the registry line gets two sources; set publish off or remove the copy before the next rpc tag
 - [ ] 21.12. Empty page with a cursor is undecided (S-10 rest) · Whether an empty page with a cursor is allowed is not decided; status 503 stays (decision needed)
 - [ ] 21.12. Enum match candidates to objects · 5 kind-A; code parameter, heartbeat and setting value kinds
 - [ ] 21.12. Existence leak: blob refused must not look like unknown (S-3) · A refused blob must answer forbidden or not-shown, not unknown; built as f5f8e8f9, unchecked (started)
@@ -287,7 +286,6 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] 21.12. Refactor decision-shaped code when touched · Rpc single-decision type, heartbeat verdict, fs-mcp refusal enum and the condition combinators move onto the generic rulings when touched
 - [ ] 21.12. Refusal kind word is not bounded · The kind word of a refusal is still the module's free text; bound it to lowercase letters, digits and dashes, or send internal error 500
 - [ ] 21.12. Remove the rpc clears check that stamps an empty command (IB2-R1) · Review finding: clears in the rpc guarded seat stamps an empty command, must be fixed with the bounds
-- [ ] 21.12. Remove the stale fs-settings-rpc copy · Remove the stale copy of `fs-settings-rpc` (version 0.6.7, `publish = false` since commit bb888ecd) from the workspace of fs-kernel-rpc; the published source is fs-module-setting, and `chain plan` of the stage 2 map stays red for the row `fs-settings-rpc` until it is gone
 - [ ] 21.12. Rename fs-rpc to fs-kernel-rpc · Rename rpc and trusted-path crates to the kernel prefix
 - [ ] 21.12. Replace-index has no actor check · Any bot connection can create, switch, rename or delete profiles through the replace-index port
 - [ ] 21.12. Review of the generic module core interface · full security review of the handler-based core, the parts trait and the command facts before any module moves onto it (started)

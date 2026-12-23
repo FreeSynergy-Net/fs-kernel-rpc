@@ -2,6 +2,10 @@
 
 Version = tag.
 
+## Unreleased
+
+- Removed (AI-written, Claude Sonnet 5.5, c1; Advisor1 card, rides 0.16.0): the dead copy `crates/fs-settings-rpc` (not a workspace member, did not build, `publish = false`). The published `fs-settings-rpc` comes from fs-module-setting; this repo never tags it.
+
 ## 0.15.0
 
 - Removed (breaking): the providers `Clock`/`SystemClock` are `fs_kernel_types::Monotonic` / `SystemMonotonic` (details: crates/fs-kernel-providers/CHANGELOG.md).
