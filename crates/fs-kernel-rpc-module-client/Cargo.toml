@@ -1,5 +1,5 @@
 [package]
-name = "fs-rpc-module-client"
+name = "fs-kernel-rpc-module-client"
 description = "FreeSynergy: the client side of a module service over fs-rpc: the limits and cleaning of what a service answers, the cold-start wait, the level handshake, the reply and change readers, the version range of a module. No forms, no window."
 version = "0.16.0"
 edition.workspace = true

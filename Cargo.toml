@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fs-kernel-trusted-path", "crates/fs-kernel-way", "crates/fs-rpc", "crates/fs-rpc-module-client", "crates/fs-kernel-service-kit", "crates/fs-kernel-providers", "crates/fs-kernel-rights", "crates/fs-kernel-service-shell", "crates/fs-record-words"]
+members = ["crates/fs-kernel-trusted-path", "crates/fs-kernel-way", "crates/fs-rpc", "crates/fs-kernel-rpc-module-client", "crates/fs-kernel-service-kit", "crates/fs-kernel-providers", "crates/fs-kernel-rights", "crates/fs-kernel-service-shell", "crates/fs-record-words"]
 
 [workspace.package]
 edition = "2024"
