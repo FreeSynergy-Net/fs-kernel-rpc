@@ -18,9 +18,9 @@ use super::control::{io_error, stop_server};
 use super::expected::{Expected, HandshakeError, RestartTimes, ServerInfo};
 use super::serve::{Connection, connect};
 use super::starter::ServerStarter;
-use super::transport::{server_pid, terminate};
 use super::way::Reach;
 use fs_kernel_interfaces::common_capnp::control;
+use fs_kernel_way::{EndRefused, ExpectedProgram};
 
 const POLL: Duration = Duration::from_millis(50);
 
@@ -182,17 +182,31 @@ async fn end_server<C: FromClientHook>(
         Err(e) if is_absent(&e) => return Ok(None),
         Err(e) if e.kind() == io::ErrorKind::Unsupported => {
             // Older than `Control` (also a server of `serve` alone): only the system can end it.
-            let pid = match server_pid(reach).await {
+            let found = match reach.way().instances().find(reach.address()).await {
                 Err(e) if is_absent(&e) => return Ok(None), // another client ended it meanwhile
                 other => other.ok().flatten(),
             };
-            let Some(pid) = pid else {
+            let Some(instance) = found else {
                 if reach.connect().await.is_err() {
                     return Ok(None); // gone while we looked
                 }
                 return Err(RestartCause::TooOldToStop);
             };
-            terminate(pid).map_err(|source| RestartCause::CannotTerminate { pid, source })?;
+            // The server is older than the wire that names its program: only the user is proven, through the handle.
+            instance
+                .end(&ExpectedProgram::SameUserOnly)
+                .map_err(|refused| match refused {
+                    // The system cannot prove the process: nothing is ended, the person is asked (as for a server of no number).
+                    EndRefused::Unknown => RestartCause::TooOldToStop,
+                    EndRefused::System(source) => RestartCause::CannotTerminate {
+                        pid: instance.number_for_report().unwrap_or(0),
+                        source,
+                    },
+                    other => RestartCause::CannotTerminate {
+                        pid: instance.number_for_report().unwrap_or(0),
+                        source: io::Error::new(io::ErrorKind::PermissionDenied, other.to_string()),
+                    },
+                })?;
         }
         Err(e) => return Err(RestartCause::StopRefused(e)),
     }

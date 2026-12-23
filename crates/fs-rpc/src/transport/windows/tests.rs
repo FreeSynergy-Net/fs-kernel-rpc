@@ -216,11 +216,25 @@ fn the_checks_of_the_heartbeat_say_no_for_a_handle_that_is_no_pipe() {
     assert!(!super::beat::SERVER_IS_ME(INVALID_HANDLE_VALUE));
 }
 
+/// Ends the server of the pipe at `path` through its instance handle, expecting the program file `exe`.
+async fn end_at(
+    path: &std::path::Path,
+    exe: &std::path::Path,
+) -> Result<(), fs_kernel_way::EndRefused> {
+    use fs_kernel_way::{ExpectedProgram, Instances as _};
+
+    let at = fs_kernel_way::WayAddress::of_way(path.to_string_lossy());
+    let instance = super::WindowsWay
+        .find(&at)
+        .await
+        .expect("a server answers")
+        .expect("an instance");
+    instance.end(&ExpectedProgram::ProgramFile(exe.to_owned()))
+}
+
 #[tokio::test]
 async fn the_server_is_never_ended_when_it_is_this_process_or_another_program() {
-    use fs_kernel_trusted_path::windows::EndRefused;
-
-    use super::end_server_holding;
+    use fs_kernel_way::EndRefused;
 
     // One pipe per try: a pipe instance that a client has used and left is not offered to the next client.
     let (path, other_path, empty_path) = (unique("end"), unique("end-other"), unique("end-none"));
@@ -230,18 +244,18 @@ async fn the_server_is_never_ended_when_it_is_this_process_or_another_program() 
     let me = std::env::current_exe().unwrap();
     // The server of the pipe is this very process: even with the right owner and program file it is not ended.
     assert!(matches!(
-        end_server_holding(&path, &me).await,
+        end_at(&path, &me).await,
         Err(EndRefused::ThisProcess)
     ));
     // Another program file than the server runs: refused before anything else (and this test is still here to see it).
     let other = std::path::Path::new(r"C:\Windows\System32\ping.exe");
     assert!(matches!(
-        end_server_holding(&other_path, other).await,
-        Err(EndRefused::OtherImage)
+        end_at(&other_path, other).await,
+        Err(EndRefused::OtherProgram)
     ));
     // Nothing named: no program to expect.
     assert!(matches!(
-        end_server_holding(&empty_path, std::path::Path::new("")).await,
+        end_at(&empty_path, std::path::Path::new("")).await,
         Err(EndRefused::System(_))
     ));
 }

@@ -4,7 +4,6 @@
 //! Pattern: Facade (declarations).
 
 mod peer;
-mod socket;
 #[cfg(unix)]
 mod unix;
 #[cfg(unix)]
@@ -12,18 +11,13 @@ mod unix_dir;
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
-pub(crate) use windows::{beat, end_server_holding};
+pub(crate) use windows::beat;
 
 pub(super) use peer::bootstrap_for;
 pub use peer::{PerConnection, Shared, own_user_id};
-pub use socket::companion_path;
 #[cfg(unix)]
-pub(crate) use unix::{
-    companion, default_data_dir, prepare_data_dir, server_pid, stop_signal, terminate,
-};
+pub(crate) use unix::{default_data_dir, prepare_data_dir};
 #[cfg(windows)]
 pub use windows::WindowsWay;
 #[cfg(windows)]
-pub(crate) use windows::{
-    companion, default_data_dir, prepare_data_dir, server_pid, stop_signal, terminate,
-};
+pub(crate) use windows::{default_data_dir, prepare_data_dir};

@@ -19,7 +19,7 @@ use super::control::ServerIdentity;
 use super::finish::FINISH_TIMEOUT;
 use super::serve_idle::{ServeOptions, accept_idle};
 use super::serving::Serving;
-use super::transport::{PerConnection, Shared, bootstrap_for, stop_signal};
+use super::transport::{PerConnection, Shared, bootstrap_for};
 use super::way::Reach;
 use fs_kernel_way::{Link, Listener};
 
@@ -228,7 +228,7 @@ where
         let _run = asked.run();
         // Handlers first: a stop during the start (a lease that ran out, a stop under load) must reach the clean shutdown
         // below, not kill the process. A signal that comes now is remembered and ends the serving as soon as it starts.
-        let signal = stop_signal()?;
+        let signal = reach.way().stop_signal().register()?;
         let inside = asked.clone();
         let stop = async move {
             tokio::select! {

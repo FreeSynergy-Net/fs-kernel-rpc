@@ -289,3 +289,138 @@ fn a_live_old_server_whose_process_is_not_found_is_too_old_to_stop() {
     old.kill().unwrap();
     old.wait().unwrap();
 }
+
+/// The OS way, except for its instances: `find` hands over an instance whose `end` answers `refuse()` and writes down what it was
+/// asked to expect.
+struct Faked {
+    refuse: fn() -> fs_kernel_way::EndRefused,
+    asked: std::sync::Arc<std::sync::Mutex<Vec<fs_kernel_way::ExpectedProgram>>>,
+}
+
+struct FakeInstance {
+    refuse: fn() -> fs_kernel_way::EndRefused,
+    asked: std::sync::Arc<std::sync::Mutex<Vec<fs_kernel_way::ExpectedProgram>>>,
+}
+
+impl fs_kernel_way::Instance for FakeInstance {
+    fn number_for_report(&self) -> Option<u32> {
+        Some(4242)
+    }
+
+    fn end(
+        &self,
+        expected: &fs_kernel_way::ExpectedProgram,
+    ) -> Result<(), fs_kernel_way::EndRefused> {
+        self.asked.lock().unwrap().push(expected.clone());
+        Err((self.refuse)())
+    }
+}
+
+impl fs_kernel_way::Instances for Faked {
+    fn find(
+        &self,
+        _: &fs_kernel_way::WayAddress,
+    ) -> futures::future::LocalBoxFuture<
+        '_,
+        std::io::Result<Option<Box<dyn fs_kernel_way::Instance>>>,
+    > {
+        let instance = FakeInstance {
+            refuse: self.refuse,
+            asked: self.asked.clone(),
+        };
+        Box::pin(async move { Ok(Some(Box::new(instance) as Box<dyn fs_kernel_way::Instance>)) })
+    }
+}
+
+impl fs_kernel_way::Way for Faked {
+    fn address(&self, p: &fs_kernel_types::ProviderName) -> Option<fs_kernel_way::WayAddress> {
+        reach_support::os_way().address(p)
+    }
+
+    fn instances(&self) -> &dyn fs_kernel_way::Instances {
+        self
+    }
+
+    fn listen(
+        &self,
+        at: &fs_kernel_way::WayAddress,
+    ) -> futures::future::LocalBoxFuture<'_, std::io::Result<Box<dyn fs_kernel_way::Listener>>>
+    {
+        let at = at.clone();
+        Box::pin(async move { reach_support::os_way().listen(&at).await })
+    }
+
+    fn connect(
+        &self,
+        at: &fs_kernel_way::WayAddress,
+    ) -> futures::future::LocalBoxFuture<'_, std::io::Result<Box<dyn fs_kernel_way::Link>>> {
+        let at = at.clone();
+        Box::pin(async move { reach_support::os_way().connect(&at).await })
+    }
+}
+
+/// The handshake ends an old server through the instance of its way, expecting only the user (the server is older than the wire that
+/// names its program), and what the instance refuses decides: `Unknown` (the system cannot prove it) is "too old to stop" and
+/// nothing is started; another user is a refusal to terminate that names the reason. Hand mutants (killed here): `Unknown` goes on
+/// as if the server ended; the handshake asks for a program file it cannot know; the refusal text is lost.
+fn refused_by(
+    refuse: fn() -> fs_kernel_way::EndRefused,
+) -> (HandshakeError, Vec<fs_kernel_way::ExpectedProgram>, bool) {
+    use fs_kernel_way::Way as _;
+    let _one = ONE_AT_A_TIME.lock().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let socket = dir.path().join("i.sock");
+    let mut old = spawn_old_server(&socket);
+    let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let way = Faked {
+        refuse,
+        asked: asked.clone(),
+    };
+    let _ = way.instances();
+    let reach = fs_rpc::Reach::named(std::sync::Arc::new(way), &socket.to_string_lossy());
+    let was_started = AtomicBool::new(false);
+    let rt = runtime();
+    let error = tokio::task::LocalSet::new().block_on(&rt, async {
+        let starter = || {
+            was_started.store(true, Ordering::SeqCst);
+            Err(std::io::Error::other("must not start"))
+        };
+        connect_matching::<blob::Client>(&reach, &Expected::new("0.0.3"), &starter)
+            .await
+            .err()
+            .unwrap()
+    });
+    let alive = old.try_wait().unwrap().is_none();
+    old.kill().unwrap();
+    old.wait().unwrap();
+    let seen = asked.lock().unwrap().clone();
+    assert!(!was_started.load(Ordering::SeqCst), "a server was started");
+    (error, seen, alive)
+}
+
+#[test]
+fn an_instance_the_system_cannot_prove_is_too_old_to_stop_and_nothing_is_started() {
+    let (error, asked, alive) = refused_by(|| fs_kernel_way::EndRefused::Unknown);
+    let HandshakeError::CannotRestart { cause, .. } = &error else {
+        panic!("{error}")
+    };
+    assert!(
+        matches!(&**cause, fs_rpc::RestartCause::TooOldToStop),
+        "{cause:?}"
+    );
+    assert_eq!(asked, [fs_kernel_way::ExpectedProgram::SameUserOnly]);
+    assert!(alive, "the server was ended");
+}
+
+#[test]
+fn an_instance_of_another_user_is_a_refusal_to_terminate_with_its_reason() {
+    let (error, _, _) = refused_by(|| fs_kernel_way::EndRefused::OtherUser);
+    let HandshakeError::CannotRestart { cause, .. } = &error else {
+        panic!("{error}")
+    };
+    let fs_rpc::RestartCause::CannotTerminate { pid, source } = &**cause else {
+        panic!("{cause:?}")
+    };
+    assert_eq!(*pid, 4242);
+    assert!(source.to_string().contains("another user"), "{source}");
+}

@@ -149,6 +149,6 @@ pub use starter::{CommandStarter, ServerStarter};
 pub use stop::Stop;
 #[cfg(windows)]
 pub use transport::WindowsWay;
-pub use transport::{PerConnection, Shared, companion_path, own_user_id};
+pub use transport::{PerConnection, Shared, own_user_id};
 pub use way::{Reach, SharedWay};
 pub use with_form_source::with_form_source;

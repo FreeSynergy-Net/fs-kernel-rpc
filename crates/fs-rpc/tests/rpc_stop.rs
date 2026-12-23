@@ -4,7 +4,8 @@ mod reach_support;
 mod typed_support;
 use capnp_rpc::new_client;
 use fs_kernel_interfaces::common_capnp::blob;
-use fs_rpc::{ServerIdentity, Serving, Shared, companion_path, run_until_signal_serving};
+use fs_kernel_way::CompanionPart;
+use fs_rpc::{ServerIdentity, Serving, Shared, run_until_signal_serving};
 use reach_support::at;
 
 struct NoBlob;
@@ -33,7 +34,10 @@ fn a_request_to_stop_ends_the_serving_cleanly_even_when_it_came_before() {
 #[test]
 fn a_file_of_the_socket_has_the_extension_asked_for() {
     let dir = tempfile::tempdir().unwrap();
-    let lease = companion_path(&at(dir.path().join("x.sock")), "lease");
-    assert_eq!(lease.extension().and_then(|e| e.to_str()), Some("lease"));
-    assert!(lease.parent().is_some_and(std::path::Path::exists));
+    let reach = at(dir.path().join("x.sock"));
+    for (part, word) in [(CompanionPart::Lease, "lease"), (CompanionPart::Log, "log")] {
+        let file = std::path::PathBuf::from(reach.companion(part).expect("a place").text());
+        assert_eq!(file.extension().and_then(|e| e.to_str()), Some(word));
+        assert!(file.parent().is_some_and(std::path::Path::exists));
+    }
 }

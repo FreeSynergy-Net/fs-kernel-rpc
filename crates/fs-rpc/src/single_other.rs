@@ -127,7 +127,7 @@ async fn silent<C: FromClientHook>(
 const LOOK_AGAIN: Duration = Duration::from_millis(200);
 
 /// The server holds the socket and does not answer: if it is this user's process running `exe`, end it (through the handle of
-/// the pipe's other end, see `transport::windows::end_server_holding`) and connect again, starting a new one.
+/// the pipe's other end, see `Instances` of the Windows way) and connect again, starting a new one.
 #[cfg(windows)]
 async fn silent<C: FromClientHook>(
     socket: &Reach,
@@ -136,8 +136,7 @@ async fn silent<C: FromClientHook>(
     times: &SingleTimes,
     exe: Option<&Path>,
 ) -> Result<Single<C>, SingleError> {
-    use crate::transport::end_server_holding;
-    use fs_kernel_trusted_path::windows::EndRefused;
+    use fs_kernel_way::{EndRefused, ExpectedProgram};
 
     let Some(exe) = exe else {
         return Err(SingleError::Unresponsive(Stuck::new(
@@ -145,18 +144,21 @@ async fn silent<C: FromClientHook>(
             times.overall,
         )));
     };
-    let ended = match end_server_holding(socket.path(), exe).await {
-        Ok(ended) => ended,
-        Err(refused) => {
-            let why = match refused {
-                EndRefused::OtherOwner => "foreign-user",
-                EndRefused::OtherImage => "other-program",
-                EndRefused::ThisProcess => "itself",
-                _ => "not-ending",
-            };
-            return Err(SingleError::Unresponsive(Stuck::new(why, times.overall)));
-        }
+    // The server of the pipe, held by the handle of the pipe's other end: its owner and program file are checked and it is ended
+    // through that handle (no number is looked up).
+    let not_ending = || SingleError::Unresponsive(Stuck::new("not-ending", times.overall));
+    let Ok(Some(instance)) = socket.way().instances().find(socket.address()).await else {
+        return Err(not_ending());
     };
+    if let Err(refused) = instance.end(&ExpectedProgram::ProgramFile(exe.to_owned())) {
+        let why = match refused {
+            EndRefused::OtherUser => "foreign-user",
+            EndRefused::OtherProgram => "other-program",
+            EndRefused::ThisProcess => "itself",
+            _ => "not-ending",
+        };
+        return Err(SingleError::Unresponsive(Stuck::new(why, times.overall)));
+    }
     let began = std::time::Instant::now();
     loop {
         let work = connect_matching_with::<C>(socket, expected, starter, times.handshake);
@@ -165,7 +167,7 @@ async fn silent<C: FromClientHook>(
                 return Ok(Single {
                     connection,
                     taken_over: Some(TakenOver {
-                        pid: ended.pid().number(),
+                        pid: instance.number_for_report().unwrap_or(0),
                         saved: crate::Saved::Nothing,
                         how: "terminate",
                     }),

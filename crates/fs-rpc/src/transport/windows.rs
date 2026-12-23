@@ -8,12 +8,14 @@
 //! this user, the client refuses a server that is not.
 
 pub(crate) mod beat;
+mod instances;
 mod name;
 #[cfg(test)]
 mod peer_image_tests;
 mod pipe;
 mod place;
 mod served;
+mod stop;
 #[cfg(test)]
 mod tests;
 mod way;
@@ -29,9 +31,8 @@ use tokio::sync::Mutex;
 use futures::future::LocalBoxFuture;
 
 use crate::datadir::DataDirError;
+use fs_kernel_trusted_path::ConnectedAt;
 use fs_kernel_trusted_path::windows::sid;
-use fs_kernel_trusted_path::windows::{EndRefused, Ended, PeerExpectation, PeerProcess};
-use fs_kernel_trusted_path::{ConnectedAt, ImagePath};
 use fs_kernel_way::{Arrival, Link, Listener};
 use name::{companion_stem, default_name, pipe_name};
 use pipe::create_pipe;
@@ -100,30 +101,7 @@ fn caller_gone(error: &io::Error) -> bool {
         .is_some_and(|c| CALLER_GONE.contains(&c))
 }
 
-/// Ends the server that holds `path`, if it is a process of this user running `exe`. The process is the one on the other end
-/// of the connection made here: its owner and program file are checked and it is ended through ONE handle (no pid lookup).
-///
-/// # Errors
-/// [`EndRefused`]: nothing connects (no server, or every instance of the pipe is busy), another user, another program file,
-/// this very process, or the system's refusal. In every case nothing was ended.
-pub(crate) async fn end_server_holding(path: &Path, exe: &Path) -> Result<Ended, EndRefused> {
-    let client = connect(path).await.map_err(EndRefused::System)?;
-    end_peer_of(&client, exe)
-}
-
-/// The synchronous part (no `.await` while the process handle is held).
-fn end_peer_of(
-    server_end: &impl std::os::windows::io::AsRawHandle,
-    exe: &Path,
-) -> Result<Ended, EndRefused> {
-    let image = ImagePath::from_path(&plain(exe.to_owned())).map_err(EndRefused::System)?;
-    let expected = PeerExpectation::of_me(image).map_err(EndRefused::System)?;
-    PeerProcess::of_server(server_end)
-        .map_err(EndRefused::System)?
-        .terminate(&expected)
-}
-
-pub(crate) fn companion(socket: &Path, extension: &str) -> PathBuf {
+pub(super) fn companion(socket: &Path, extension: &str) -> PathBuf {
     let stem = my_pipe_name(socket).map_or_else(
         |_| companion_stem(&socket.to_string_lossy()),
         |n| companion_stem(&n),
@@ -139,20 +117,6 @@ pub(crate) fn default_data_dir(program: &str) -> Option<PathBuf> {
 pub(crate) fn prepare_data_dir(dir: &Path) -> Result<PathBuf, DataDirError> {
     fs_kernel_trusted_path::windows::acl::make_private(dir)?;
     Ok(dir.canonicalize().map(plain)?)
-}
-
-// A bare number can never end a process here (it may belong to another process by now): the number is not given out,
-// and ending goes through `end_server_holding`, which acts on the process handle itself.
-#[allow(clippy::unused_async)] // the same shape as the Unix side, which asks the socket
-pub(crate) async fn server_pid(_reach: &crate::way::Reach) -> io::Result<Option<u32>> {
-    Ok(None)
-}
-
-pub(crate) fn terminate(_pid: u32) -> io::Result<()> {
-    Err(io::Error::new(
-        io::ErrorKind::Unsupported,
-        "Windows does not end a process by its number; see end_server_holding",
-    ))
 }
 
 pub(crate) async fn connect(path: &Path) -> io::Result<NamedPipeClient> {
@@ -186,7 +150,7 @@ pub(crate) async fn connect(path: &Path) -> io::Result<NamedPipeClient> {
     Ok(client)
 }
 
-pub(crate) fn stop_signal() -> io::Result<impl Future<Output = ()>> {
+pub(super) fn stop_signal() -> io::Result<impl Future<Output = ()>> {
     use tokio::signal::windows::{ctrl_break, ctrl_c, ctrl_close, ctrl_shutdown};
     // Registered now, so a stop that comes while the program opens its store is remembered.
     let (mut c, mut b) = (ctrl_c()?, ctrl_break()?);

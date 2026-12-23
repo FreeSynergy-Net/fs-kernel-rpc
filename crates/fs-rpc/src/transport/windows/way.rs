@@ -7,9 +7,10 @@ use std::path::PathBuf;
 
 use futures::future::LocalBoxFuture;
 
-use super::{ServerPipe, bind_socket, connect, default_socket};
+use super::stop::WindowsStop;
+use super::{ServerPipe, bind_socket, companion, connect, default_socket};
 use fs_kernel_types::{CheckedName as _, ProviderName};
-use fs_kernel_way::{Link, Listener, Way, WayAddress};
+use fs_kernel_way::{CompanionPart, Instances, Link, Listener, StopSignal, Way, WayAddress};
 
 /// Pattern: Strategy - the Windows named pipe way: an address is the pipe name `\\.\pipe\freesynergy-<sid>-<program>`, the caller of
 /// a link is the token of the pipe client's process.
@@ -19,6 +20,25 @@ pub struct WindowsWay;
 impl Way for WindowsWay {
     fn address(&self, program: &ProviderName) -> Option<WayAddress> {
         default_socket(program.as_str()).map(|path| WayAddress::of_way(path.to_string_lossy()))
+    }
+
+    fn companion(&self, at: &WayAddress, part: CompanionPart) -> Option<WayAddress> {
+        // The heartbeat is a pipe of its own (`<pipe>.beat`); the lease and the log are FILES (a pipe has no folder): in the
+        // person's own folder, named from the pipe.
+        Some(match part {
+            CompanionPart::Beat => WayAddress::of_way(format!("{}.{}", at.text(), part.word())),
+            _ => WayAddress::of_way(
+                companion(std::path::Path::new(at.text()), part.word()).to_string_lossy(),
+            ),
+        })
+    }
+
+    fn instances(&self) -> &dyn Instances {
+        self
+    }
+
+    fn stop_signal(&self) -> &dyn StopSignal {
+        &WindowsStop
     }
 
     fn listen(&self, at: &WayAddress) -> LocalBoxFuture<'_, io::Result<Box<dyn Listener>>> {
