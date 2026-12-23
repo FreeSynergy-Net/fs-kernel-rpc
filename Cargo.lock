@@ -1071,6 +1071,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-rpc-module-client"
+version = "0.16.0"
+dependencies = [
+ "capnp",
+ "fs-kernel-interfaces",
+ "fs-kernel-types",
+ "semver",
+ "toml 0.8.23",
+]
+
+[[package]]
 name = "fs-types"
 version = "0.2.6"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"

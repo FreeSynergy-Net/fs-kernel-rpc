@@ -1,0 +1,19 @@
+[package]
+name = "fs-rpc-module-client"
+description = "FreeSynergy: the client side of a module service over fs-rpc: the limits and cleaning of what a service answers, the cold-start wait, the level handshake, the reply and change readers, the version range of a module. No forms, no window."
+version = "0.16.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+
+[dependencies]
+fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
+fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy" }
+capnp = "0.27"
+semver = "1.0.28"
+toml = { version = "0.8", default-features = false, features = ["parse"] }
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }

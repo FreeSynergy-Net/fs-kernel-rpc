@@ -1,0 +1,11 @@
+# How long the starter waits for a module service on a COLD first start (the service makes its database and folders before it answers).
+# Named data, shipped as a changeable default; nothing of it stands in the code that waits (`src/sources/cold_wait.rs`).
+# Seconds are whole numbers; a value that is missing or does not read falls back to the second default row of the code's Limits (never to a blank window).
+
+# How long a service that is started now gets to listen (the bound of `Limits::start`).
+listen_secs = 30
+# How long the window keeps asking a service that listens but does not answer its first question yet.
+answer_secs = 30
+# The first pause between two questions (ms); every next one is twice as long, up to `pause_max_ms`.
+pause_first_ms = 100
+pause_max_ms = 2000
