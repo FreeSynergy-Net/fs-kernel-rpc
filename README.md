@@ -36,7 +36,7 @@ Current version: 0.12.0.
 
 ## What is not there yet
 
-- It takes fs-types 0.1, fs-kernel-interfaces 0.6 and fs-objects 0.2 from the registry `freesynergy` by a version range (`fs-kernel-interfaces and `fs-kernel-module` at least 0.6.0; `fs-rpc` takes `fs-types` from 0.1.6 and, in its tests, `fs-kernel-interfaces` from 0.6.1); no `git`, no `rev`.
+- It takes fs-types 0.1, fs-kernel-interfaces 0.6 and fs-objects 0.2 from the registry `freesynergy` by a version range (`fs-kernel-interfaces` and `fs-kernel-module` at least 0.6.0; `fs-rpc` takes `fs-types` from 0.1.6 and, in its tests, `fs-kernel-interfaces` from 0.6.1); no `git`, no `rev`.
 - The limits listed in the DESIGN file of fs-kernel-interfaces (history of this code) are still to be closed before 1.0.
 
 ## Part of FreeSynergy
