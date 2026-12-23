@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use fs_kernel_types::ProviderName;
-use fs_kernel_way::{Link, Listener, Way, WayAddress};
+use fs_kernel_way::{CompanionPart, Link, Listener, Way, WayAddress};
 use fs_rpc::{Beat, Heartbeat, Reach, ask_beat};
 use futures::future::LocalBoxFuture;
 use reach_support::os_way;
@@ -28,7 +28,7 @@ impl Way for Placed {
         os_way().address(program)
     }
 
-    fn companion(&self, _: &WayAddress, _: &str) -> Option<WayAddress> {
+    fn companion(&self, _: &WayAddress, _: CompanionPart) -> Option<WayAddress> {
         self.place
             .as_ref()
             .map(|p| WayAddress::of_way(p.to_string_lossy()))

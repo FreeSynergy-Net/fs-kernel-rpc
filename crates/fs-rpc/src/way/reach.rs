@@ -9,7 +9,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use fs_kernel_types::ProviderName;
-use fs_kernel_way::{Link, Listener, Way, WayAddress};
+use fs_kernel_way::{CompanionPart, Link, Listener, Way, WayAddress};
 
 /// A way that can be shared with the threads that serve a module (the OS ways are plain values).
 pub type SharedWay = Arc<dyn Way + Send + Sync>;
@@ -70,7 +70,7 @@ impl Reach {
 
     /// The second place of this server for `part` (`beat`), made by the way; `None` when the way has none.
     #[must_use]
-    pub fn companion(&self, part: &str) -> Option<WayAddress> {
+    pub fn companion(&self, part: CompanionPart) -> Option<WayAddress> {
         self.way.companion(&self.at, part)
     }
 

@@ -5,12 +5,12 @@
 
 use std::io;
 
-use fs_kernel_way::WayAddress;
+use fs_kernel_way::{CompanionPart, WayAddress};
 
 use crate::way::Reach;
 
 /// The part name of the heartbeat's place.
-const PART: &str = "beat";
+const PART: CompanionPart = CompanionPart::Beat;
 
 /// The place of the heartbeat of the server at `socket`, made by its way.
 ///
