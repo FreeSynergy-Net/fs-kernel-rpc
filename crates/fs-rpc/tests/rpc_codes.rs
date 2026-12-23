@@ -117,7 +117,7 @@ fn a_replacement_that_fails_names_its_step() {
         (RpcErrorCode::CannotRestart, Some("start"))
     );
     let (_, s, e) = step(RestartCause::CannotTerminate {
-        pid: 77,
+        pid: Some(77),
         source: io::Error::other("x"),
     });
     assert_eq!(s.as_deref(), Some("terminate"));

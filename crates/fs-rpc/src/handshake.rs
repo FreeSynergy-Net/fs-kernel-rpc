@@ -199,11 +199,11 @@ async fn end_server<C: FromClientHook>(
                     // The system cannot prove the process: nothing is ended, the person is asked (as for a server of no number).
                     EndRefused::Unknown => RestartCause::TooOldToStop,
                     EndRefused::System(source) => RestartCause::CannotTerminate {
-                        pid: instance.number_for_report().unwrap_or(0),
+                        pid: instance.number_for_report(),
                         source,
                     },
                     other => RestartCause::CannotTerminate {
-                        pid: instance.number_for_report().unwrap_or(0),
+                        pid: instance.number_for_report(),
                         source: io::Error::new(io::ErrorKind::PermissionDenied, other.to_string()),
                     },
                 })?;

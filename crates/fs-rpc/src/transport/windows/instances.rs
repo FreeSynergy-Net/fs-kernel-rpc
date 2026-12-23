@@ -4,7 +4,6 @@
 //! "not this process" are checked, and the process is ended, through the ONE handle (`PeerProcess`); no process number is looked up.
 //! Without an expected program file nothing can be proven here, so a server of unknown program is never ended (`Unknown`).
 
-use std::cell::RefCell;
 use std::io;
 use std::path::PathBuf;
 
@@ -16,11 +15,12 @@ use futures::future::LocalBoxFuture;
 use super::connect;
 use super::place::plain;
 use super::way::WindowsWay;
+use crate::spend::Spend;
 
 /// The process on the other end of a pipe; the handle goes with the first end.
 struct PipeInstance {
     pid: u32,
-    process: RefCell<Option<PeerProcess>>,
+    process: Spend<PeerProcess>,
 }
 
 impl Instance for PipeInstance {
@@ -36,17 +36,16 @@ impl Instance for PipeInstance {
         let system = EndRefused::System;
         let image = ImagePath::from_path(&plain(PathBuf::from(exe))).map_err(system)?;
         let wanted = PeerExpectation::of_me(image).map_err(EndRefused::System)?;
-        let Some(process) = self.process.borrow_mut().take() else {
-            return Ok(()); // ended through this handle already
-        };
-        match process.terminate(&wanted) {
-            Ok(_) => Ok(()),
-            Err(PipeRefused::OtherOwner) => Err(EndRefused::OtherUser),
-            Err(PipeRefused::OtherImage) => Err(EndRefused::OtherProgram),
-            Err(PipeRefused::ThisProcess) => Err(EndRefused::ThisProcess),
-            Err(PipeRefused::System(e)) => Err(EndRefused::System(e)),
-            Err(other) => Err(EndRefused::System(io::Error::other(other.to_string()))),
-        }
+        // The handle is consumed by the end; a refusal is remembered, so a second call is refused too (never "ended already").
+        self.process
+            .end(|process| match process.terminate(&wanted) {
+                Ok(_) => Ok(()),
+                Err(PipeRefused::OtherOwner) => Err(EndRefused::OtherUser),
+                Err(PipeRefused::OtherImage) => Err(EndRefused::OtherProgram),
+                Err(PipeRefused::ThisProcess) => Err(EndRefused::ThisProcess),
+                Err(PipeRefused::System(e)) => Err(EndRefused::System(e)),
+                Err(other) => Err(EndRefused::System(io::Error::other(other.to_string()))),
+            })
     }
 }
 
@@ -59,7 +58,7 @@ impl Instances for WindowsWay {
             let pid = process.pid().number();
             Ok(Some(Box::new(PipeInstance {
                 pid,
-                process: RefCell::new(Some(process)),
+                process: Spend::new(process),
             }) as Box<dyn Instance>))
         })
     }

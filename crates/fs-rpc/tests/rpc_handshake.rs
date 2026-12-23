@@ -421,6 +421,6 @@ fn an_instance_of_another_user_is_a_refusal_to_terminate_with_its_reason() {
     let fs_rpc::RestartCause::CannotTerminate { pid, source } = &**cause else {
         panic!("{cause:?}")
     };
-    assert_eq!(*pid, 4242);
+    assert_eq!(*pid, Some(4242));
     assert!(source.to_string().contains("another user"), "{source}");
 }

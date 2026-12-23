@@ -22,10 +22,10 @@ pub enum RestartCause {
     CannotAsk(io::Error),
     /// The server is too old to stop by request and its process is unknown.
     TooOldToStop,
-    /// The old server (process `pid`) could not be ended by the system.
+    /// The old server could not be ended (the system, or the proof of who it is, said no).
     CannotTerminate {
-        /// The process of the old server.
-        pid: u32,
+        /// The process of the old server, to say in a report; `None` when its way gave no number.
+        pid: Option<u32>,
         /// What the system said.
         source: io::Error,
     },
@@ -80,8 +80,12 @@ impl fmt::Display for RestartCause {
             Self::TooOldToStop => f.write_str(
                 "the running server is too old to be stopped by request, and its process is unknown: end it by hand",
             ),
-            Self::CannotTerminate { pid, source } => {
-                write!(f, "the old server (process {pid}) could not be ended: {source}")
+            Self::CannotTerminate {
+                pid: Some(pid),
+                source,
+            } => write!(f, "the old server (process {pid}) could not be ended: {source}"),
+            Self::CannotTerminate { pid: None, source } => {
+                write!(f, "the old server could not be ended: {source}")
             }
             Self::StopRefused(e) => write!(f, "the running server did not accept the stop: {e}"),
             Self::NotEnded => f.write_str("the old server did not end in time"),

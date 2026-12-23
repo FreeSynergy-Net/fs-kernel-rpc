@@ -253,6 +253,23 @@ async fn the_server_is_never_ended_when_it_is_this_process_or_another_program() 
         end_at(&other_path, other).await,
         Err(EndRefused::OtherProgram)
     ));
+    // A refused end is refused again on the second call (the handle is consumed by the first; "ended already" would be a lie).
+    {
+        use fs_kernel_way::{ExpectedProgram, Instances as _};
+        let twice = unique("end-twice");
+        let _bound_twice = bind_socket(&twice).await.unwrap();
+        let at = fs_kernel_way::WayAddress::of_way(twice.to_string_lossy());
+        let instance = super::WindowsWay.find(&at).await.unwrap().unwrap();
+        let expect = ExpectedProgram::ProgramFile(other.to_owned());
+        assert!(matches!(
+            instance.end(&expect),
+            Err(EndRefused::OtherProgram)
+        ));
+        assert!(matches!(
+            instance.end(&expect),
+            Err(EndRefused::OtherProgram)
+        ));
+    }
     // Nothing named: no program to expect.
     assert!(matches!(
         end_at(&empty_path, std::path::Path::new("")).await,

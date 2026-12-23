@@ -64,6 +64,8 @@ mod single;
 #[cfg(not(unix))]
 #[path = "single_other.rs"]
 mod single;
+#[cfg(any(windows, test))]
+mod spend;
 mod starter;
 mod stop;
 mod transport;

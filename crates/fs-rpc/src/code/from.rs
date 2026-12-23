@@ -166,7 +166,7 @@ impl From<&HandshakeError> for RpcError {
                 if code == RpcErrorCode::CannotRestart {
                     e = e.with_text(k::STEP, cause.step());
                 }
-                if let C::CannotTerminate { pid, .. } = cause {
+                if let C::CannotTerminate { pid: Some(pid), .. } = cause {
                     e = e.with_number(k::PID, u64::from(*pid));
                 }
                 if let Some(io) = cause.io() {
