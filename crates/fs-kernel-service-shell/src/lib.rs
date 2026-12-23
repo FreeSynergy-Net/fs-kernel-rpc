@@ -14,6 +14,7 @@ mod kept_me;
 pub mod kit;
 mod log;
 mod name;
+mod options;
 mod owner;
 mod owner_watch;
 mod person_owner;
@@ -28,6 +29,9 @@ pub use ask_every::{AskEvery, AskEveryProblem};
 pub use doors::DoorStart;
 pub use edge::edge_way;
 pub use name::ModuleName;
+pub use options::{
+    FACET_FLAG, LOCAL_OWNER, ServerOptions, default_data_dir, facet_from_args, parse_facet,
+};
 pub use owner::DeclarationFile;
 pub use person_owner::{InstalledOwner, PersonServiceOwner, installation_source, service_program};
 pub use serve::serve;

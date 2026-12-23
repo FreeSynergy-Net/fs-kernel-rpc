@@ -33,7 +33,7 @@ pub trait ModuleService {
 
     /// The data folder when no `--data` names one: `modules/<name>`. `None`: there is none here, so `--data` is needed.
     fn default_data(&self) -> Option<PathBuf> {
-        fs_rpc::default_data_dir(&self.module().data())
+        crate::options::default_data_dir(&self.module().data())
     }
 
     /// Who provides, as the empty door says it in `hello` before the module exists (`serve_late`). The default is the module's

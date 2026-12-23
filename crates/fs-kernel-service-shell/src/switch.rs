@@ -2,7 +2,7 @@
 //!
 //! Pattern: Value Object - it can never be a word of the shell.
 
-/// The words the shell and `fs_rpc::ServerOptions` read; no service gives one another meaning.
+/// The words the shell and `ServerOptions` read; no service gives one another meaning.
 const SHELL: &[&str] = &[
     "--socket",
     "--data",

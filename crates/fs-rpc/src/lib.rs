@@ -47,7 +47,6 @@ mod hold_in_process;
 mod hold_spec;
 mod ids;
 mod linked;
-mod options;
 mod own_kinds;
 mod page;
 mod private_dir_proofs;
@@ -116,9 +115,6 @@ pub use hold_spec::HoldSpec;
 pub use ids::{from_millis, read_object_id, read_uuid, to_millis, write_object_id, write_uuid};
 pub use linked::{
     CatalogFile, Composition, Made, Maker, OwnerNeed, Readable, Redeemable, Start, hold_linked,
-};
-pub use options::{
-    FACET_FLAG, LOCAL_OWNER, ServerOptions, default_data_dir, facet_from_args, parse_facet,
 };
 pub use page::{
     DEFAULT_PAGE_SIZE, MAX_INTAKE_BYTES, MAX_ITEM_BYTES, MAX_MESSAGE_BYTES, MAX_PAGE_BYTES, Page,

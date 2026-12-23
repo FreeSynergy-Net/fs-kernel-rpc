@@ -1,11 +1,13 @@
 //! The words of the command line of a module service.
 //!
-//! Pattern: Value Object with its own parser over [`fs_rpc::ServerOptions`].
+//! Pattern: Value Object with its own parser over [`ServerOptions`](crate::ServerOptions).
 
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use fs_rpc::{Reach, ServerOptions, SharedWay};
+use fs_rpc::{Reach, SharedWay};
+
+use crate::options::ServerOptions;
 
 use crate::{ModuleName, Switch};
 
@@ -122,7 +124,7 @@ mod tests {
     }
 
     fn asked(words: &[&str]) -> Result<Asked, String> {
-        let data = fs_rpc::default_data_dir(&NOTE.data());
+        let data = crate::options::default_data_dir(&NOTE.data());
         words
             .iter()
             .collect::<Words>()

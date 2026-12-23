@@ -7,9 +7,8 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use super::transport::default_data_dir as system_data_dir;
-use super::way::{Reach, SharedWay};
 use fs_kernel_types::{CheckedName as _, ProviderName};
+use fs_rpc::{Reach, SharedWay};
 
 /// The acting person when none is named: the owner of this device.
 pub const LOCAL_OWNER: &str = "https://local.invalid/users/owner";
@@ -80,6 +79,29 @@ pub fn facet_from_args(args: impl IntoIterator<Item = OsString>) -> Result<Optio
 #[must_use]
 pub fn default_data_dir(program: &str) -> Option<PathBuf> {
     system_data_dir(program)
+}
+
+/// Where a program's data lives by default: `$XDG_DATA_HOME` or `$HOME/.local/share`, then `freesynergy/<program>`.
+#[cfg(unix)]
+fn system_data_dir(program: &str) -> Option<PathBuf> {
+    let set = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());
+    let base = set("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .or_else(|| set("HOME").map(|h| PathBuf::from(h).join(".local/share")))?;
+    Some(base.join("freesynergy").join(program))
+}
+
+/// Where a program's data lives by default: `%LOCALAPPDATA%\FreeSynergy\<program>`.
+#[cfg(windows)]
+fn system_data_dir(program: &str) -> Option<PathBuf> {
+    let base = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty())?;
+    Some(PathBuf::from(base).join("FreeSynergy").join(program))
+}
+
+/// No data folder default on a system without a family crate yet.
+#[cfg(not(any(unix, windows)))]
+fn system_data_dir(_program: &str) -> Option<PathBuf> {
+    None
 }
 
 /// A domain as an IRI can carry it: labels of ASCII letters, digits and inner hyphens, 63 bytes each,

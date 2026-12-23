@@ -16,11 +16,11 @@ pub(crate) use windows::beat;
 pub(super) use peer::bootstrap_for;
 pub use peer::{PerConnection, Shared, own_user_id};
 #[cfg(unix)]
-pub(crate) use unix::{default_data_dir, prepare_data_dir};
+pub(crate) use unix::prepare_data_dir;
 #[cfg(windows)]
 pub use windows::WindowsWay;
 #[cfg(windows)]
-pub(crate) use windows::{default_data_dir, prepare_data_dir};
+pub(crate) use windows::prepare_data_dir;
 
 /// The check of this system's private folders (port [`PrivateFolderCheck`] of `fs-kernel-trusted-path`). Interim home: the OS code
 /// moves to the OS crate of the family (`fs-os-linux` / `fs-os-windows`, module `link`) with step P2; the root wires it then.

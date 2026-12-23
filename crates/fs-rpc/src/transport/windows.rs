@@ -111,11 +111,6 @@ pub(super) fn companion(socket: &Path, extension: &str) -> PathBuf {
     run_dir().join(format!("{stem}.{extension}"))
 }
 
-pub(crate) fn default_data_dir(program: &str) -> Option<PathBuf> {
-    let base = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty())?;
-    Some(PathBuf::from(base).join("FreeSynergy").join(program))
-}
-
 pub(crate) fn prepare_data_dir(dir: &Path) -> Result<PathBuf, DataDirError> {
     fs_kernel_trusted_path::windows::acl::make_private(dir)?;
     Ok(dir.canonicalize().map(plain)?)

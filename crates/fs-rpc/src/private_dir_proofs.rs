@@ -1,4 +1,6 @@
 //! Proofs about the data folder type (it lives in `fs-kernel-trusted-path`): the helper of the in-crate tests and the compile-fail rows.
+//!
+//! Pattern: Test support (a shared folder root) plus compile-fail rows.
 
 /// The root of the data folders of the in-crate tests: one private folder for the whole test process.
 #[cfg(test)]
