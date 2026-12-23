@@ -7,6 +7,8 @@
 //! both ends look at the process on the other end (what `SO_PEERCRED` does on Unix): the server drops a client that is not
 //! this user, the client refuses a server that is not.
 
+#[cfg(test)]
+mod accepted_caller_tests;
 pub(crate) mod beat;
 mod instances;
 mod name;
