@@ -8,7 +8,7 @@ use fs_kernel_interfaces::owner::OwnerProblem;
 use fs_rpc::ask_beat;
 
 use super::OwnHello;
-use super::calls::{Refused, client, hello, page};
+use super::calls::{Refused, client, hello, page, page_settled};
 use super::rows::{NOT_SET_UP, UNAVAILABLE};
 use super::running::{Running, WINDOW, block, until};
 use super::scripted_owner::ScriptedOwner;
@@ -35,12 +35,13 @@ pub(super) fn hand_over<S: DoorStart + Clone + Send + 'static>(
     own: OwnHello<'_>,
 ) {
     let form = first(forms);
-    let running = Running::start(start, ScriptedOwner::me_after(3), &[]);
+    let owner = ScriptedOwner::me_when_released();
+    let running = Running::start(start, owner.clone(), &[]);
     block(async {
-        // Made while the module waits (the source says `NoMe` for three asks).
+        // Made while the module waits (the source says `NoMe` until the row releases it: no count of asks to race with).
         let old = client(&running.socket).await;
         assert_eq!(
-            page(&old.client, form)
+            page_settled(&old.client, form, UNAVAILABLE)
                 .await
                 .ok()
                 .and_then(|s| s.notice)
@@ -49,6 +50,7 @@ pub(super) fn hand_over<S: DoorStart + Clone + Send + 'static>(
             Some("not-set-up-yet"),
             "NS5: the first connection meets the empty door"
         );
+        owner.release();
         let mut done = false;
         let end = Instant::now() + Duration::from_secs(10);
         while !done {

@@ -4,7 +4,7 @@
 
 use fs_kernel_interfaces::owner::OwnerProblem;
 
-use super::calls::{Refused, all_refusals, client, hello, page};
+use super::calls::{Refused, all_refusals, client, hello, page, page_settled};
 use super::running::{Running, block, until};
 use super::scripted_owner::ScriptedOwner;
 use crate::DoorStart;
@@ -32,7 +32,7 @@ pub(super) fn waiting<S: DoorStart + Clone + Send + 'static>(
         })
         .await;
         for form in forms {
-            let seen = page(&c.client, form)
+            let seen = page_settled(&c.client, form, UNAVAILABLE)
                 .await
                 .expect("NS1: a page is answered");
             assert_eq!(

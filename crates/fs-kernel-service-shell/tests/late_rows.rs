@@ -125,3 +125,25 @@ fn every_module_name_is_a_provider_name() {
         "the longest name with its prefix is a provider name"
     );
 }
+
+/// NS5 was a timing race (a count of the service's own asks decided "empty door" or not): the held owner does not race, so
+/// the kit rows hold 100 times, eight services at a time (load).
+#[test]
+fn the_kit_rows_hold_under_load() {
+    let workers: Vec<_> = (0..8)
+        .map(|_| {
+            std::thread::spawn(|| {
+                for _ in 0..13 {
+                    let own = OwnHello {
+                        level: 2,
+                        provider: "note",
+                    };
+                    late_rows(Late, &["notes@1.0.0"], &["note.create"], own);
+                }
+            })
+        })
+        .collect();
+    for worker in workers {
+        worker.join().expect("a kit row failed under load");
+    }
+}

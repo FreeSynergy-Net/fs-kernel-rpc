@@ -2,7 +2,7 @@
 //!
 //! Pattern: Test Data Builder + Spy - `n` times `NoMe`, then `me`, then what was added with `then`; the last answer repeats.
 
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -38,6 +38,8 @@ pub struct ScriptedOwner {
     taken: Arc<AtomicU32>,
     each: Duration,
     counts: Arc<Counts>,
+    /// `false` while the script is held back: every ask says `NoMe` and the script does not advance.
+    open: Arc<AtomicBool>,
 }
 
 fn no_me() -> Step {
@@ -53,7 +55,23 @@ impl ScriptedOwner {
             taken: Arc::default(),
             each: Duration::ZERO,
             counts: Arc::default(),
+            open: Arc::new(AtomicBool::new(true)),
         }
+    }
+
+    /// "me" for good, but only after [`ScriptedOwner::release`]: until then every ask says `NoMe`, however often the service asks.
+    ///
+    /// A row that must see the empty door first uses this, not [`ScriptedOwner::me_after`]: a count of asks races with the service's own asks.
+    #[must_use]
+    pub fn me_when_released() -> Self {
+        let owner = Self::of(vec![Step::Answer(Ok(person(SCRIPTED_ME)))]);
+        owner.open.store(false, Ordering::SeqCst);
+        owner
+    }
+
+    /// Lets a held script run (see [`ScriptedOwner::me_when_released`]); a script that was never held is not changed.
+    pub fn release(&self) {
+        self.open.store(true, Ordering::SeqCst);
     }
 
     /// `no_me` times `NoMe`, then "me" for good.
@@ -124,10 +142,12 @@ impl LocalOwner for ScriptedOwner {
         let now = self.counts.now.fetch_add(1, Ordering::SeqCst) + 1;
         self.counts.most.fetch_max(now, Ordering::SeqCst);
         std::thread::sleep(self.each);
-        let step = {
+        let step = if self.open.load(Ordering::SeqCst) {
             let steps = self.steps.lock().expect("script");
             let at = self.taken.fetch_add(1, Ordering::SeqCst) as usize;
             steps[at.min(steps.len() - 1)].clone()
+        } else {
+            no_me()
         };
         self.counts.now.fetch_sub(1, Ordering::SeqCst);
         match step {

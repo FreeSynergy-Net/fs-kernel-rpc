@@ -63,6 +63,30 @@ pub(crate) async fn client(socket: &Path) -> Connection<form_source::Client> {
     panic!("the service never listened on {}", socket.display());
 }
 
+/// A page asked after the source has ANSWERED: while its first ask is still in flight the door says `unavailable` (not an answer of
+/// the script), so that one answer is asked again, bounded, no sleep beyond the poll step.
+///
+/// # Panics
+/// The source did not settle within 10 seconds.
+pub(crate) async fn page_settled(
+    door: &form_source::Client,
+    form: &str,
+    unavailable: &str,
+) -> Result<Seen, Refused> {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    loop {
+        let got = page(door, form).await;
+        if !matches!(&got, Err(r) if r.problem == unavailable) {
+            return got;
+        }
+        assert!(
+            std::time::Instant::now() < end,
+            "the source never settled for {form}"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    }
+}
+
 pub(crate) async fn page(door: &form_source::Client, form: &str) -> Result<Seen, Refused> {
     let mut req = door.page_request();
     req.get().set_form(form);
