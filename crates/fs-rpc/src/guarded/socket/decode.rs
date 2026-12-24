@@ -18,6 +18,13 @@ use fs_kernel_interfaces::object::{Keyed as _, Node, TreeAsk};
 use crate::problem::Problem;
 use fs_kernel_types::CheckedName as _;
 
+/// The connection itself is lost: the peer went away (`Disconnected`), or capnp reports a transport failure that is not a refusal
+/// the neighbour's door wrote (no problem on it) and not "not implemented". A refusal of the door means the connection is alive.
+pub(super) fn connection_lost(error: &capnp::Error) -> bool {
+    error.kind == ErrorKind::Disconnected
+        || (error.kind != ErrorKind::Unimplemented && Problem::from_error(error).is_none())
+}
+
 /// What a failed call means. A neighbour that waits for "me" (or for its own person source) has not read yet:
 /// `not-ready`, never "no way to it".
 pub(super) fn refusal(error: &capnp::Error) -> Refusal {
@@ -121,5 +128,33 @@ fn keep(node: &mut Node, ask: &TreeAsk) {
     node.children.retain(|c| c.kind == ask.kind.as_str());
     for child in &mut node.children {
         keep(child, ask);
+    }
+}
+
+#[cfg(test)]
+mod lost_tests {
+    use super::connection_lost;
+    use crate::problem::Problem;
+    use capnp::{Error, ErrorKind};
+
+    fn error(kind: ErrorKind) -> Error {
+        Error {
+            kind,
+            extra: "scripted".into(),
+        }
+    }
+
+    #[test]
+    fn a_transport_failure_of_any_kind_loses_the_connection() {
+        assert!(connection_lost(&error(ErrorKind::Disconnected)));
+        assert!(connection_lost(&error(ErrorKind::Failed)));
+        assert!(connection_lost(&error(ErrorKind::Overloaded)));
+    }
+
+    #[test]
+    fn a_refusal_of_the_door_or_a_missing_method_keeps_the_connection() {
+        let refused = Problem::new("form-source-forbidden", "Forbidden", "no", 403).into_error();
+        assert!(!connection_lost(&refused));
+        assert!(!connection_lost(&error(ErrorKind::Unimplemented)));
     }
 }

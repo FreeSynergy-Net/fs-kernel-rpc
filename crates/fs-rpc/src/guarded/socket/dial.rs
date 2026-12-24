@@ -10,7 +10,6 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
-use capnp::ErrorKind;
 use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_kernel_interfaces::module::Refusal;
 
@@ -78,13 +77,13 @@ impl Dial {
             let held = self.held.borrow().clone();
             if let Some(held) = held {
                 match call(held.client.clone()).await {
-                    Err(e) if e.kind == ErrorKind::Disconnected => self.forget(),
+                    Err(e) if decode::connection_lost(&e) => self.forget(),
                     answered => return answered.map_err(|e| decode::refusal(&e)),
                 }
             }
             let fresh = self.dialled().await?;
             call(fresh.client.clone()).await.map_err(|e| {
-                if e.kind == ErrorKind::Disconnected {
+                if decode::connection_lost(&e) {
                     self.forget();
                 }
                 decode::refusal(&e)
