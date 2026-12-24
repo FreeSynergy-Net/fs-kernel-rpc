@@ -50,13 +50,16 @@ impl DefinerOfMe {
     /// # Errors
     /// The first border that is hit, see [`ModuleRefusal`]; `no-service` where the system has no folder of modules or no person.
     pub fn service(&self) -> Result<PathBuf, ModuleRefusal> {
-        self.service_in(system_modules_dir(), SystemPlaces::standard())
+        ModulePlaces::new(None, system_modules_dir(), SystemPlaces::standard()).service(NAME)
     }
 
-    /// [`Self::service`] with another system folder and check (tests). The bundled place is never asked, whatever the caller passes.
+    /// [`Self::service`] with another system folder and check. Only behind the feature `test-support`, which no program switches on
+    /// (a normal build has no such function: a caller must never choose where the definer's program comes from). The bundled place
+    /// is never asked, whatever the caller passes.
     ///
     /// # Errors
     /// See [`Self::service`].
+    #[cfg(feature = "test-support")]
     #[doc(hidden)]
     pub fn service_in(
         &self,
