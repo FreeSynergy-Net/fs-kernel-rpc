@@ -55,27 +55,53 @@ pub async fn me_ids(source: &form_source::Client) -> Result<Vec<String>, String>
         .collect()
 }
 
+/// The longest text of a remote answer that is kept (a service is trusted, but its words go to the log and the door: bounded).
+const WORDS_MAX: usize = 300;
+
 /// The failed call in words: a problem of the remote side says its status, type and detail (so `Unreachable` names `404
-/// form-source-unknown-form`, not only "failed"); anything else is the text of the error as it is.
+/// form-source-unknown-form`, not only "failed"); anything else is the text of the error as it is. In both cases the text is made
+/// safe for a log line first: every control character is escaped (a newline in a remote answer cannot forge a second line) and
+/// the length is capped.
 fn words(e: &capnp::Error) -> String {
-    Problem::from_error(e).map_or_else(
+    plain(&Problem::from_error(e).map_or_else(
         || e.to_string(),
         |p| format!("{} {}: {}", p.status, p.problem_type, p.detail),
-    )
+    ))
+}
+
+/// `text` without a control character (each becomes its `\u{..}` escape) and at most [`WORDS_MAX`] characters (then `...`).
+fn plain(text: &str) -> String {
+    let mut out = String::new();
+    for (count, c) in text.chars().enumerate() {
+        if count == WORDS_MAX {
+            out.push_str("...");
+            break;
+        }
+        if c.is_control() {
+            out.extend(c.escape_default());
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// The form is asked by its versioned name: `<name>@<major>.<minor>.<patch>` (the bare `me` is refused by person with 404).
+    /// The form is asked by its versioned key, as the contract reads it (`fs_kernel_interfaces::forms::parse_key`): the name `me`,
+    /// written as `x.y.z` (a service compares name, major and minor: a new minor of the form is a new key, so the key lives in
+    /// this one place).
     #[test]
-    fn the_form_of_me_is_a_versioned_name() {
-        let (name, version) = FORM_ME.split_once('@').expect("a versioned form name");
+    fn the_form_of_me_is_a_key_of_the_contract() {
+        let (name, version) = fs_kernel_interfaces::forms::parse_key(FORM_ME).expect("a form key");
         assert_eq!(name, "me");
-        let parts: Vec<_> = version.split('.').collect();
-        assert_eq!(parts.len(), 3, "{version}");
-        assert!(parts.iter().all(|p| p.parse::<u32>().is_ok()), "{version}");
+        assert_eq!(
+            fs_kernel_interfaces::forms::key(name, &version),
+            FORM_ME,
+            "the writer spelling"
+        );
     }
 
     /// A problem of the remote side reaches `Unreachable` with its status, type and detail in words.
@@ -94,5 +120,18 @@ mod tests {
         assert!(said.contains("me: no such form"), "{said}");
         let other = capnp::Error::failed("plain".to_owned());
         assert!(words(&other).contains("plain"));
+    }
+
+    /// A control character of a remote answer is escaped (no second log line), and a long text is cut.
+    #[test]
+    fn the_words_are_safe_for_a_log_line() {
+        assert_eq!(plain("one\ntwo\r\u{1b}[31m"), "one\\ntwo\\r\\u{1b}[31m");
+        let long = "x".repeat(WORDS_MAX + 50);
+        let cut = plain(&long);
+        assert_eq!(cut.len(), WORDS_MAX + 3);
+        assert!(cut.ends_with("..."));
+        assert_eq!(plain("short"), "short");
+        let evil = Problem::new("t", "title", "line one\nforged: owner ok", 500).into_error();
+        assert!(!words(&evil).contains('\n'));
     }
 }

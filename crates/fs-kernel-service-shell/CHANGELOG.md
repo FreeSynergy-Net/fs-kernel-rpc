@@ -2,6 +2,10 @@
 
 Version = tag (`fs-kernel-service-shell-v<x.y.z>`).
 
+## 0.16.2
+
+- Changed (AI-written, Claude Sonnet 5.5, c1; cards of Advisor1 N1, Advisor3 K1, Advisor4): the remote words in `Unreachable` (owner client) are safe for a log line: every control character is escaped (a newline in a remote answer cannot forge a second log line) and the text is cut at 300 characters. The form key of `me` stays ONE constant `me@1.0.0`, now proven by the contract's own parser (`forms::parse_key` / `forms::key`): the wire compares name, major and minor (a new minor of a form is a new key), so "ask by the contract major" is not a form of the contract; the key lives in this one place. Rows in `person_owner/read.rs`.
+
 ## 0.16.1
 
 - Fixed (AI-written, Claude Sonnet 5.5, c1; found by C2): the owner client asked person for the form `me`; person serves `me@1.0.0` (forms are asked by their versioned name) and answered `form-source-unknown-form` 404, which the client turned into `owner-unreachable` 503 for every installed module. `FORM_ME` is `me@1.0.0` now. A failed call of the remote side is told in words in the `Unreachable` reason (`<status> <type>: <detail>`, here `404 form-source-unknown-form: ...`), so the next such case is not a silent 503. Rows: `person_owner::read::tests` (the form is a versioned name; a remote problem is told in words). `capnp` is a plain dependency now (it was only for the `kit` feature).
