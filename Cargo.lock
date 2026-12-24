@@ -1076,10 +1076,11 @@ dependencies = [
 
 [[package]]
 name = "fs-record-words"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
- "fs-kernel-interfaces 0.8.6",
+ "fs-kernel-interfaces 0.9.0",
  "fs-kernel-types",
+ "fs-kernel-way 0.15.1 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
  "fs-record-words",
 ]
 
