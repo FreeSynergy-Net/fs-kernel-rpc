@@ -23,7 +23,6 @@
 #![deny(missing_docs)]
 #![warn(clippy::pedantic)]
 
-pub mod catalog;
 // The tests inside the crate include the test double of `tests/guarded_support`, which names this crate from outside.
 #[cfg(test)]
 extern crate self as fs_rpc;

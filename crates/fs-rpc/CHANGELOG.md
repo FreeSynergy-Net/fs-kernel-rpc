@@ -4,6 +4,7 @@ Version = tag (`fs-rpc-v<x.y.z>`).
 
 ## Unreleased
 
+- Removed (BREAKING, split P8; AI-written, Claude Sonnet 5.5, c1): `fs_rpc::catalog::CatalogServer` (and its test) is deleted: it answered `TypeCatalog.describe` from a registry, and no live repo uses it (the programs that serve a catalog use `fs_types::describe::CatalogServer`, which is not this one). Every consumer of the old path moves in the 0.18.0 pin wave; there is no re-export.
 - Fixed (AI-written, Claude Sonnet 5.5, c1): a socket link (`Dial`) forgets its held connection on ANY transport-level error (capnp `Failed`, `Overloaded`, ...), not only `Disconnected`; a refusal the neighbour's door wrote, or a missing method, keeps it. It was asked again at every ask until the limit.
 
 - Tests (AI-written, Claude Sonnet 5.5, c1): the mode re-check of `prepare_private` after the change now has rows: the step is `tighten` over a `Folder` trait, and a double whose file system ignores `chmod` must be refused with `Mode` (hand mutant: removing the re-read fails the row). No change of behaviour.
