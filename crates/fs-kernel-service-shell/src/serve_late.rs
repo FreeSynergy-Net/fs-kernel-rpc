@@ -25,7 +25,8 @@ use fs_kernel_trusted_path::PrivateDataDir;
 /// asked only on a thread of its own, never on the serving thread, at the pace of [`AskEvery::shipped`].
 ///
 /// `--sample` never asks the source (as `serve`). Exit codes as `serve`, but "no owner" is never one: the service stays up. The
-/// declaration of the service (`owner: optional`) is not read here: this start is for a module that needs its owner.
+/// declaration of the service (`owner: optional`) is not read here and never picks the start mode (A1, 24.12.2026: signed module
+/// data must not switch off the wait): a module that needs no owner passes a source that answers at once.
 pub fn serve_late<S: DoorStart + 'static>(
     start: S,
     args: Words,
