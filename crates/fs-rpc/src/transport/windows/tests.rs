@@ -276,3 +276,13 @@ async fn the_server_is_never_ended_when_it_is_this_process_or_another_program() 
         Err(EndRefused::System(_))
     ));
 }
+
+#[test]
+fn the_run_folder_is_below_the_users_own_app_data_and_never_in_the_temporary_folder() {
+    use super::place::local_run_dir;
+    use std::ffi::OsStr;
+    let dir = local_run_dir(OsStr::new(r"C:\Users\x\AppData\Local")).unwrap();
+    assert!(dir.ends_with(std::path::Path::new("FreeSynergy").join("run")));
+    // No `%LOCALAPPDATA%` (missing or empty): no run folder, so the caller refuses; there is no fallback to `temp_dir()`.
+    assert_eq!(local_run_dir(OsStr::new("")), None);
+}

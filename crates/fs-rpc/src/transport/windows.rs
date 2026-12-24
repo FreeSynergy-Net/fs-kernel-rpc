@@ -103,12 +103,14 @@ fn caller_gone(error: &io::Error) -> bool {
         .is_some_and(|c| CALLER_GONE.contains(&c))
 }
 
-pub(super) fn companion(socket: &Path, extension: &str) -> PathBuf {
+/// The file of a companion part of `socket`, in the user's own run folder; `None` when that folder does not exist (no
+/// `%LOCALAPPDATA%`): the caller refuses, the file is never put in a shared place.
+pub(super) fn companion(socket: &Path, extension: &str) -> Option<PathBuf> {
     let stem = my_pipe_name(socket).map_or_else(
         |_| companion_stem(&socket.to_string_lossy()),
         |n| companion_stem(&n),
     );
-    run_dir().join(format!("{stem}.{extension}"))
+    Some(run_dir()?.join(format!("{stem}.{extension}")))
 }
 
 pub(crate) fn prepare_data_dir(dir: &Path) -> Result<PathBuf, DataDirError> {

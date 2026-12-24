@@ -25,12 +25,11 @@ impl Way for WindowsWay {
     fn companion(&self, at: &WayAddress, part: CompanionPart) -> Option<WayAddress> {
         // The heartbeat is a pipe of its own (`<pipe>.beat`); the lease and the log are FILES (a pipe has no folder): in the
         // person's own folder, named from the pipe.
-        Some(match part {
-            CompanionPart::Beat => WayAddress::of_way(format!("{}.{}", at.text(), part.word())),
-            _ => WayAddress::of_way(
-                companion(std::path::Path::new(at.text()), part.word()).to_string_lossy(),
-            ),
-        })
+        match part {
+            CompanionPart::Beat => Some(WayAddress::of_way(format!("{}.{}", at.text(), part.word()))),
+            _ => companion(std::path::Path::new(at.text()), part.word())
+                .map(|file| WayAddress::of_way(file.to_string_lossy())),
+        }
     }
 
     fn instances(&self) -> &dyn Instances {

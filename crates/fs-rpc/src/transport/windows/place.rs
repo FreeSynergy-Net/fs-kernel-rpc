@@ -4,24 +4,18 @@
 
 use std::path::PathBuf;
 
-use fs_kernel_trusted_path::windows::sid;
 
-/// A folder of this user's own for the files that belong to a pipe: below `%LOCALAPPDATA%`, else in a private folder of the
-/// temporary one.
-pub(super) fn run_dir() -> PathBuf {
-    let local = std::env::var_os("LOCALAPPDATA")
-        .filter(|v| !v.is_empty())
-        .map(|b| PathBuf::from(b).join("FreeSynergy").join("run"));
-    if let Some(dir) =
-        local.filter(|d| fs_kernel_trusted_path::windows::acl::make_private(d).is_ok())
-    {
-        return dir;
-    }
-    let who = sid::my_sid_text().unwrap_or_default();
-    let dir = std::env::temp_dir().join(format!("FreeSynergy-run-{who}"));
-    // If this fails too, the caller's attempt to make its file says why.
-    let _ = fs_kernel_trusted_path::windows::acl::make_private(&dir);
-    dir
+/// The folder for the files that belong to a pipe, below the user's own `%LOCALAPPDATA%`, made private; `None` when there is
+/// none: a pipe's files are never put in the temporary folder (it is world-writable, so it is not a trusted place) and the
+/// caller refuses.
+pub(super) fn run_dir() -> Option<PathBuf> {
+    local_run_dir(std::env::var_os("LOCALAPPDATA")?.as_os_str())
+        .filter(|dir| fs_kernel_trusted_path::windows::acl::make_private(dir).is_ok())
+}
+
+/// The run folder below `base` (the value of `%LOCALAPPDATA%`), or `None` for an empty value. Pure: nothing is created.
+pub(super) fn local_run_dir(base: &std::ffi::OsStr) -> Option<PathBuf> {
+    (!base.is_empty()).then(|| PathBuf::from(base).join("FreeSynergy").join("run"))
 }
 
 /// `\\?\C:\x` as `C:\x`: what a program shows and compares is the plain form.
