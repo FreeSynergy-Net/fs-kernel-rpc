@@ -285,4 +285,7 @@ fn the_run_folder_is_below_the_users_own_app_data_and_never_in_the_temporary_fol
     assert!(dir.ends_with(std::path::Path::new("FreeSynergy").join("run")));
     // No `%LOCALAPPDATA%` (missing or empty): no run folder, so the caller refuses; there is no fallback to `temp_dir()`.
     assert_eq!(local_run_dir(OsStr::new("")), None);
+    // A relative value would put the folder below the working directory: refused too (K1).
+    assert_eq!(local_run_dir(OsStr::new(r"AppData\Local")), None);
+    assert_eq!(local_run_dir(OsStr::new(".")), None);
 }

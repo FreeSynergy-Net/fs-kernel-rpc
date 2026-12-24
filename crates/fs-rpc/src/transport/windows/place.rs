@@ -12,9 +12,12 @@ pub(super) fn run_dir() -> Option<PathBuf> {
         .filter(|dir| fs_kernel_trusted_path::windows::acl::make_private(dir).is_ok())
 }
 
-/// The run folder below `base` (the value of `%LOCALAPPDATA%`), or `None` for an empty value. Pure: nothing is created.
+/// The run folder below `base` (the value of `%LOCALAPPDATA%`), or `None` for an empty or a RELATIVE value (a relative one would put
+/// the folder below the working directory, which is not the user's own place). Pure: nothing is created.
 pub(super) fn local_run_dir(base: &std::ffi::OsStr) -> Option<PathBuf> {
-    (!base.is_empty()).then(|| PathBuf::from(base).join("FreeSynergy").join("run"))
+    let base = PathBuf::from(base);
+    base.is_absolute()
+        .then(|| base.join("FreeSynergy").join("run"))
 }
 
 /// `\\?\C:\x` as `C:\x`: what a program shows and compares is the plain form.
