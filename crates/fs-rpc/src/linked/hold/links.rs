@@ -4,13 +4,18 @@
 //! only what it needs and declared.
 
 use std::io;
+use std::rc::Rc;
 
 use fs_kernel_interfaces::object::{Keyed as _, Router};
 use fs_kernel_rights::KindSet;
 use fs_kernel_types::CheckedName;
 
-use super::Living;
+use super::owner::Owner;
+use super::{Living, Maker, Start};
 use crate::ProviderName;
+use crate::linked::composition::Composition;
+use crate::{Stop, Underway};
+use fs_kernel_interfaces::vault::NoVaultAccess;
 use fs_kernel_way::Caller;
 
 /// Where the door of the module `key` redeems: one redeem-only link per needed module, stamped with `key`.
@@ -80,4 +85,40 @@ pub(super) fn neighbours_of(
         }
     }
     Ok(neighbours)
+}
+
+/// The start value of the module `key` that IS made: its checked data folder, the owner told, the links to the modules it needs
+/// and the Null Object for the vault (no composition choice names a real door yet, V6). Called only after the owner state said
+/// to make the module, so nothing is minted for one that is not made.
+///
+/// # Errors
+/// The data folder is not private, or the links are refused (see [`owners_of`] and [`neighbours_of`]).
+pub(super) fn start_for(
+    composition: &Composition,
+    maker: &dyn Maker,
+    key: &str,
+    owner: &Owner,
+    living: &[Living],
+    (stop, underway): (&Stop, &Underway),
+) -> io::Result<Start> {
+    let actor = composition.actor_of(key);
+    let data = fs_kernel_trusted_path::PrivateDataDir::prepare(
+        &(composition.places)(key),
+        &crate::host_folder_check(),
+    )?;
+    let mut start = Start::new(data, move |c: &Caller| actor.actor(c))
+        .with_ending(stop.clone(), underway.clone());
+    if let Some(now) = composition.now.clone() {
+        start = start.with_clock(now);
+    }
+    start = owner.handed_to(start);
+    if let Some(me) = composition.own.clone() {
+        start = start.with_self_caller(me);
+    }
+    let owners = owners_of(key, maker.needs(), living, &composition.caller())?;
+    start = start.with_owners(owners);
+    let caller = composition.caller();
+    let neighbours = neighbours_of(key, maker.needs(), maker.reads(), living, &caller)?;
+    start = start.with_neighbours(neighbours);
+    Ok(start.with_vault_door(Rc::new(NoVaultAccess)))
 }

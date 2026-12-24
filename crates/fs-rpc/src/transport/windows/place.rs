@@ -4,7 +4,6 @@
 
 use std::path::PathBuf;
 
-
 /// The folder for the files that belong to a pipe, below the user's own `%LOCALAPPDATA%`, made private; `None` when there is
 /// none: a pipe's files are never put in the temporary folder (it is world-writable, so it is not a trusted place) and the
 /// caller refuses.

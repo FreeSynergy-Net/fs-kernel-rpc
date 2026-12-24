@@ -222,3 +222,38 @@ async fn o6_the_window_of_a_module_that_was_not_made_is_refused_too() {
         (true, "form-source-not-set-up-yet", 503)
     );
 }
+
+thread_local! {
+    /// The module keys whose data folder the root was asked for (card: nothing is minted for a module that is not made).
+    static PLACED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// O7: a module that is not made gets nothing: its data folder is never asked for (no folder, no link, no seat), while the made
+/// ones got theirs.
+#[tokio::test(flavor = "current_thread")]
+async fn o7_nothing_is_minted_for_a_module_that_is_not_made() {
+    SEEN.with_borrow_mut(Vec::clear);
+    PLACED.with_borrow_mut(Vec::clear);
+    let mut makers: Registry<dyn Maker> = Registry::new();
+    makers.register(Box::new(Source { me: None })).expect("one");
+    makers
+        .register(Box::new(Module {
+            key: "b",
+            need: OwnerNeed::Needs,
+        }))
+        .expect("one");
+    makers
+        .register(Box::new(Module {
+            key: "c",
+            need: OwnerNeed::Optional,
+        }))
+        .expect("one");
+    let root = Composition::new("a", |key| {
+        PLACED.with_borrow_mut(|all| all.push(key.to_owned()));
+        crate::private_dir_proofs::test_places().join(key)
+    });
+    let _living = make_all(&root, &Arc::new(makers)).await.expect("all made");
+    let placed = PLACED.with_borrow(Clone::clone);
+    assert!(!placed.iter().any(|k| k == "b"), "{placed:?}");
+    assert!(placed.iter().any(|k| k == "c"), "{placed:?}");
+}

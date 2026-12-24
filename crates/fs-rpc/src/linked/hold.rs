@@ -10,14 +10,12 @@
 
 use std::collections::BTreeMap;
 use std::io;
-use std::rc::Rc;
 use std::sync::{Arc, mpsc};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
 use capnp::capability::Client;
 use fs_kernel_interfaces::object::Registry;
-use fs_kernel_interfaces::vault::NoVaultAccess;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::sync::oneshot;
 use tokio_util::task::TaskTracker;
@@ -27,7 +25,7 @@ use super::{Made, Maker, Start};
 use crate::hold_call::Call;
 use crate::{Attested, FINISH_TIMEOUT, Hold, Stop, Underway};
 use fs_kernel_way::Caller;
-use links::{neighbours_of, owners_of};
+use links::start_for;
 use owner::Owner;
 
 mod links;
@@ -207,31 +205,13 @@ async fn make_each(
     for maker in order(makers, &composition.owner_from)? {
         let key = maker.key().to_owned();
         let (stop, underway) = (Stop::new(), Underway::new());
-        let actor = composition.actor_of(&key);
-        let data = fs_kernel_trusted_path::PrivateDataDir::prepare(
-            &(composition.places)(&key),
-            &crate::host_folder_check(),
-        )?;
-        let mut start = Start::new(data, move |c: &Caller| actor.actor(c))
-            .with_ending(stop.clone(), underway.clone());
-        if let Some(now) = composition.now.clone() {
-            start = start.with_clock(now);
-        }
-        start = owner.handed_to(start);
-        if let Some(me) = composition.own.clone() {
-            start = start.with_self_caller(me);
-        }
-        let owners = owners_of(&key, maker.needs(), living, &composition.caller())?;
-        start = start.with_owners(owners);
-        let caller = composition.caller();
-        let neighbours = neighbours_of(&key, maker.needs(), maker.reads(), living, &caller)?;
-        start = start.with_neighbours(neighbours);
-        // No composition choice names a vault door yet (V6): every module of a linked root holds the Null Object, never a real door.
-        start = start.with_vault_door(Rc::new(NoVaultAccess));
-        // Told to the owner state: it decides alone whether this module may be made (Tell, don't ask).
-        let module = match owner.stand_in_for(maker, &key)? {
-            Some(refusing) => refusing,
-            None => maker.make(start).await?,
+        // Told to the owner state first: it decides alone whether this module may be made (Tell, don't ask). Nothing is minted for a
+        // module that is not made: no folder, no link, no seat (only the made module gets them).
+        let module = if let Some(refusing) = owner.stand_in_for(maker, &key)? {
+            refusing
+        } else {
+            let start = start_for(composition, maker, &key, &owner, living, (&stop, &underway))?;
+            maker.make(start).await?
         };
         // Read from the ONE module the root named; what any other module says is never asked.
         let told = (key == composition.owner_from).then(|| module.me());
