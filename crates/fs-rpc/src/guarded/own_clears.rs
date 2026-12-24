@@ -41,7 +41,34 @@ impl Ports {
         command: &str,
         at: Utc,
     ) -> Result<(), Refusal> {
-        let out = self.declared_steps(seat, declared, command, at).await;
+        let out = self.declared_steps(seat, declared, command, at, true).await;
+        out.map_err(leaving)
+    }
+
+    /// The spend-free sibling of [`clears`](Self::clears): the same refusals, NOTHING charged. The answer is ADVISORY only: a
+    /// "yes" carries no clearance and the door's own step re-checks everything when the command is really made, so the
+    /// profile may narrow between the two.
+    ///
+    /// # Errors
+    /// As [`clears`](Self::clears).
+    pub async fn may(&self, seat: &Seat, command: &str, at: Utc) -> Result<(), Refusal> {
+        self.may_declared(seat, own_words(), command, at).await
+    }
+
+    /// The spend-free sibling of [`clears_declared`](Self::clears_declared) (advisory, nothing charged; see [`may`](Self::may)).
+    ///
+    /// # Errors
+    /// As [`clears_declared`](Self::clears_declared).
+    pub async fn may_declared(
+        &self,
+        seat: &Seat,
+        declared: &Declaration,
+        command: &str,
+        at: Utc,
+    ) -> Result<(), Refusal> {
+        let out = self
+            .declared_steps(seat, declared, command, at, false)
+            .await;
         out.map_err(leaving)
     }
 
@@ -51,6 +78,7 @@ impl Ports {
         declared: &Declaration,
         command: &str,
         at: Utc,
+        spend: bool,
     ) -> Result<(), Refusal> {
         let facts = declared.admit(command, &seat.context())?;
         seat.reads_only(facts)?;
@@ -65,6 +93,6 @@ impl Ports {
         if command == WATCH_COMMAND && seat.run().is_some() {
             return Err(Refusal::forbidden("run-seat"));
         }
-        self.clears_stamp(seat, &stamped).await
+        self.clears_stamp_as(seat, &stamped, spend).await
     }
 }

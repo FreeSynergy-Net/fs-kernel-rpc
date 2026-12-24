@@ -60,6 +60,8 @@ mod seat_vault_tests;
 mod shipped;
 mod socket;
 #[cfg(test)]
+mod spend_free_tests;
+#[cfg(test)]
 mod stamp_tests;
 mod steps;
 mod tree;

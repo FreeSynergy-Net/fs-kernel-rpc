@@ -20,6 +20,17 @@ impl Ports {
     /// # Errors
     /// `forbidden`: outside the profile.
     pub(crate) async fn clears_stamp(&self, seat: &Seat, stamped: &Stamped) -> Result<(), Refusal> {
+        self.clears_stamp_as(seat, stamped, true).await
+    }
+
+    /// Step (2b) as [`clears_stamp`](Self::clears_stamp), but `spend == false` charges NOTHING (the spend-free ask: the same
+    /// refusals, for a seat of a run and for any other seat, so a question that creates no run never costs a step).
+    pub(crate) async fn clears_stamp_as(
+        &self,
+        seat: &Seat,
+        stamped: &Stamped,
+        spend: bool,
+    ) -> Result<(), Refusal> {
         let (cx, at) = (stamped.who(), stamped.at());
         // An AI seat lives only while the switch is on and STOP KI is free: asked at EVERY call, so turning either off ends
         // the seats that exist at their next call.
@@ -49,7 +60,11 @@ impl Ports {
             return Err(Refusal::forbidden("run-ended"));
         }
         let permits = run.permits(self.permits.as_ref()).await?;
-        let used = run.charge(&permits)?;
+        let used = if spend {
+            run.charge(&permits)?
+        } else {
+            run.peek(&permits)?
+        };
         let Some(permit) = permits.last() else {
             return Err(Refusal::forbidden("no-profile"));
         };

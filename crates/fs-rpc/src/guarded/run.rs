@@ -156,12 +156,31 @@ impl Run {
     /// # Errors
     /// A run ABOVE this one has no budget left.
     pub(super) fn charge(&self, permits: &[Permit]) -> Result<Used, Refusal> {
+        self.used_after_step(permits, true)
+    }
+
+    /// What [`charge`](Self::charge) would answer, with NOTHING counted: the same refusals, no step spent, so a question that
+    /// creates no run (`may_run`) never spends the budget of an almost-spent run.
+    ///
+    /// # Errors
+    /// A run ABOVE this one has no budget left.
+    pub(super) fn peek(&self, permits: &[Permit]) -> Result<Used, Refusal> {
+        self.used_after_step(permits, false)
+    }
+
+    fn used_after_step(&self, permits: &[Permit], spend: bool) -> Result<Used, Refusal> {
         let mut own = Used::default();
         let mut above_spent = false;
         let lineage = self.lineage();
         for (run, permit) in lineage.iter().zip(permits) {
-            run.used.borrow_mut().count(STEPS, 1);
-            let mut used = run.used.borrow().clone();
+            let mut used = if spend {
+                run.used.borrow_mut().count(STEPS, 1);
+                run.used.borrow().clone()
+            } else {
+                let mut seen = run.used.borrow().clone();
+                seen.count(STEPS, 1);
+                seen
+            };
             used.count(SECONDS, run.started.elapsed().as_secs());
             if std::ptr::eq(*run, self) {
                 own = used;
