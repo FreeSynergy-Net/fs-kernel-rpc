@@ -2,6 +2,10 @@
 
 Version = tag (`fs-kernel-service-shell-v<x.y.z>`).
 
+## 0.16.1
+
+- Fixed (AI-written, Claude Sonnet 5.5, c1; found by C2): the owner client asked person for the form `me`; person serves `me@1.0.0` (forms are asked by their versioned name) and answered `form-source-unknown-form` 404, which the client turned into `owner-unreachable` 503 for every installed module. `FORM_ME` is `me@1.0.0` now. A failed call of the remote side is told in words in the `Unreachable` reason (`<status> <type>: <detail>`, here `404 form-source-unknown-form: ...`), so the next such case is not a silent 503. Rows: `person_owner::read::tests` (the form is a versioned name; a remote problem is told in words). `capnp` is a plain dependency now (it was only for the `kit` feature).
+
 ## 0.16.0
 
 - Changed (BREAKING, dependency; AI-written, Claude Sonnet 5.5, c1): moves onto fs-kernel-interfaces 0.9.0 and requires fs-rpc 0.17.0; no code change in this crate.

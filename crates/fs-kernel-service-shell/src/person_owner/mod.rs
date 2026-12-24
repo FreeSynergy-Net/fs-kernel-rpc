@@ -15,5 +15,6 @@ pub use program::service_program;
 
 /// The program name of the module person (its socket, its folder in the modules directory).
 pub(crate) const PROGRAM: &str = "person";
-/// The form of the module person that shows "me" (one record: the person of the installation).
-pub(crate) const FORM_ME: &str = "me";
+/// The form of the module person that shows "me" (one record: the person of the installation). Forms are asked by their VERSIONED
+/// name (`<name>@<major>.<minor>.<patch>`, as the module declares it): the bare `me` is `form-source-unknown-form` (404) at person.
+pub(crate) const FORM_ME: &str = "me@1.0.0";

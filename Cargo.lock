@@ -901,7 +901,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-shell"
-version = "0.16.0"
+version = "0.16.1"
 dependencies = [
  "capnp",
  "fs-kernel-interfaces 0.9.0",

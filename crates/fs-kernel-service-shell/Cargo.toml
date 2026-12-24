@@ -1,7 +1,7 @@
 [package]
 name = "fs-kernel-service-shell"
 description = "How every FreeSynergy module service starts: its words, the sample, the data folder, the socket, the signal and the exit code"
-version = "0.16.0"
+version = "0.16.1"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
@@ -22,11 +22,12 @@ toml = { version = "0.8", default-features = false, features = ["parse"] }
 tokio = { version = "1", features = ["rt", "time", "sync"] }
 # Only for the kit: the temporary socket and data folder of its rows.
 tempfile = { version = "3", optional = true }
-capnp = { version = "0.27", optional = true }
+# The error of a failed call (`capnp::Error`), to tell the remote problem in words (person_owner/read.rs); the kit rows use it too.
+capnp = "0.27"
 
 [features]
 # The conformance rows of a module that waits for its owner (`kit::late_rows`) and the scripted owner source they use.
-kit = ["fs-kernel-interfaces/fake", "dep:tempfile", "dep:capnp"]
+kit = ["fs-kernel-interfaces/fake", "dep:tempfile"]
 
 [target.'cfg(unix)'.dependencies]
 # The Unix way of this system.
