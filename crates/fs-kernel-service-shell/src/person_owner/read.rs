@@ -69,19 +69,29 @@ fn words(e: &capnp::Error) -> String {
     ))
 }
 
-/// `text` without a control character (each becomes its `\u{..}` escape) and at most [`WORDS_MAX`] characters (then `...`).
+/// Does `c` have to be escaped in a log line: a control character, a line or paragraph separator (U+2028, U+2029), a bidi control
+/// (U+202A..U+202E, U+2066..U+2069), or the backslash itself (so an escaped newline is never the same as the text `\\n`)?
+fn must_escape(c: char) -> bool {
+    c.is_control()
+        || c == '\\'
+        || matches!(c, '\u{2028}' | '\u{2029}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
+}
+
+/// `text` with every character that [`must_escape`] says written as its `\u{..}` escape, and at most [`WORDS_MAX`] characters of
+/// the OUTPUT (then `...`).
 fn plain(text: &str) -> String {
     let mut out = String::new();
-    for (count, c) in text.chars().enumerate() {
-        if count == WORDS_MAX {
+    for c in text.chars() {
+        let part = if must_escape(c) {
+            c.escape_default().collect::<String>()
+        } else {
+            c.to_string()
+        };
+        if out.chars().count() + part.chars().count() > WORDS_MAX {
             out.push_str("...");
             break;
         }
-        if c.is_control() {
-            out.extend(c.escape_default());
-        } else {
-            out.push(c);
-        }
+        out.push_str(&part);
     }
     out
 }
@@ -126,9 +136,15 @@ mod tests {
     #[test]
     fn the_words_are_safe_for_a_log_line() {
         assert_eq!(plain("one\ntwo\r\u{1b}[31m"), "one\\ntwo\\r\\u{1b}[31m");
+        // separators and bidi controls are escaped too; a literal backslash is told apart from an escaped newline
+        assert_eq!(plain("a\u{2028}b\u{202e}c"), "a\\u{2028}b\\u{202e}c");
+        assert_eq!(plain("\\n"), "\\\\n");
+        assert_ne!(plain("\\n"), plain("\n"));
         let long = "x".repeat(WORDS_MAX + 50);
         let cut = plain(&long);
-        assert_eq!(cut.len(), WORDS_MAX + 3);
+        assert_eq!(cut.chars().count(), WORDS_MAX + 3);
+        // the cap counts the escaped OUTPUT: 200 newlines would be 400 characters
+        assert!(plain(&"\n".repeat(200)).chars().count() <= WORDS_MAX + 3);
         assert!(cut.ends_with("..."));
         assert_eq!(plain("short"), "short");
         let evil = Problem::new("t", "title", "line one\nforged: owner ok", 500).into_error();

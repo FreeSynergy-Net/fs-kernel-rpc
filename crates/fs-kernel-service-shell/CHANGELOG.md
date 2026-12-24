@@ -4,7 +4,7 @@ Version = tag (`fs-kernel-service-shell-v<x.y.z>`).
 
 ## 0.16.2
 
-- Changed (AI-written, Claude Sonnet 5.5, c1; cards of Advisor1 N1, Advisor3 K1, Advisor4): the remote words in `Unreachable` (owner client) are safe for a log line: every control character is escaped (a newline in a remote answer cannot forge a second log line) and the text is cut at 300 characters. The form key of `me` stays ONE constant `me@1.0.0`, now proven by the contract's own parser (`forms::parse_key` / `forms::key`): the wire compares name, major and minor (a new minor of a form is a new key), so "ask by the contract major" is not a form of the contract; the key lives in this one place. Rows in `person_owner/read.rs`.
+- Changed (AI-written, Claude Sonnet 5.5, c1; cards of Advisor1 N1, Advisor3 K1, Advisor4): the remote words in `Unreachable` (owner client) are safe for a log line: every control character, the line and paragraph separators (U+2028/2029), the bidi controls (U+202A..202E, U+2066..2069) and the backslash are escaped (a newline in a remote answer cannot forge a second log line, and a literal `\n` text differs from an escaped newline), and the escaped text is cut at 300 characters (the cap counts the output, not the input). The form key of `me` stays ONE constant `me@1.0.0`, now proven by the contract's own parser (`forms::parse_key` / `forms::key`): the wire compares name, major and minor (a new minor of a form is a new key), so "ask by the contract major" is not a form of the contract; the key lives in this one place. Rows in `person_owner/read.rs`.
 
 ## 0.16.1
 
