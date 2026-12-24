@@ -19,6 +19,7 @@ mod client_other;
 mod client_unix;
 #[cfg(windows)]
 mod client_windows;
+mod floor;
 mod place;
 mod server;
 #[cfg(not(any(unix, windows)))]
@@ -56,6 +57,7 @@ pub use client::{BeatError, ask_beat, ask_save};
 #[cfg_attr(not(unix), allow(unused_imports))]
 // the callers (`ensure_single`) exist on Unix only
 pub(crate) use client::{ask_beat_from, ask_save_from};
+pub use floor::{FLOOR_NO_BEAT, FLOOR_NO_PROGRESS, FLOOR_NO_TICK, FLOOR_PING, PolicyRefused};
 pub use server::Heartbeat;
 pub use watch::{HangTimes, Hung, Verdict, Watch};
 

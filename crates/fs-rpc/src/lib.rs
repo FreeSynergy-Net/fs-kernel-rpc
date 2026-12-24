@@ -106,8 +106,9 @@ pub use guarded::{
 };
 pub use handshake::{connect_matching, connect_matching_with};
 pub use heartbeat::{
-    Beat, BeatError, Beating, HangTimes, Heartbeat, Hung, Pulse, SaveOnTerm, Verdict, Watch,
-    ask_beat, ask_save,
+    Beat, BeatError, Beating, FLOOR_NO_BEAT, FLOOR_NO_PROGRESS, FLOOR_NO_TICK, FLOOR_PING,
+    HangTimes, Heartbeat, Hung, PolicyRefused, Pulse, SaveOnTerm, Verdict, Watch, ask_beat,
+    ask_save,
 };
 pub use hold::{Hold, HoldEvent, HoldObserver, hold, hold_with};
 pub use hold_call::{Job, OnAttach, hold_calling};
