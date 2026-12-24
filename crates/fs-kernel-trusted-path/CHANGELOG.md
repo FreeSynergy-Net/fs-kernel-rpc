@@ -2,6 +2,10 @@
 
 Version = tag (`fs-kernel-trusted-path-v<x.y.z>`).
 
+## 0.14.7
+
+- Added (additive; AI-written, Claude Sonnet 5.5, c2; rpc split 0.18.0, step S4/P7a): `PrivateDataDir` (the data folder that went through the private-folder check; its ONE constructor is `prepare`), `DataDirError`, `DataDirCause`, the pure rule (`Meta`, `Action`, `decide`) and the port `PrivateFolderCheck`, the code of `fs-rpc` before 0.18.0 (rpc split step S4/P7a; `fs-rpc` takes it from here with 0.18.0). The port is an `unsafe trait`: an implementation is the signed promise that it really looked at the folder, so a safe `impl` that answers yes for any path does not compile (compile_fail row E0200). The only implementations in a release tree are the OS ones: a source-scan row of this crate (`tests/private_folder_impls.rs`) lists them.
+
 ## 0.14.6
 
 (version 0.14.6 in the manifest: the additive `DEFINER_OF_ME` below is a patch, like `create_private` in 0.14.5; consumers asking `0.14.5` take it.)
