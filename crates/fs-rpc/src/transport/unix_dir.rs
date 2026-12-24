@@ -24,6 +24,39 @@ pub(super) fn check_ancestors(dir: &Path) -> Result<(), DataDirError> {
     }
 }
 
+/// What `prepare_private` looks at and changes of the opened folder (a file system that ignores `chmod` is a double in the tests).
+trait Folder {
+    fn facts(&self) -> io::Result<Meta>;
+    fn set_mode(&self, mode: u32) -> io::Result<()>;
+}
+
+impl Folder for File {
+    fn facts(&self) -> io::Result<Meta> {
+        let m = self.metadata()?;
+        Ok(Meta {
+            is_dir: m.is_dir(),
+            is_symlink: false,
+            uid: m.uid(),
+            mode: m.mode() & 0o7777,
+        })
+    }
+
+    fn set_mode(&self, mode: u32) -> io::Result<()> {
+        self.set_permissions(PermissionsExt::from_mode(mode))
+    }
+}
+
+/// Take the bits away and READ the mode again: a file system that ignores `chmod` must not pass as private. The inner `Err` is the
+/// refusal (`Mode`), the outer one an I/O failure.
+fn tighten(folder: &impl Folder, mode: u32) -> io::Result<Result<(), DataDirCause>> {
+    folder.set_mode(mode)?;
+    Ok(if folder.facts()?.mode & 0o077 != 0 {
+        Err(DataDirCause::Mode)
+    } else {
+        Ok(())
+    })
+}
+
 /// Make the data folder private to this user and answer the canonical path. A folder of this user that is too open is
 /// corrected through its descriptor (bits are only taken away); a link, a file or somebody else's folder is refused.
 pub(super) fn prepare_private(dir: &Path) -> Result<PathBuf, DataDirError> {
@@ -39,29 +72,67 @@ pub(super) fn prepare_private(dir: &Path) -> Result<PathBuf, DataDirError> {
     let me = rustix::process::geteuid().as_raw();
     // The folder itself, opened once: what is looked at and what is changed cannot be swapped in between.
     let file = File::open(&dir)?;
-    let facts = |f: &File| -> io::Result<Meta> {
-        let m = f.metadata()?;
-        Ok(Meta {
-            is_dir: m.is_dir(),
-            is_symlink: false,
-            uid: m.uid(),
-            mode: m.mode() & 0o7777,
-        })
-    };
     let refused = |cause| DataDirError::NotPrivate {
         cause,
         path: dir.clone(),
     };
-    match decide(&facts(&file)?, me) {
+    match decide(&file.facts()?, me) {
         Action::Keep => {}
         Action::Refuse(cause) => return Err(refused(cause)),
-        Action::Tighten(mode) => {
-            file.set_permissions(PermissionsExt::from_mode(mode))?;
-            if facts(&file)?.mode & 0o077 != 0 {
-                return Err(refused(DataDirCause::Mode));
-            }
-        }
+        Action::Tighten(mode) => tighten(&file, mode)?.map_err(refused)?,
     }
     check_ancestors(&dir)?;
     Ok(dir)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Folder, tighten};
+    use crate::datadir::{DataDirCause, Meta};
+    use std::cell::Cell;
+    use std::io;
+
+    /// A folder whose file system ignores `chmod` (or keeps the group bits): the mode after the change is `after`.
+    struct Stubborn {
+        mode: Cell<u32>,
+        keeps: bool,
+    }
+
+    impl Folder for Stubborn {
+        fn facts(&self) -> io::Result<Meta> {
+            Ok(Meta {
+                is_dir: true,
+                is_symlink: false,
+                uid: 0,
+                mode: self.mode.get(),
+            })
+        }
+        fn set_mode(&self, mode: u32) -> io::Result<()> {
+            if !self.keeps {
+                self.mode.set(mode);
+            }
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_file_system_that_ignores_chmod_is_refused_with_mode() {
+        let folder = Stubborn {
+            mode: Cell::new(0o770),
+            keeps: true,
+        };
+        assert_eq!(
+            tighten(&folder, 0o700).expect("io"),
+            Err(DataDirCause::Mode)
+        );
+    }
+
+    #[test]
+    fn a_folder_that_took_the_mode_passes() {
+        let folder = Stubborn {
+            mode: Cell::new(0o770),
+            keeps: false,
+        };
+        assert_eq!(tighten(&folder, 0o700).expect("io"), Ok(()));
+    }
 }

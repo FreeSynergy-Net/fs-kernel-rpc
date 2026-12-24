@@ -6,6 +6,8 @@ Version = tag (`fs-rpc-v<x.y.z>`).
 
 - Fixed (AI-written, Claude Sonnet 5.5, c1): a socket link (`Dial`) forgets its held connection on ANY transport-level error (capnp `Failed`, `Overloaded`, ...), not only `Disconnected`; a refusal the neighbour's door wrote, or a missing method, keeps it. It was asked again at every ask until the limit.
 
+- Tests (AI-written, Claude Sonnet 5.5, c1): the mode re-check of `prepare_private` after the change now has rows: the step is `tighten` over a `Folder` trait, and a double whose file system ignores `chmod` must be refused with `Mode` (hand mutant: removing the re-read fails the row). No change of behaviour.
+
 ## 0.17.0
 
 - Changed (BREAKING, dependency; AI-written, Claude Sonnet 5.5, c1): moves onto fs-kernel-interfaces 0.9.0 (and the dev-dependency fs-kernel-module 0.9.0): `module::Caller::Connection` now holds the measured `fs_kernel_way::Caller` instead of `{ system_id, system_name }`. The seat of a served connection is made from the caller as measured; the in-process read link of a run uses `fs_kernel_way::Caller::in_process()` (before: the id `run-link:<run id>`, which no rule read). Nothing else changed in the code of this crate. The tag fs-rpc-v0.16.0 (on interfaces 0.8.6) stays; use 0.17.0 with interfaces 0.9.
