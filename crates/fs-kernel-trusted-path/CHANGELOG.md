@@ -2,6 +2,12 @@
 
 Version = tag (`fs-kernel-trusted-path-v<x.y.z>`).
 
+## 0.14.6
+
+(version 0.14.6 in the manifest: the additive `DEFINER_OF_ME` below is a patch, like `create_private` in 0.14.5; consumers asking `0.14.5` take it.)
+
+- Added (additive, SECURITY class, AI-written, Claude Sonnet 5.5, c1; Advisor1's owner-circle ruling 24.12.): `DEFINER_OF_ME`, a SEALED closed set of one (type `DefinerOfMe`, private field, a doc test proves no second value can be made outside): the module `person`, the one that defines `me`. `name()`, `is(module)` (the host program refuses `--module person` with it) and `service()` (the program file of person from the SYSTEM folder of the modules only, never a bundled one, checked as a system place: root-owned, not writable by others, no link on the way). The starter starts person through its own program with `service()`. Rows: `tests/definer.rs`.
+
 ## 0.14.5
 
 (version 0.14.5 in the manifest: the additive `create_private` and `first_open_ancestor` below are a patch; fs-rpc requires it.)

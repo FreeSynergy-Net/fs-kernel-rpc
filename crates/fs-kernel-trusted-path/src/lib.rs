@@ -18,6 +18,7 @@
 //!
 //! Pattern: Specification ([`Trust`]) + Value ([`PlaceRefusal`] names the border hit).
 
+mod definer;
 #[cfg(windows)]
 mod known_folder;
 mod layout;
@@ -36,6 +37,7 @@ mod unix;
 #[cfg(windows)]
 pub mod windows;
 
+pub use definer::{DEFINER_OF_ME, DefinerOfMe};
 pub use layout::{
     EXE_SUFFIX, SERVICE_STEM, bundled_modules_dir, has_suffix, plain_name, program_file,
     system_modules_dir, system_programs_dir, system_share_dir,
