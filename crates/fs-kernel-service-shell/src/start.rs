@@ -12,7 +12,7 @@ use fs_rpc::ServerIdentity;
 use fs_rpc::handled::Parts;
 
 use crate::ModuleName;
-use fs_rpc::PrivateDataDir;
+use fs_kernel_trusted_path::PrivateDataDir;
 
 /// Pattern: Value Object - what the service serves, for `--help`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

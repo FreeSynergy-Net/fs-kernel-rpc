@@ -105,7 +105,9 @@ fn makers(log: &Log) -> Arc<Registry<dyn Maker>> {
 }
 
 fn composition() -> Composition {
-    Composition::new("a", |key| crate::datadir::test_places().join(key))
+    Composition::new("a", |key| {
+        crate::private_dir_proofs::test_places().join(key)
+    })
 }
 
 fn program() -> ProgramName {
@@ -174,7 +176,11 @@ impl Made for Forgetful {}
 #[test]
 fn w6_a_door_that_forgets_to_override_gives_the_window_nothing() {
     let ports = Start::new(
-        crate::PrivateDataDir::prepare(tempfile::tempdir().unwrap().path()).unwrap(),
+        fs_kernel_trusted_path::PrivateDataDir::prepare(
+            tempfile::tempdir().unwrap().path(),
+            &crate::host_folder_check(),
+        )
+        .unwrap(),
         crate::OsUserIsPerson,
     )
     .ports_with(FixedPerson(person(ALICE)));

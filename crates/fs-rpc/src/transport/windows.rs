@@ -32,8 +32,8 @@ use tokio::sync::Mutex;
 
 use futures::future::LocalBoxFuture;
 
-use crate::datadir::DataDirError;
 use fs_kernel_trusted_path::ConnectedAt;
+use fs_kernel_trusted_path::DataDirError;
 use fs_kernel_trusted_path::windows::sid;
 use fs_kernel_way::{Arrival, Link, Listener};
 use name::{companion_stem, default_name, pipe_name};

@@ -12,7 +12,7 @@ use fs_kernel_types::PersonRef;
 use fs_rpc::{OsUserIsPerson, Reach, Serving, SharedWay, Start, socket_neighbours};
 
 use crate::DoorStart;
-use fs_rpc::PrivateDataDir;
+use fs_kernel_trusted_path::PrivateDataDir;
 
 /// The start value of `service` over `data`, for the owner `me`.
 ///

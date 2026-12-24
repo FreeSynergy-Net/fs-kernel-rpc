@@ -854,7 +854,7 @@ name = "fs-kernel-providers"
 version = "0.15.0"
 dependencies = [
  "capnp",
- "fs-kernel-trusted-path 0.14.5",
+ "fs-kernel-trusted-path 0.14.7 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
  "fs-kernel-types",
  "tempfile",
 ]
@@ -906,7 +906,7 @@ dependencies = [
  "capnp",
  "fs-kernel-interfaces 0.9.0",
  "fs-kernel-rights",
- "fs-kernel-trusted-path 0.14.5",
+ "fs-kernel-trusted-path 0.14.7 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
  "fs-kernel-types",
  "fs-kernel-way 0.15.1 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
  "fs-os-unix-way",
@@ -951,23 +951,23 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-trusted-path"
-version = "0.14.5"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "dd57867bce6bb583c2efde49bff956c56d6491fdaf9414fb61ad69d1715161e3"
-dependencies = [
- "rustix 1.1.7",
- "same-file",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "fs-kernel-trusted-path"
 version = "0.14.7"
 dependencies = [
  "fs-kernel-trusted-path 0.14.7",
  "rustix 1.1.7",
  "same-file",
  "tempfile",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "fs-kernel-trusted-path"
+version = "0.14.7"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "5957eca4eb1739cd5efaa2ca55dc1da9772a7be1c817e0a9988bf61fa135d8cb"
+dependencies = [
+ "rustix 1.1.7",
+ "same-file",
  "windows-sys 0.61.2",
 ]
 
@@ -1020,7 +1020,7 @@ version = "0.15.1"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "e743e394354094740bfc1a270f9e5272855ccc4c343808f01593fee67fe82836"
 dependencies = [
- "fs-kernel-trusted-path 0.14.5",
+ "fs-kernel-trusted-path 0.14.7 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
  "fs-kernel-types",
  "futures",
  "rustix 1.1.7",
@@ -1066,7 +1066,7 @@ version = "0.0.1"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "05c3e435c3c15d40faabd6a5a4a71215e830fa0100ed69bd20231379cfa0759a"
 dependencies = [
- "fs-kernel-trusted-path 0.14.5",
+ "fs-kernel-trusted-path 0.14.7 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
  "fs-kernel-types",
  "fs-kernel-way 0.15.1 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
  "futures",
@@ -1094,7 +1094,7 @@ dependencies = [
  "fs-kernel-interfaces 0.9.0",
  "fs-kernel-module",
  "fs-kernel-rights",
- "fs-kernel-trusted-path 0.14.5",
+ "fs-kernel-trusted-path 0.14.7 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
  "fs-kernel-types",
  "fs-kernel-way 0.15.1 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
  "fs-objects",

@@ -93,8 +93,10 @@ impl Maker for Notebook {
 
 /// `a` owns notes and the root calls its links persons; `b` needs `a`, `c` needs nothing.
 fn composition() -> Composition {
-    Composition::new("a", |key| crate::datadir::test_places().join(key))
-        .with_link_actor("a", FixedActor(Actor::Person))
+    Composition::new("a", |key| {
+        crate::private_dir_proofs::test_places().join(key)
+    })
+    .with_link_actor("a", FixedActor(Actor::Person))
 }
 
 async fn started() -> Vec<Living> {

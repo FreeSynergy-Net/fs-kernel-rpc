@@ -208,7 +208,10 @@ async fn make_each(
         let key = maker.key().to_owned();
         let (stop, underway) = (Stop::new(), Underway::new());
         let actor = composition.actor_of(&key);
-        let data = crate::PrivateDataDir::prepare(&(composition.places)(&key))?;
+        let data = fs_kernel_trusted_path::PrivateDataDir::prepare(
+            &(composition.places)(&key),
+            &crate::host_folder_check(),
+        )?;
         let mut start = Start::new(data, move |c: &Caller| actor.actor(c))
             .with_ending(stop.clone(), underway.clone());
         if let Some(now) = composition.now.clone() {

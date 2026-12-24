@@ -16,7 +16,7 @@ use crate::kept_me::KeptMe;
 use crate::log::Log;
 use crate::started::start_value;
 use crate::{AskEvery, DoorStart};
-use fs_rpc::PrivateDataDir;
+use fs_kernel_trusted_path::PrivateDataDir;
 
 /// How the watch ended the service, read after the serving (a two-value object, not a `bool`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

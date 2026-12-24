@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 
 use super::unix_dir::prepare_private;
-use crate::datadir::DataDirError;
+use fs_kernel_trusted_path::DataDirError;
 
 pub(crate) fn default_data_dir(program: &str) -> Option<PathBuf> {
     let set = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());

@@ -8,9 +8,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// The files that may implement the port, as (path below `crates/`, the implementing type). None in this crate; the OS check of
-/// `fs-rpc` joins the list in the head that lets `fs-rpc` take the type from here.
-const ALLOWED: [(&str, &str); 0] = [];
+/// The files that may implement the port, as (path below `crates/`, the implementing type). The OS check of `fs-rpc` (`HostFolderCheck`, the interim home
+/// of the OS code until the OS crate carries it) is the one.
+const ALLOWED: [(&str, &str); 1] = [("fs-rpc/src/transport/mod.rs", "HostFolderCheck")];
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     for entry in fs::read_dir(dir).expect("a folder of the workspace") {

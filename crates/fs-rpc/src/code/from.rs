@@ -13,7 +13,9 @@ use super::token::kind_token;
 use super::{RpcError, RpcErrorCode};
 use crate::client::problems::{Failure, local_type};
 use crate::client::{Fault, connection_lost};
-use crate::{DataDirError, Expected, HandshakeError, Problem, ServerInfo};
+use fs_kernel_trusted_path::DataDirError;
+
+use crate::{Expected, HandshakeError, Problem, ServerInfo};
 
 impl RpcError {
     /// The error of a failed call: a problem inside is read by its type (`RpcError::from(&Problem)`), `unimplemented` and a
@@ -90,6 +92,8 @@ impl From<&DataDirError> for RpcError {
             DataDirError::Io(io) => {
                 Self::new(RpcErrorCode::Io).with_text(k::KIND, kind_token(io.kind()))
             }
+            // A kind of failure added later: refused as "not private" (fail closed), never as "fine".
+            _ => Self::new(RpcErrorCode::DataDirNotPrivate),
         }
     }
 }

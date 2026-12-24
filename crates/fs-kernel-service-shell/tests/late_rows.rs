@@ -34,7 +34,11 @@ impl ServiceStart for Late {
     fn sample(&self) -> io::Result<(Note, PersonRef)> {
         Ok((Note::new(person(ME)), person(ME)))
     }
-    async fn open(&self, _: &fs_rpc::PrivateDataDir, me: &PersonRef) -> io::Result<Note> {
+    async fn open(
+        &self,
+        _: &fs_kernel_trusted_path::PrivateDataDir,
+        me: &PersonRef,
+    ) -> io::Result<Note> {
         Ok(Note::new(me.clone()))
     }
 }
@@ -66,7 +70,11 @@ impl ServiceStart for Broken {
     fn sample(&self) -> io::Result<(Note, PersonRef)> {
         Err(io::Error::other("no sample"))
     }
-    async fn open(&self, _: &fs_rpc::PrivateDataDir, _: &PersonRef) -> io::Result<Note> {
+    async fn open(
+        &self,
+        _: &fs_kernel_trusted_path::PrivateDataDir,
+        _: &PersonRef,
+    ) -> io::Result<Note> {
         Err(io::Error::other("the store does not open"))
     }
 }

@@ -55,6 +55,10 @@ fn every_linked_module_is_made_with_the_null_object() {
 }
 
 /// A private data folder for a test that never opens it.
-fn unused_data() -> fs_rpc::PrivateDataDir {
-    fs_rpc::PrivateDataDir::prepare(tempfile::tempdir().unwrap().path()).unwrap()
+fn unused_data() -> fs_kernel_trusted_path::PrivateDataDir {
+    fs_kernel_trusted_path::PrivateDataDir::prepare(
+        tempfile::tempdir().unwrap().path(),
+        &fs_rpc::host_folder_check(),
+    )
+    .unwrap()
 }

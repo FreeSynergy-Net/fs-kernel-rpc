@@ -79,9 +79,11 @@ fn an_instance_is_a_domain() {
 
 #[test]
 fn a_data_directory_is_for_this_user_alone() {
-    use fs_rpc::PrivateDataDir;
-    fn prepare_data_dir(p: &std::path::Path) -> Result<std::path::PathBuf, fs_rpc::DataDirError> {
-        PrivateDataDir::prepare(p).map(|d| d.path().to_path_buf())
+    use fs_kernel_trusted_path::PrivateDataDir;
+    fn prepare_data_dir(
+        p: &std::path::Path,
+    ) -> Result<std::path::PathBuf, fs_kernel_trusted_path::DataDirError> {
+        PrivateDataDir::prepare(p, &fs_rpc::host_folder_check()).map(|d| d.path().to_path_buf())
     }
     let dir = tempfile::tempdir().unwrap();
     let fresh = dir.path().join("a").join("b");
@@ -107,9 +109,11 @@ fn a_data_directory_is_for_this_user_alone() {
 
 #[test]
 fn a_data_directory_below_a_writable_parent_is_refused() {
-    use fs_rpc::PrivateDataDir;
-    fn prepare_data_dir(p: &std::path::Path) -> Result<std::path::PathBuf, fs_rpc::DataDirError> {
-        PrivateDataDir::prepare(p).map(|d| d.path().to_path_buf())
+    use fs_kernel_trusted_path::PrivateDataDir;
+    fn prepare_data_dir(
+        p: &std::path::Path,
+    ) -> Result<std::path::PathBuf, fs_kernel_trusted_path::DataDirError> {
+        PrivateDataDir::prepare(p, &fs_rpc::host_folder_check()).map(|d| d.path().to_path_buf())
     }
     let dir = tempfile::tempdir().unwrap();
     let open = dir.path().join("open");

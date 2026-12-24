@@ -27,16 +27,13 @@ use std::sync::Arc;
 use fs_kernel_types::Clock;
 
 use crate::clock::system_clock;
-use crate::{
-    ActorOfConnection, FixedPerson, PersonOfConnection, Ports, PrivateDataDir, Serving, Stop,
-    Underway,
-};
+use crate::{ActorOfConnection, FixedPerson, PersonOfConnection, Ports, Serving, Stop, Underway};
 use fs_kernel_way::Caller;
 
 /// Pattern: Parameter Object - what one module is handed at its start. One value per module, never shared by two.
 #[must_use]
 pub struct Start {
-    data: PrivateDataDir,
+    data: fs_kernel_trusted_path::PrivateDataDir,
     actor: Rc<dyn ActorOfConnection>,
     owner: Option<PersonRef>,
     clock: Arc<dyn Clock>,
@@ -51,7 +48,10 @@ pub struct Start {
 impl Start {
     /// A module with the private data folder `data`; `actor` says who on a connection is a person (a root that has no answer gives
     /// [`AllBots`](crate::AllBots)). No owner, no owners of other kinds, the clock of the system, a stop and a work registry of its own.
-    pub fn new(data: PrivateDataDir, actor: impl ActorOfConnection + 'static) -> Self {
+    pub fn new(
+        data: fs_kernel_trusted_path::PrivateDataDir,
+        actor: impl ActorOfConnection + 'static,
+    ) -> Self {
         Self {
             data,
             actor: Rc::new(actor),
@@ -140,9 +140,9 @@ impl Start {
         self.neighbours.clone()
     }
 
-    /// The data folder of this module, already checked private ([`PrivateDataDir`]).
+    /// The data folder of this module, already checked private ([`fs_kernel_trusted_path::PrivateDataDir`]).
     #[must_use]
-    pub fn data(&self) -> &PrivateDataDir {
+    pub fn data(&self) -> &fs_kernel_trusted_path::PrivateDataDir {
         &self.data
     }
 

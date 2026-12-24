@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use fs_kernel_trusted_path::{create_private, first_open_ancestor};
 
-use crate::datadir::{Action, DataDirCause, DataDirError, Meta, decide};
+use fs_kernel_trusted_path::{Action, DataDirCause, DataDirError, Meta, decide};
 
 /// Nobody else may be able to swap anything up the path: each directory above is this user's or
 /// root's, and only its owner writes there, or it is sticky like `/tmp`, where others cannot rename
@@ -88,7 +88,7 @@ pub(super) fn prepare_private(dir: &Path) -> Result<PathBuf, DataDirError> {
 #[cfg(test)]
 mod tests {
     use super::{Folder, tighten};
-    use crate::datadir::{DataDirCause, Meta};
+    use fs_kernel_trusted_path::{DataDirCause, Meta};
     use std::cell::Cell;
     use std::io;
 

@@ -19,7 +19,7 @@ pub const LOCAL_OWNER: &str = "https://local.invalid/users/owner";
 pub struct ServerOptions {
     /// The place to listen on: the way this program was started with and the address on it (`--socket TEXT` names one).
     pub socket: Reach,
-    /// The data directory. Raw, as typed: pass it through [`PrivateDataDir::prepare`](crate::PrivateDataDir::prepare) and use what that answers.
+    /// The data directory. Raw, as typed: pass it through [`PrivateDataDir::prepare`](fs_kernel_trusted_path::PrivateDataDir::prepare) and use what that answers.
     pub data: PathBuf,
     /// IRI of the acting person, written to the log. Not a verified identity.
     pub actor: String,

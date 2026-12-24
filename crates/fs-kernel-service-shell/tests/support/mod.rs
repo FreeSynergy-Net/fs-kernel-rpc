@@ -106,7 +106,11 @@ impl ServiceStart for Start {
         self.0.borrow_mut().push(None);
         Ok((Note::new(person(ME)), person(ME)))
     }
-    async fn open(&self, data: &fs_rpc::PrivateDataDir, me: &PersonRef) -> io::Result<Note> {
+    async fn open(
+        &self,
+        data: &fs_kernel_trusted_path::PrivateDataDir,
+        me: &PersonRef,
+    ) -> io::Result<Note> {
         self.0
             .borrow_mut()
             .push(Some((data.path().to_owned(), me.clone())));

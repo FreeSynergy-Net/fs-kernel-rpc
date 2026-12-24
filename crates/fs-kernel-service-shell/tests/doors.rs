@@ -23,7 +23,7 @@ use support::{ME, Me, NoMe, Note};
 /// What `doors` was handed: the folder, the owner, who is a person (own user, a stranger).
 #[derive(Debug, PartialEq)]
 struct Handed {
-    data: fs_rpc::PrivateDataDir,
+    data: fs_kernel_trusted_path::PrivateDataDir,
     owner: Option<PersonRef>,
     own: Option<Actor>,
     stranger: Option<Actor>,
@@ -87,7 +87,11 @@ fn doors_of_its_own_get_the_checked_folder_the_owner_and_only_the_own_user_as_a_
     assert!(said.contains("seen enough"), "{said}");
     let want = Handed {
         // The checked folder is what `PrivateDataDir::prepare` hands out (on Windows not the `\\?\` form of `canonicalize`).
-        data: fs_rpc::PrivateDataDir::prepare(&dir.path().join("data")).unwrap(),
+        data: fs_kernel_trusted_path::PrivateDataDir::prepare(
+            &dir.path().join("data"),
+            &fs_rpc::host_folder_check(),
+        )
+        .unwrap(),
         owner: Some(person(ME)),
         own: Some(Actor::Person),
         stranger: Some(Actor::Bot),

@@ -2,6 +2,11 @@
 
 Version = tag.
 
+## 0.18.0 (unreleased, local; the rpc split, step S4)
+
+- Removed (breaking; AI-written, Claude Sonnet 5.5, c2; paper PAPER-rpc-split-c8 P8): `fs_rpc::catalog::CatalogServer` (the `TypeCatalog.describe` adapter). It had no user in the 187 live mains; the acceptance test `catalog_roundtrip` keeps a test-local copy.
+- Moved (breaking; AI-written, Claude Sonnet 5.5, c2; P7, first half): `PrivateDataDir`, `DataDirError`, `DataDirCause` (and the pure rule `Meta`/`Action`/`decide`) leave `fs-rpc` for `fs-kernel-trusted-path` (below the door), so the door and the shell take the TYPE and nobody can hand them an unchecked path. `PrivateDataDir::prepare` now takes the OS half as a port: `&dyn fs_kernel_trusted_path::PrivateFolderCheck`. Interim: `fs_rpc::host_folder_check()` is that check (the Unix and Windows code still sits in `fs-rpc/src/transport` until the OS crates take it, step P2 of C8); the root wires it. No re-export of the old path: consumers import from `fs-kernel-trusted-path`. `From<&DataDirError> for RpcError` stays here and refuses a kind of failure added later as `data-dir-not-private` (fail closed).
+
 ## 0.17.0
 
 Crates released with this wave: fs-rpc 0.17.0, fs-kernel-rights 0.16.0, fs-kernel-service-shell 0.16.0 and fs-kernel-service-kit 0.16.0: all four move onto fs-kernel-interfaces 0.9.0 (the installer line needs services on interfaces 0.9). Only `module::Caller::Connection` changed for them; see each crate's CHANGELOG. fs-kernel-way, fs-kernel-trusted-path, fs-record-words and fs-kernel-rpc-module-client are not part of this wave (module-client stays 0.16.0 on interfaces 0.8.6). The 0.16.0 line below stays the record of what fs-rpc-v0.16.0 holds; its services (shell, kit 0.15.1) are not released.
