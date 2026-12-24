@@ -962,9 +962,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-trusted-path"
-version = "0.14.6"
+version = "0.14.7"
 dependencies = [
- "fs-kernel-trusted-path 0.14.6",
+ "fs-kernel-trusted-path 0.14.7",
  "rustix 1.1.7",
  "same-file",
  "tempfile",
@@ -1007,7 +1007,7 @@ dependencies = [
 name = "fs-kernel-way"
 version = "0.15.1"
 dependencies = [
- "fs-kernel-trusted-path 0.14.6",
+ "fs-kernel-trusted-path 0.14.7",
  "fs-kernel-types",
  "futures",
  "rustix 1.1.7",

@@ -26,6 +26,7 @@ mod module;
 mod places;
 #[cfg(unix)]
 mod private_dir;
+mod private_folder;
 mod process;
 mod program;
 mod proof;
@@ -48,6 +49,9 @@ pub use layout::{MODULES_DIR, PROGRAMS_DIR, SHARE_DIR, STARTER_DIR};
 pub use layout::{is_ambiguous, program_file_with};
 pub use module::{Choice, ModulePlaces, ModuleRefusal, module_service};
 pub use places::{SystemPlaces, SystemRefusal};
+#[cfg(unix)]
+pub use private_folder::{Action, Meta, decide};
+pub use private_folder::{DataDirCause, DataDirError, PrivateDataDir, PrivateFolderCheck};
 pub use process::{ImagePath, ProcessId};
 pub use program::{ProgramPlaces, ProgramRefusal};
 pub use proof::{ConnectedAt, PeerNotProven};
