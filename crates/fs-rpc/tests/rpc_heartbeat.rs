@@ -92,12 +92,12 @@ fn the_heartbeat_answers_while_the_work_thread_is_blocked_and_the_tick_age_shows
     let age = pulse.tick_age.expect("a ticking program reports the age");
     assert!(age >= Duration::from_millis(350), "{age:?}");
     // That is a hang, not health.
-    let times = HangTimes {
-        ping: Duration::from_millis(100),
-        no_beat: Duration::from_secs(10),
-        no_progress: Duration::from_secs(90),
-        no_tick: Duration::from_millis(300),
-    };
+    let times = HangTimes::made_up(
+        Duration::from_millis(100),
+        Duration::from_secs(10),
+        Duration::from_secs(90),
+        Duration::from_millis(300),
+    );
     // The watch has lasted longer than `no_tick` (the work thread stood still for all of it).
     let mut watch = Watch::new(
         times,

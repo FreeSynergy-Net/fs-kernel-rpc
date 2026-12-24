@@ -8,29 +8,116 @@ use std::time::{Duration, Instant};
 
 use super::{Beat, Pulse};
 
-/// The limits (they can be set; the defaults are the plan).
+/// The limits of the hang rule. The fields are PRIVATE: a policy that comes as data is built only by [`HangTimes::from_data`]
+/// (which refuses a value below its floor), a program's own constants by [`HangTimes::at_least_floor`] (a `const fn` that
+/// fails to compile below the floor), and the defaults are the plan. Tests build unchecked values with the `fake` feature.
+///
+/// A struct literal does not compile, so the floor cannot be skipped:
+///
+/// ```compile_fail
+/// use std::time::Duration;
+/// let _ = fs_rpc::HangTimes {
+///     ping: Duration::ZERO,
+///     no_beat: Duration::ZERO,
+///     no_progress: Duration::ZERO,
+///     no_tick: Duration::ZERO,
+/// };
+/// ```
 #[derive(Clone, Copy, Debug)]
 pub struct HangTimes {
+    ping: Duration,
+    no_beat: Duration,
+    no_progress: Duration,
+    no_tick: Duration,
+}
+
+impl HangTimes {
+    /// The values as they are, no floor (the callers check or are constants).
+    pub(super) const fn raw(
+        ping: Duration,
+        no_beat: Duration,
+        no_progress: Duration,
+        no_tick: Duration,
+    ) -> Self {
+        Self {
+            ping,
+            no_beat,
+            no_progress,
+            no_tick,
+        }
+    }
+
     /// How often to ask.
-    pub ping: Duration,
+    #[must_use]
+    pub const fn ping(&self) -> Duration {
+        self.ping
+    }
+
     /// Hanging after this long without any answer.
-    pub no_beat: Duration,
-    /// Hanging after this long without progress (`Busy` with a number that stands still, or `Alive` while the contract is silent).
-    /// 90 s: a program may stand still for a load of 60 s during a self-update.
-    pub no_progress: Duration,
+    #[must_use]
+    pub const fn no_beat(&self) -> Duration {
+        self.no_beat
+    }
+
+    /// Hanging after this long without progress (`Busy` with a number that stands still, or `Alive` while the contract is
+    /// silent). 90 s: a program may stand still for a load of 60 s during a self-update.
+    #[must_use]
+    pub const fn no_progress(&self) -> Duration {
+        self.no_progress
+    }
+
     /// Hanging when the work thread's tick is older than this while the program does not say `Busy` (the heartbeat thread
     /// answers, the work thread is blocked).
-    pub no_tick: Duration,
+    #[must_use]
+    pub const fn no_tick(&self) -> Duration {
+        self.no_tick
+    }
+
+    /// Unchecked values for tests (feature `fake`, never in a release tree).
+    #[cfg(any(test, feature = "fake"))]
+    #[must_use]
+    pub const fn made_up(
+        ping: Duration,
+        no_beat: Duration,
+        no_progress: Duration,
+        no_tick: Duration,
+    ) -> Self {
+        Self::raw(ping, no_beat, no_progress, no_tick)
+    }
+
+    /// This value with another `no_beat`, unchecked (tests).
+    #[cfg(any(test, feature = "fake"))]
+    #[must_use]
+    pub const fn with_no_beat(mut self, value: Duration) -> Self {
+        self.no_beat = value;
+        self
+    }
+
+    /// This value with another `no_progress`, unchecked (tests).
+    #[cfg(any(test, feature = "fake"))]
+    #[must_use]
+    pub const fn with_no_progress(mut self, value: Duration) -> Self {
+        self.no_progress = value;
+        self
+    }
+
+    /// This value with another `no_tick`, unchecked (tests).
+    #[cfg(any(test, feature = "fake"))]
+    #[must_use]
+    pub const fn with_no_tick(mut self, value: Duration) -> Self {
+        self.no_tick = value;
+        self
+    }
 }
 
 impl Default for HangTimes {
     fn default() -> Self {
-        Self {
-            ping: Duration::from_secs(2),
-            no_beat: Duration::from_secs(10),
-            no_progress: Duration::from_secs(90),
-            no_tick: Duration::from_secs(10),
-        }
+        Self::raw(
+            Duration::from_secs(2),
+            Duration::from_secs(10),
+            Duration::from_secs(90),
+            Duration::from_secs(10),
+        )
     }
 }
 
@@ -89,7 +176,7 @@ impl Watch {
         let since = |t: Instant| now.saturating_duration_since(t);
         match pulse.map(|p| (&p.beat, p.tick_age)) {
             None => {
-                if since(self.last_beat) >= self.times.no_beat {
+                if since(self.last_beat) >= self.times.no_beat() {
                     Verdict::Hung(Hung::NoBeat)
                 } else {
                     Verdict::Waiting
@@ -100,11 +187,11 @@ impl Watch {
                 self.progress = None;
                 // The tick must have stood still for the whole watch: the watch itself lasted `no_tick` and the last tick is older than that.
                 // So the contract falling silent for 2 s never ends anything, however old the program is.
-                if since(self.began) >= self.times.no_tick
-                    && tick_age.is_some_and(|age| age >= self.times.no_tick)
+                if since(self.began) >= self.times.no_tick()
+                    && tick_age.is_some_and(|age| age >= self.times.no_tick())
                 {
                     Verdict::Hung(Hung::NoTick)
-                } else if since(self.began) >= self.times.no_progress {
+                } else if since(self.began) >= self.times.no_progress() {
                     Verdict::Hung(Hung::NoProgress)
                 } else {
                     Verdict::Alive
@@ -117,7 +204,7 @@ impl Watch {
                     _ => now,
                 };
                 self.progress = Some((*progress, moved_at));
-                if since(moved_at) >= self.times.no_progress {
+                if since(moved_at) >= self.times.no_progress() {
                     Verdict::Hung(Hung::NoProgress)
                 } else {
                     Verdict::Busy {

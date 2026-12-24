@@ -109,7 +109,7 @@ pub(super) async fn free_socket(
             }
             Verdict::Waiting | Verdict::Alive => {}
         }
-        tokio::time::sleep(times.hang.ping).await;
+        tokio::time::sleep(times.hang.ping()).await;
     }
     let real = Real {
         socket,

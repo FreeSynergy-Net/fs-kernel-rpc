@@ -10,12 +10,7 @@ use std::time::{Duration, Instant};
 use super::{Beat, HangTimes, Hung, Pulse, Verdict, Watch};
 
 fn times() -> HangTimes {
-    HangTimes {
-        ping: Duration::from_secs(2),
-        no_beat: Duration::from_secs(10),
-        no_progress: Duration::from_secs(90),
-        no_tick: Duration::from_secs(10),
-    }
+    HangTimes::default()
 }
 
 fn busy(progress: u64) -> Pulse {

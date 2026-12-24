@@ -11,7 +11,7 @@ use std::time::Duration;
 use super::Heartbeat;
 
 /// How often the serving loop says "I am not stuck".
-const EVERY: Duration = Duration::from_secs(1);
+pub(super) const EVERY: Duration = Duration::from_secs(1);
 
 /// A [`Heartbeat`] that is ticked every second by the loop that serves (a task on the `LocalSet`), so a loop that stands still is
 /// told apart from a healthy one: the thread that answers keeps answering, but the age of the last tick grows. Dropping it

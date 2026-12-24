@@ -39,7 +39,7 @@ fn a_hanging_server_with_a_heartbeat_is_saved_then_ended() {
     let (_dir, socket, mut child, marker) = setup("silent-beat", true);
     let pid = child.0.id();
     let mut t = times();
-    t.hang.no_progress = Duration::from_secs(600); // the child never calls tick(): only the standing tick can say hanging
+    t.hang = t.hang.with_no_progress(Duration::from_secs(600)); // the child never calls tick(): only the standing tick can say hanging
     let taken = run(&socket, &t, None)
         .expect("taken over and replaced")
         .expect("a process was ended");
@@ -88,7 +88,7 @@ fn a_busy_server_that_moves_is_never_ended() {
     let (_dir, socket, mut child, _) = setup("busy-moving", false);
     let mut t = times();
     t.overall = Duration::from_millis(4000);
-    t.hang.no_progress = Duration::from_millis(700);
+    t.hang = t.hang.with_no_progress(Duration::from_millis(700));
     let began = Instant::now();
     let error = run(&socket, &t, None).expect_err("not connected");
     assert!(
@@ -132,7 +132,7 @@ fn a_blocked_work_thread_behind_a_live_heartbeat_is_ended() {
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let _limit = watchdog(60);
     let mut t = times();
-    t.hang.no_progress = Duration::from_secs(600); // only the tick can say hanging here
+    t.hang = t.hang.with_no_progress(Duration::from_secs(600)); // only the tick can say hanging here
     let (_dir, socket, mut child, _) = setup("stuck-worker", true);
     let began = Instant::now();
     let taken = run(&socket, &t, None).expect("ended because the tick stood still");
@@ -186,9 +186,9 @@ fn the_whole_call_has_a_limit() {
     let _limit = watchdog(60);
     let (_dir, socket, mut child, _) = setup("silent-beat", false);
     let mut t = times();
-    t.hang.no_progress = Duration::from_secs(600);
-    t.hang.no_tick = Duration::from_secs(600);
-    t.hang.no_beat = Duration::from_secs(600);
+    t.hang = t.hang.with_no_progress(Duration::from_secs(600));
+    t.hang = t.hang.with_no_tick(Duration::from_secs(600));
+    t.hang = t.hang.with_no_beat(Duration::from_secs(600));
     t.overall = Duration::from_millis(1500);
     let began = Instant::now();
     let error = run(&socket, &t, None).expect_err("not connected");

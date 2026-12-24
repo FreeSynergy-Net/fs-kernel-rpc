@@ -34,6 +34,10 @@ hex = "0.4"
 # The data file of the seat profiles (`seat.<provider>`): TOML, the Rust standard for external configuration.
 toml = { version = "0.8", default-features = false, features = ["parse"] }
 
+[features]
+# Unchecked `HangTimes` values for tests (`HangTimes::made_up`, `with_*`); never in a release tree.
+fake = []
+
 [target.'cfg(unix)'.dependencies]
 # Who is on the other end of a Unix socket, and who runs this; the tests send themselves signals.
 rustix = { version = "1", features = ["process", "net", "param", "event", "pipe"] }
@@ -49,6 +53,8 @@ windows-sys = { version = "0.61", features = [
 fs-os-unix-way = { version = "0.0.1", registry = "freesynergy" }
 
 [dev-dependencies]
+# The tests of this crate build unchecked `HangTimes` (feature `fake` of itself).
+fs-rpc = { path = ".", features = ["fake"] }
 # `Caller::made_up` for tests (feature `fake`, never in a release tree).
 fs-kernel-way = { version = "0.15.1", registry = "freesynergy", features = ["fake"] }
 tempfile = "3"

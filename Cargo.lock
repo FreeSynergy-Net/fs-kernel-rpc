@@ -1099,6 +1099,7 @@ dependencies = [
  "fs-kernel-way 0.15.1 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
  "fs-objects",
  "fs-os-unix-way",
+ "fs-rpc",
  "futures",
  "getrandom 0.4.4",
  "hex",

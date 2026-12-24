@@ -123,12 +123,7 @@ pub fn times() -> SingleTimes {
             stop: ms(2000),
             start: ms(3000),
         },
-        hang: HangTimes {
-            ping: ms(100),
-            no_beat: ms(500),
-            no_progress: ms(700),
-            no_tick: ms(500),
-        },
+        hang: HangTimes::made_up(ms(100), ms(500), ms(700), ms(500)),
         save: ms(2000),
         term: ms(1500),
         kill: ms(1500),

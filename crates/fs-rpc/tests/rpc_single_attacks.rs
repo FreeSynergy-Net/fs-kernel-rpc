@@ -126,11 +126,11 @@ fn long_work_that_does_not_tick_is_not_ended_within_the_tick_limit() {
     let _limit = watchdog(90);
     let (_dir, socket, mut child, marker) = setup("silent-beat", true);
     let mut t = times();
-    t.hang.no_tick = Duration::from_secs(3) * scale();
-    t.hang.no_beat = Duration::from_secs(600);
-    t.hang.no_progress = Duration::from_secs(600);
+    t.hang = t.hang.with_no_tick(Duration::from_secs(3) * scale());
+    t.hang = t.hang.with_no_beat(Duration::from_secs(600));
+    t.hang = t.hang.with_no_progress(Duration::from_secs(600));
     t.overall = Duration::from_secs(2) * scale();
-    std::thread::sleep(t.hang.no_tick + Duration::from_millis(300) * scale());
+    std::thread::sleep(t.hang.no_tick() + Duration::from_millis(300) * scale());
     let error = run(&socket, &t, None).expect_err("not connected");
     assert!(matches!(error, SingleError::TooLong(_)), "{error}");
     assert!(alive(&mut child), "long work is not ended");
