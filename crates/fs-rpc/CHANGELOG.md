@@ -2,7 +2,9 @@
 
 Version = tag (`fs-rpc-v<x.y.z>`).
 
-## Unreleased
+## 0.18.0
+
+Working version on the train branch `next/0.18` (no tag before the release head S5; the lines below are the breaking and fixing work of the split, one head each). semver-checks compares with the registry 0.17.0, a major step.
 
 - Removed (BREAKING, split P8; AI-written, Claude Sonnet 5.5, c1): `fs_rpc::catalog::CatalogServer` (and its test) is deleted: it answered `TypeCatalog.describe` from a registry, and no live repo uses it (the programs that serve a catalog use `fs_types::describe::CatalogServer`, which is not this one). Every consumer of the old path moves in the 0.18.0 pin wave; there is no re-export.
 - Fixed (AI-written, Claude Sonnet 5.5, c1): a socket link (`Dial`) forgets its held connection on ANY transport-level error (capnp `Failed`, `Overloaded`, ...), not only `Disconnected`; a refusal the neighbour's door wrote, or a missing method, keeps it. It was asked again at every ask until the limit.

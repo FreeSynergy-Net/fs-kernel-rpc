@@ -2,6 +2,10 @@
 
 Version = tag (`fs-kernel-service-kit-v<x.y.z>`).
 
+## 0.17.0
+
+- Changed (BREAKING, dependency; AI-written, Claude Sonnet 5.5, c1): requires fs-rpc 0.18.0 (the split train: `CatalogServer` removed, `HangTimes` fields private); no code change in this crate. Working version on `next/0.18`, no tag before S5.
+
 ## 0.16.0
 
 - Changed (BREAKING, dependency; AI-written, Claude Sonnet 5.5, c1): moves onto fs-kernel-interfaces 0.9.0 and requires fs-rpc 0.17.0; no code change in this crate.
