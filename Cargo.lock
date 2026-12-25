@@ -851,7 +851,7 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-providers"
-version = "0.15.0"
+version = "0.15.1"
 dependencies = [
  "capnp",
  "fs-kernel-trusted-path 0.14.7 (registry+https://github.com/FreeSynergy-Net/fs-crates)",

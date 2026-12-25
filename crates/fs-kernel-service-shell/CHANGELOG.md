@@ -5,9 +5,6 @@ Version = tag (`fs-kernel-service-shell-v<x.y.z>`).
 ## 0.17.0
 
 - Changed (BREAKING, dependency; AI-written, Claude Sonnet 5.5, c1): requires fs-rpc 0.18.0 (the split train: `CatalogServer` removed, `HangTimes` fields private); no code change in this crate. Working version on `next/0.18`, no tag before S5.
-
-## Unreleased
-
 - Fixed (kit; AI-written, Claude Sonnet 5.5, c1): the kit row NS5 no longer races the service's own asks of the owner source: `ScriptedOwner::me_when_released` / `release` (new, additive) hold the "me" back until the row lets it go, and NS1 and NS5 ask the first page again while the source still says `unavailable` (its first ask in flight). New test `the_kit_rows_hold_under_load` runs the rows 104 times, eight services at a time.
 
 ## 0.16.2

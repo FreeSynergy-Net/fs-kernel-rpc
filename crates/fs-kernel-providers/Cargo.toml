@@ -1,7 +1,7 @@
 [package]
 name = "fs-kernel-providers"
 description = "Which installed, system-checked FreeSynergy module folder provides which kind (read only)"
-version = "0.15.0"
+version = "0.15.1"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true

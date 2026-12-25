@@ -2,7 +2,11 @@
 
 Version = tag.
 
-## 0.18.0 (unreleased, local; the rpc split, step S4)
+## 0.18.0 (the rpc split, step S4)
+
+Crates released with this wave: fs-rpc 0.18.0, fs-kernel-service-shell 0.17.0, fs-kernel-service-kit 0.17.0 and fs-kernel-providers 0.15.1 (only its trusted-path requirement moves to 0.14.7). Unchanged and not released: fs-kernel-rights 0.16.0, fs-kernel-rpc-module-client 0.16.0, fs-record-words 0.16.0, fs-kernel-way 0.15.1 and fs-kernel-trusted-path 0.14.7 (their only changes are test files).
+
+BREAKING for the consumers, who move in the same wave (pins last): the object host, the forms, the seven object modules and the starter (fs-kernel-starter) take `fs-rpc` 0.18.0 / the service shell and kit 0.17.0; `fs_rpc::catalog::CatalogServer` is gone; `PrivateDataDir`, `DataDirError`, `DataDirCause` now come from `fs-kernel-trusted-path` 0.14.7; `ServerOptions`, `parse_facet`, `facet_from_args`, `FACET_FLAG`, `LOCAL_OWNER` and `default_data_dir` now come from `fs-kernel-service-shell`; ids, envelope and activity now come from the `fs-object` / `fs-objects` 0.7.0 pair (no `fs-object-model`).
 
 - Removed (breaking; AI-written, Claude Sonnet 5.5, c2; paper PAPER-rpc-split-c8 P8): `fs_rpc::catalog::CatalogServer` (the `TypeCatalog.describe` adapter). It had no user in the 187 live mains; the acceptance test `catalog_roundtrip` keeps a test-local copy.
 - Moved (breaking; AI-written, Claude Sonnet 5.5, c2; P7, first half): `PrivateDataDir`, `DataDirError`, `DataDirCause` (and the pure rule `Meta`/`Action`/`decide`) leave `fs-rpc` for `fs-kernel-trusted-path` (below the door), so the door and the shell take the TYPE and nobody can hand them an unchecked path. `PrivateDataDir::prepare` now takes the OS half as a port: `&dyn fs_kernel_trusted_path::PrivateFolderCheck`. Interim: `fs_rpc::host_folder_check()` is that check (the Unix and Windows code still sits in `fs-rpc/src/transport` until the OS crates take it, step P2 of C8); the root wires it. No re-export of the old path: consumers import from `fs-kernel-trusted-path`. `From<&DataDirError> for RpcError` stays here and refuses a kind of failure added later as `data-dir-not-private` (fail closed).
