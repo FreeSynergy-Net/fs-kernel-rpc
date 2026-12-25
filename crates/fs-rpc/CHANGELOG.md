@@ -12,6 +12,7 @@ Working version on the train branch `next/0.18` (no tag before the release head 
 - Fixed (AI-written, Claude Sonnet 5.5, c1): a socket link (`Dial`) forgets its held connection on ANY transport-level error (capnp `Failed`, `Overloaded`, ...), not only `Disconnected`; a refusal the neighbour's door wrote, or a missing method, keeps it. It was asked again at every ask until the limit.
 
 - Tests (AI-written, Claude Sonnet 5.5, c1): the mode re-check of `prepare_private` after the change now has rows: the step is `tighten` over a `Folder` trait, and a double whose file system ignores `chmod` must be refused with `Mode` (hand mutant: removing the re-read fails the row). No change of behaviour.
+- Changed (breaking, dependency; AI-written, Claude Sonnet 5.5, c1): `fs-objects` 0.5.1 is replaced by `fs-object` 0.7.0 (`ObjectId`, `Envelope` come from `fs_object`); the door needs no `fs-objects` any more. Nothing is re-exported, so no path of a user of `fs-rpc` moves.
 
 ## 0.17.0
 

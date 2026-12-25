@@ -892,6 +892,7 @@ dependencies = [
  "capnp",
  "fs-kernel-interfaces 0.9.0",
  "fs-kernel-types",
+ "fs-object",
  "fs-objects",
  "fs-rpc",
  "serde_json",
@@ -1028,10 +1029,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "fs-object-model"
-version = "0.5.1"
+name = "fs-object"
+version = "0.7.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "2715f6e25352c86e436f3de04f37aa74fb2fbeee7fe0f688529459f03504695d"
+checksum = "b3c4962ed8ac06d9a9ee25c43806e8b5a0342f55790ce29e7934cef64cd4eede"
 dependencies = [
  "chrono",
  "serde",
@@ -1040,19 +1041,22 @@ dependencies = [
 
 [[package]]
 name = "fs-objects"
-version = "0.5.1"
+version = "0.7.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "4bb60849a52a6388804a25953933dd078adc46fb89057aac389c25e3e3e5f471"
+checksum = "8ef1c1e7b498a1925b05931c44a9ba4663385586ea372bdd997a19ef388a3f64"
 dependencies = [
  "async-trait",
  "base64",
  "chrono",
- "fs-object-model",
- "fs-types",
+ "fs-kernel-types",
+ "fs-object",
+ "fs4",
+ "getrandom 0.3.4",
  "rustix 1.1.7",
  "serde",
  "serde_json",
  "sha2",
+ "tempfile",
  "thiserror",
  "tokio",
  "turso",
@@ -1097,7 +1101,7 @@ dependencies = [
  "fs-kernel-trusted-path 0.14.7 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
  "fs-kernel-types",
  "fs-kernel-way 0.15.1 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
- "fs-objects",
+ "fs-object",
  "fs-os-unix-way",
  "fs-rpc",
  "futures",
@@ -1120,6 +1124,16 @@ source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "db232ec8f797149938b1f97bc875cc96ab5198ac9e85686af8632caa703b5dfa"
 dependencies = [
  "fs-kernel-types",
+]
+
+[[package]]
+name = "fs4"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77ef21c1191fc66f6f0b6d38ce4b22d589e42980abb4e27bb6c94e4ff4076d5a"
+dependencies = [
+ "rustix 1.1.7",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

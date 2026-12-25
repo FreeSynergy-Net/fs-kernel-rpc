@@ -11,7 +11,8 @@ publish = ["freesynergy"]
 [dependencies]
 fs-rpc = { path = "../fs-rpc", version = "0.18.0", registry = "freesynergy" }
 fs-kernel-interfaces = { version = "0.9.0", registry = "freesynergy" }
-fs-objects = { version = "0.5.1", registry = "freesynergy" }
+fs-object = { version = "0.7.0", registry = "freesynergy" }
+fs-objects = { version = "0.7.0", registry = "freesynergy" }
 fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 capnp = "0.27"
 tokio = { version = "1", features = ["rt", "sync"] }

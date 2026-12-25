@@ -1,9 +1,9 @@
 //! The typed object envelope on the wire.
 //!
-//! Pattern: Adapter — `fs_objects::Envelope` <-> `Envelope` in `common.capnp`. Empty text and an absent
+//! Pattern: Adapter — `fs_object::Envelope` <-> `Envelope` in `common.capnp`. Empty text and an absent
 //! timestamp mean "none".
 
-use fs_objects::Envelope;
+use fs_object::Envelope;
 
 use super::ids::{from_millis, read_object_id, to_millis, write_object_id};
 use fs_kernel_interfaces::common_capnp::envelope as wire;

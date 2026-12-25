@@ -40,9 +40,9 @@ pub fn change_ref(a: &Activity, seen: &Seen) -> ChangeRef {
         .map_or_else(|| a.actor.clone(), |p| p.id.canonical());
     let origin = Origin::new(
         &person,
-        &a.origin.program,
-        &a.origin.instance,
-        &a.origin.device,
+        a.origin.program().unwrap_or(""),
+        a.origin.instance().unwrap_or(""),
+        a.origin.device().unwrap_or(""),
     );
     let at = Utc::from_millis(a.at.timestamp_millis());
     let change = ChangeRef::new(

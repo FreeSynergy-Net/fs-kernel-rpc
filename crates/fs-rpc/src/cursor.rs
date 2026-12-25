@@ -6,7 +6,7 @@
 //! key. Form 1 is not read any more: the position of an item moves when another is added or removed,
 //! a place does not. A place is three parts: the sort key, the name and the id.
 
-use fs_objects::ObjectId;
+use fs_object::ObjectId;
 
 use super::problem::invalid_request;
 

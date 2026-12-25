@@ -2,7 +2,7 @@
 
 mod typed_support;
 use fs_kernel_interfaces::Unsupported;
-use fs_objects::ObjectId;
+use fs_object::ObjectId;
 use fs_rpc::Problem;
 use fs_rpc::client::problems::{
     Failure, PROBLEM_BASE, first_number, local_type, object_id_in, unsupported_of,

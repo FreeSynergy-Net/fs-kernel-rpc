@@ -4,7 +4,7 @@
 //! all-zero `Uuid` means "none".
 
 use chrono::{DateTime, TimeZone, Utc};
-use fs_objects::ObjectId;
+use fs_object::ObjectId;
 use uuid::Uuid;
 
 use super::problem::invalid_request;

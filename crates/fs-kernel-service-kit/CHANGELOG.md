@@ -4,6 +4,7 @@ Version = tag (`fs-kernel-service-kit-v<x.y.z>`).
 
 ## 0.17.0
 
+- Changed (breaking, dependency; AI-written, Claude Sonnet 5.5, c1): requires `fs-objects` 0.7.0 and `fs-object` 0.7.0 (was `fs-objects` 0.5.1); `change_ref` reads the origin of an activity (`fs_kernel_types::ChangeOrigin`) through its accessors.
 - Changed (BREAKING, dependency; AI-written, Claude Sonnet 5.5, c1): requires fs-rpc 0.18.0 (the split train: `CatalogServer` removed, `HangTimes` fields private); no code change in this crate. Working version on `next/0.18`, no tag before S5.
 
 ## 0.16.0

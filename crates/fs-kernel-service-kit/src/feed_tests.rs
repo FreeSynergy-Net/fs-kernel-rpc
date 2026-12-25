@@ -5,7 +5,7 @@
 use std::future::ready;
 
 use fs_kernel_interfaces::module::ChangeRef;
-use fs_objects::ActivityId;
+use fs_object::ActivityId;
 use tokio::sync::broadcast::channel;
 use tokio::task::LocalSet;
 

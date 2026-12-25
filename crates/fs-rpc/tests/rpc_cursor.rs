@@ -8,7 +8,7 @@ fn a_place_comes_back_as_it_went_and_nothing_else_does() {
     let place = PlaceParts {
         key: "2026-12-01T09:00:00Z".into(),
         name: "Äpfel \u{0}\u{1} mixed Case".into(),
-        id: fs_objects::Envelope::new("Task", "x").id,
+        id: fs_object::Envelope::new("Task", "x").id,
     };
     let bytes = encode_place(&place);
     assert_eq!(decode_place(&bytes).unwrap(), Some(place));

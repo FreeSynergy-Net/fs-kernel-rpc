@@ -2,7 +2,7 @@
 
 mod typed_support;
 use fs_kernel_interfaces::common_capnp::{change, envelope};
-use fs_objects::Envelope;
+use fs_object::Envelope;
 use fs_rpc::{
     DEFAULT_PAGE_SIZE, MAX_MESSAGE_BYTES, MAX_PAGE_BYTES, Notice, Page, Problem, TOO_LARGE,
     clamp_read, read_envelope, read_uuid, write_change, write_envelope,
