@@ -110,7 +110,7 @@ fn a_tree_has_no_patch_with_a_path_and_no_cargo_config_unless_it_is_local() {
 
 /// The ALLOW LIST of a pushed `.cargo/config.toml`: comments, blank lines, `[profile.*]` tables with only the keys `debug`,
 /// `incremental`, `strip`, `lto` and a plain value, and the table `[registries.freesynergy]` with ONE key, `index` equal to
-/// exactly the URL of fs-crates. Any other table (`[patch]`, `[source]`, `[env]`,
+/// exactly the sparse index URL of the Repository repo. Any other table (`[patch]`, `[source]`, `[env]`,
 /// `[build]`, `[target]`), any other registry, any key before the first table (`paths = ..`) and any other key of the
 /// registry table is the first line this returns.
 /// A profile key of the allow list: `debug`, `incremental`, `strip` or `lto` with a plain value (a word, a number, a string).
@@ -153,7 +153,7 @@ fn config_line_outside_the_allow_list(text: &str) -> Option<String> {
             let allowed = match table {
                 Table::Profile => profile_key_is_plain(line),
                 Table::Registry => {
-                    line == "index = \"https://github.com/FreeSynergy-Net/fs-crates\""
+                    line == "index = \"sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/\""
                 }
                 Table::None => false,
             };
@@ -223,7 +223,7 @@ fn fixtures_the_cargo_config_allow_list_can_fail() {
 fn fixtures_the_cargo_config_registry_row_can_fail() {
     assert!(
         config_line_outside_the_allow_list(
-            "[registries.freesynergy]\nindex = \"https://github.com/FreeSynergy-Net/fs-crates\"\n"
+            "[registries.freesynergy]\nindex = \"sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/\"\n"
         )
         .is_none()
     );

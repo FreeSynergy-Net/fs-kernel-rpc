@@ -7,7 +7,7 @@ use std::process::Command;
 
 /// The registry copy of this crate: while the workspace holds the member itself AND a consumer (an OS crate) pulls the released copy,
 /// the plain name is ambiguous and the copy that consumers actually build is the registry one.
-const REGISTRY_COPY: &str = "https://github.com/FreeSynergy-Net/fs-crates#fs-kernel-way";
+const REGISTRY_COPY: &str = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/#fs-kernel-way";
 
 /// `cargo tree` of the reverse tree of `spec` for the given edge kinds.
 fn tree(edges: &str, spec: &str) -> std::process::Output {

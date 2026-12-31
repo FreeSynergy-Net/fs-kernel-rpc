@@ -4,6 +4,8 @@ Version = tag (`fs-kernel-way-v<x.y.z>`).
 
 ## Unreleased
 
+- Changed (test only; AI-written, Claude Sonnet 5.5, c1): the registry address moves to the sparse index of the Repository repo (R5): the allow list row of `no_absolute_paths` and the registry spec of `release_tree` name it; no code change.
+
 ## 0.15.1
 
 - Changed (test only; AI-written, Claude Sonnet 5.5, c1; Advisor3 must): the gate row `no_absolute_paths` no longer refuses every `.cargo/config.toml`: a pushed config is an ALLOW LIST (`[profile.*]` tables with only the plain keys `debug`, `incremental`, `strip`, `lto`, and `[registries.freesynergy]` with `index` equal to exactly the URL of fs-crates; any other table, key, value or registry is refused), with fixtures that can fail.
