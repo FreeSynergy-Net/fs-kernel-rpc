@@ -821,7 +821,7 @@ dependencies = [
  "fs-kernel-registry",
  "fs-kernel-storage 0.9.0",
  "fs-kernel-types",
- "fs-kernel-way 0.15.1 (registry+sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
+ "fs-kernel-way 0.15.1 (sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
  "futures",
  "semver",
  "serde_json",
@@ -854,7 +854,7 @@ name = "fs-kernel-providers"
 version = "0.15.1"
 dependencies = [
  "capnp",
- "fs-kernel-trusted-path 0.14.7 (registry+sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
+ "fs-kernel-trusted-path 0.14.7 (sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
  "fs-kernel-types",
  "tempfile",
 ]
@@ -871,7 +871,7 @@ version = "0.16.0"
 dependencies = [
  "fs-kernel-interfaces 0.9.0",
  "fs-kernel-types",
- "fs-kernel-way 0.15.1 (registry+sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
+ "fs-kernel-way 0.15.1 (sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
 ]
 
 [[package]]
@@ -907,9 +907,9 @@ dependencies = [
  "capnp",
  "fs-kernel-interfaces 0.9.0",
  "fs-kernel-rights",
- "fs-kernel-trusted-path 0.14.7 (registry+sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
+ "fs-kernel-trusted-path 0.14.7 (sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
  "fs-kernel-types",
- "fs-kernel-way 0.15.1 (registry+sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
+ "fs-kernel-way 0.15.1 (sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
  "fs-os-unix-way",
  "fs-rpc",
  "rustix 1.1.7",
@@ -1021,7 +1021,7 @@ version = "0.15.1"
 source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
 checksum = "e743e394354094740bfc1a270f9e5272855ccc4c343808f01593fee67fe82836"
 dependencies = [
- "fs-kernel-trusted-path 0.14.7 (registry+sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
+ "fs-kernel-trusted-path 0.14.7 (sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
  "fs-kernel-types",
  "futures",
  "rustix 1.1.7",
@@ -1070,9 +1070,9 @@ version = "0.0.1"
 source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
 checksum = "05c3e435c3c15d40faabd6a5a4a71215e830fa0100ed69bd20231379cfa0759a"
 dependencies = [
- "fs-kernel-trusted-path 0.14.7 (registry+sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
+ "fs-kernel-trusted-path 0.14.7 (sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
  "fs-kernel-types",
- "fs-kernel-way 0.15.1 (registry+sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
+ "fs-kernel-way 0.15.1 (sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
  "futures",
  "rustix 1.1.7",
  "tokio",
@@ -1084,7 +1084,7 @@ version = "0.16.0"
 dependencies = [
  "fs-kernel-interfaces 0.9.0",
  "fs-kernel-types",
- "fs-kernel-way 0.15.1 (registry+sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
+ "fs-kernel-way 0.15.1 (sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
  "fs-record-words",
 ]
 
@@ -1098,9 +1098,9 @@ dependencies = [
  "fs-kernel-interfaces 0.9.0",
  "fs-kernel-module",
  "fs-kernel-rights",
- "fs-kernel-trusted-path 0.14.7 (registry+sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
+ "fs-kernel-trusted-path 0.14.7 (sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
  "fs-kernel-types",
- "fs-kernel-way 0.15.1 (registry+sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
+ "fs-kernel-way 0.15.1 (sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/)",
  "fs-object",
  "fs-os-unix-way",
  "fs-rpc",
